@@ -391,16 +391,24 @@ class Item_Metadata extends Repository {
 	 * Delete one compound group and the child rows it lists.
 	 *
 	 * The parent row is deleted only when it belongs to $item_id and its meta
-	 * key is the compound metadatum. Child ids that belong to another post are
-	 * left in place. Without an item id and meta key this is a no-op.
+	 * key is the compound metadatum. A child row is deleted only when it
+	 * belongs to that same item and its metadatum is a child of the compound.
+	 * Calling this with only a meta id does nothing and raises a doing-it-wrong
+	 * notice.
 	 *
 	 * @param int $parent_meta_id
 	 * @param int $item_id
-	 * @param int|string|null $meta_key
+	 * @param int|string|null $meta_key Compound metadatum id.
 	 * @return array Child meta ids that were deleted.
 	 */
 	public function remove_compound_value( $parent_meta_id, $item_id = 0, $meta_key = null ) {
-		if ( null === $meta_key || '' === (string) $meta_key ) {
+		$item_id = (int) $item_id;
+		if ( $item_id <= 0 || null === $meta_key || '' === (string) $meta_key ) {
+			_doing_it_wrong(
+				__METHOD__,
+				__( 'The item ID and the compound metadatum ID are required. A meta ID alone is not deleted.', 'tainacan' ),
+				'1.5.1'
+			);
 			return [];
 		}
 
@@ -417,7 +425,7 @@ class Item_Metadata extends Repository {
 		$removed = [];
 		foreach ( wp_parse_id_list( $current_childrens ) as $meta_children ) {
 			$child = $this->get_item_post_meta( $meta_children, $item_id );
-			if ( ! is_object( $child ) || ! is_numeric( $child->meta_key ) ) {
+			if ( ! $this->is_compound_child_meta( $child, $meta_key ) ) {
 				continue;
 			}
 			delete_metadata_by_mid( 'post', $child->meta_id );
@@ -425,6 +433,29 @@ class Item_Metadata extends Repository {
 		}
 		delete_metadata_by_mid( 'post', $parent->meta_id );
 		return $removed;
+	}
+
+	/**
+	 * Whether a postmeta row is a value of a child of this compound metadatum.
+	 *
+	 * @param object|null $meta
+	 * @param int|string  $compound_metadatum_id
+	 * @return bool
+	 */
+	private function is_compound_child_meta( $meta, $compound_metadatum_id ) {
+		if ( ! is_object( $meta ) || ! is_numeric( $meta->meta_key ) ) {
+			return false;
+		}
+
+		$metadatum = get_post( (int) $meta->meta_key );
+		if ( ! $metadatum instanceof \WP_Post ) {
+			return false;
+		}
+		if ( $metadatum->post_type !== Entities\Metadatum::get_post_type() ) {
+			return false;
+		}
+
+		return (int) $metadatum->post_parent === (int) $compound_metadatum_id;
 	}
 
 	/**
@@ -555,12 +586,15 @@ class Item_Metadata extends Repository {
 
 		} else {
 			if ( is_int( $item_metadata->get_meta_id() ) ) {
-				$value = get_metadata_by_mid( 'post', $item_metadata->get_meta_id() );
+				$item = $item_metadata->get_item();
+				$metadatum = $item_metadata->get_metadatum();
+				$value = ( $item && $metadatum )
+					? $this->get_item_post_meta( $item_metadata->get_meta_id(), $item->get_id(), $metadatum->get_id() )
+					: null;
 				if ( is_object( $value ) && isset( $value->meta_value ) ) {
 					return $value->meta_value;
-				} else {
-					return "";
 				}
+				return "";
 			} else {
 				return get_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id(), $unique );
 			}

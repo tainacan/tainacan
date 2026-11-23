@@ -104,6 +104,7 @@ class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
 		) );
 		$page_meta_id = (int) add_post_meta( $page_id, 'unrelated', 'keep-me' );
 
+		$this->setExpectedIncorrectUsage( 'Tainacan\Repositories\Item_Metadata::remove_compound_value' );
 		$repository->remove_compound_value( $other['parent_meta_id'] );
 		$repository->remove_compound_value( $other['parent_meta_id'], $own['item']->get_id(), $own['compound']->get_id() );
 		$repository->remove_compound_value( $page_meta_id, $page_id, $own['compound']->get_id() );
@@ -119,12 +120,32 @@ class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
 		$child_ids[] = $page_meta_id;
 		update_metadata_by_mid( 'post', $own['parent_meta_id'], $child_ids );
 
+		$sibling = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'sibling',
+				'description'   => 'description',
+				'collection'    => $own['collection'],
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+		$sibling_meta_id = (int) add_post_meta( $own['item']->get_id(), $sibling->get_id(), 'keep-sibling' );
+		$child_ids[] = $sibling_meta_id;
+		update_metadata_by_mid( 'post', $own['parent_meta_id'], $child_ids );
+
 		$removed = $repository->remove_compound_value( $own['parent_meta_id'], $own['item']->get_id(), $own['compound']->get_id() );
-		$this->assertNotEmpty( $removed );
+		$this->assertContains( (int) $own_parent->meta_value[0], $removed );
+		$this->assertNotContains( $sibling_meta_id, $removed );
 		$this->assertFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+		$this->assertFalse( get_metadata_by_mid( 'post', (int) $own_parent->meta_value[0] ) );
 		$page_meta = get_metadata_by_mid( 'post', $page_meta_id );
 		$this->assertIsObject( $page_meta );
 		$this->assertSame( 'keep-me', $page_meta->meta_value );
+		$sibling_meta = get_metadata_by_mid( 'post', $sibling_meta_id );
+		$this->assertIsObject( $sibling_meta );
+		$this->assertSame( 'keep-sibling', $sibling_meta->meta_value );
 	}
 
 	public function test_compound_helpers_do_not_write_a_foreign_parent() {
@@ -142,6 +163,90 @@ class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
 
 		$after = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
 		$this->assertEquals( $before->meta_value, $after->meta_value );
+	}
+
+	public function test_get_value_ignores_a_meta_id_from_outside_this_metadatum() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$own_parent = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$other_parent = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
+		$this->assertIsArray( $own_parent->meta_value );
+		$this->assertIsArray( $other_parent->meta_value );
+		$own_child_meta_id = (int) $own_parent->meta_value[0];
+		$other_child_meta_id = (int) $other_parent->meta_value[0];
+
+		$owned = new Item_Metadata_Entity_Foreign_Parent( $own['item'], $own['child'] );
+		$owned->force_meta_id( $own_child_meta_id );
+		$this->assertSame( 'kept', $repository->get_value( $owned ) );
+
+		$foreign = new Item_Metadata_Entity_Foreign_Parent( $own['item'], $own['child'] );
+		$foreign->force_meta_id( $other_child_meta_id );
+		$this->assertSame( '', $repository->get_value( $foreign ) );
+
+		$wrong_key = new Item_Metadata_Entity_Foreign_Parent( $own['item'], $own['child'] );
+		$wrong_key->force_meta_id( $own['parent_meta_id'] );
+		$this->assertSame( '', $repository->get_value( $wrong_key ) );
+
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $other_child_meta_id ) );
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+	}
+
+	public function test_delete_rejects_same_item_meta_that_is_not_this_compound() {
+		$own = $this->create_compound_item();
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$parent = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$this->assertIsArray( $parent->meta_value );
+		$child_meta_id = (int) $parent->meta_value[0];
+
+		$other_compound = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'other compound',
+				'description'   => 'description',
+				'collection'    => $own['collection'],
+				'metadata_type' => 'Tainacan\Metadata_Types\Compound',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+		$other_child = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'other child',
+				'description'   => 'description',
+				'collection'    => $own['collection'],
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+				'parent'        => $other_compound->get_id(),
+			),
+			true
+		);
+		$other_value = new Item_Metadata_Entity( $own['item'], $other_child );
+		$other_value->set_value( 'other-group' );
+		$other_value->validate();
+		$other_value = $repository->insert( $other_value );
+		$other_group_id = (int) $other_value->get_parent_meta_id();
+
+		$user_id = $this->contributor_who_can_edit( $own['collection'] );
+		wp_set_current_user( $user_id );
+
+		foreach ( array( $child_meta_id, $other_group_id ) as $parent_meta_id ) {
+			$request = new \WP_REST_Request(
+				'DELETE',
+				$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $own['compound']->get_id()
+			);
+			$request->set_body( wp_json_encode( array(
+				'parent_meta_id' => $parent_meta_id,
+			) ) );
+			$response = $this->server->dispatch( $request );
+			$this->assertSame( 403, $response->get_status() );
+		}
+
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $child_meta_id ) );
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $other_group_id ) );
 	}
 
 	public function test_delete_rejects_parent_meta_outside_the_url_item() {
@@ -227,5 +332,9 @@ class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
 class Item_Metadata_Entity_Foreign_Parent extends Item_Metadata_Entity {
 	public function force_parent_meta_id( $parent_meta_id ) {
 		$this->parent_meta_id = (int) $parent_meta_id;
+	}
+
+	public function force_meta_id( $meta_id ) {
+		$this->meta_id = (int) $meta_id;
 	}
 }
