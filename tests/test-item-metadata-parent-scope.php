@@ -1,0 +1,231 @@
+<?php
+
+namespace Tainacan\Tests;
+
+use Tainacan\Entities\Item_Metadata_Entity;
+
+/**
+ * parent_meta_id must refer to a compound row of the item being edited.
+ *
+ * @group api
+ * @group compound_metadatum
+ */
+class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
+
+	private function create_compound_item() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'collection',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$compound = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'compound',
+				'description'   => 'description',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Compound',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+
+		$child = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'child',
+				'description'   => 'description',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+				'parent'        => $compound->get_id(),
+			),
+			true
+		);
+
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'       => 'item',
+				'description' => 'description',
+				'collection'  => $collection,
+				'status'      => 'publish',
+			),
+			true
+		);
+
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$value = new Item_Metadata_Entity( $item, $child );
+		$value->set_value( 'kept' );
+		$value->validate();
+		$value = $repository->insert( $value );
+
+		return array(
+			'collection'      => $collection,
+			'compound'        => $compound,
+			'child'           => $child,
+			'item'            => $item,
+			'parent_meta_id'  => (int) $value->get_parent_meta_id(),
+		);
+	}
+
+	private function contributor_who_can_edit( $collection ) {
+		$capabilities = $collection->get_items_capabilities();
+		$user_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		$user = get_userdata( $user_id );
+		$user->add_cap( $capabilities->edit_published_posts );
+		$user->add_cap( $capabilities->edit_others_posts );
+		return $user_id;
+	}
+
+	public function test_entity_rejects_parent_meta_from_another_item() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+
+		$rejected = new Item_Metadata_Entity( $own['item'], $own['child'], null, $other['parent_meta_id'] );
+		$this->assertSame( 0, $rejected->get_parent_meta_id() );
+
+		$accepted = new Item_Metadata_Entity( $own['item'], $own['child'], null, $own['parent_meta_id'] );
+		$this->assertSame( $own['parent_meta_id'], $accepted->get_parent_meta_id() );
+	}
+
+	public function test_remove_compound_value_is_scoped_to_the_item() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$page_id = $this->factory()->post->create( array(
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+		) );
+		$page_meta_id = (int) add_post_meta( $page_id, 'unrelated', 'keep-me' );
+
+		$repository->remove_compound_value( $other['parent_meta_id'] );
+		$repository->remove_compound_value( $other['parent_meta_id'], $own['item']->get_id(), $own['compound']->get_id() );
+		$repository->remove_compound_value( $page_meta_id, $page_id, $own['compound']->get_id() );
+
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $other['parent_meta_id'] ) );
+		$page_meta = get_metadata_by_mid( 'post', $page_meta_id );
+		$this->assertIsObject( $page_meta );
+		$this->assertSame( 'keep-me', $page_meta->meta_value );
+
+		$own_parent = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$this->assertIsArray( $own_parent->meta_value );
+		$child_ids = $own_parent->meta_value;
+		$child_ids[] = $page_meta_id;
+		update_metadata_by_mid( 'post', $own['parent_meta_id'], $child_ids );
+
+		$removed = $repository->remove_compound_value( $own['parent_meta_id'], $own['item']->get_id(), $own['compound']->get_id() );
+		$this->assertNotEmpty( $removed );
+		$this->assertFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+		$page_meta = get_metadata_by_mid( 'post', $page_meta_id );
+		$this->assertIsObject( $page_meta );
+		$this->assertSame( 'keep-me', $page_meta->meta_value );
+	}
+
+	public function test_compound_helpers_do_not_write_a_foreign_parent() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$before = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
+
+		$forced = new Item_Metadata_Entity_Foreign_Parent( $own['item'], $own['child'] );
+		$forced->force_parent_meta_id( $other['parent_meta_id'] );
+		$child_id = (int) add_post_meta( $own['item']->get_id(), $own['child']->get_id(), 'extra' );
+
+		$this->assertNull( $repository->add_compound_value( $forced, $child_id ) );
+		$this->assertNull( $repository->upclean_compound_value( $forced ) );
+
+		$after = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
+		$this->assertEquals( $before->meta_value, $after->meta_value );
+	}
+
+	public function test_delete_rejects_parent_meta_outside_the_url_item() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+		$page_id = $this->factory()->post->create( array(
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+		) );
+		$page_meta_id = (int) add_post_meta( $page_id, 'unrelated', 'keep-me' );
+
+		$user_id = $this->contributor_who_can_edit( $own['collection'] );
+		wp_set_current_user( $user_id );
+		$this->assertTrue( $own['item']->can_edit() );
+		$this->assertTrue( $own['compound']->can_read() );
+
+		foreach ( array( $other['parent_meta_id'], $page_meta_id ) as $parent_meta_id ) {
+			$request = new \WP_REST_Request(
+				'DELETE',
+				$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $own['compound']->get_id()
+			);
+			$request->set_body( wp_json_encode( array(
+				'parent_meta_id' => $parent_meta_id,
+			) ) );
+			$response = $this->server->dispatch( $request );
+			$this->assertSame( 403, $response->get_status() );
+		}
+
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $other['parent_meta_id'] ) );
+		$this->assertNotFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+		$page_meta = get_metadata_by_mid( 'post', $page_meta_id );
+		$this->assertIsObject( $page_meta );
+		$this->assertSame( 'keep-me', $page_meta->meta_value );
+	}
+
+	public function test_update_rejects_parent_meta_outside_the_url_item() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+		$before = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
+
+		$user_id = $this->contributor_who_can_edit( $own['collection'] );
+		wp_set_current_user( $user_id );
+		$this->assertTrue( $own['item']->can_edit() );
+		$this->assertTrue( $own['child']->can_read() );
+
+		$request = new \WP_REST_Request(
+			'PATCH',
+			$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $own['child']->get_id()
+		);
+		$request->set_body( wp_json_encode( array(
+			'parent_meta_id' => (string) $other['parent_meta_id'],
+			'values'         => 'overwrite',
+		) ) );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 403, $response->get_status() );
+		$after = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
+		$this->assertEquals( $before->meta_value, $after->meta_value );
+	}
+
+	public function test_contributor_can_delete_own_compound_group() {
+		$own = $this->create_compound_item();
+		$user_id = $this->contributor_who_can_edit( $own['collection'] );
+		wp_set_current_user( $user_id );
+
+		$request = new \WP_REST_Request(
+			'DELETE',
+			$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $own['compound']->get_id()
+		);
+		$request->set_body( wp_json_encode( array(
+			'parent_meta_id' => $own['parent_meta_id'],
+		) ) );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+	}
+}
+
+/**
+ * Test double that stores a parent id without the ownership check.
+ */
+class Item_Metadata_Entity_Foreign_Parent extends Item_Metadata_Entity {
+	public function force_parent_meta_id( $parent_meta_id ) {
+		$this->parent_meta_id = (int) $parent_meta_id;
+	}
+}

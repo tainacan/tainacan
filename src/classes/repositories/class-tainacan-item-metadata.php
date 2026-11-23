@@ -68,13 +68,27 @@ class Item_Metadata extends Repository {
 				$item_metadata_value = $this->sanitize_item_metadata_value( $item_metadata, $item_metadata->get_value() );
 				if ( !is_numeric($item_metadata->get_value()) && empty( $item_metadata->get_value() ) ) {
 					if ( $item_metadata->get_metadatum()->get_parent() > 0 ) {
-						delete_metadata_by_mid( 'post', $item_metadata->get_meta_id() );
+						$owned_meta = $this->get_item_post_meta(
+							$item_metadata->get_meta_id(),
+							$item_metadata->get_item()->get_id(),
+							$item_metadata->get_metadatum()->get_id()
+						);
+						if ( $owned_meta ) {
+							delete_metadata_by_mid( 'post', $owned_meta->meta_id );
+						}
 						$this->upclean_compound_value( $item_metadata);
 					}
 					else
 						delete_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id() );
 				} elseif ( is_int( $item_metadata->get_meta_id() ) ) {
-					update_metadata_by_mid( 'post', $item_metadata->get_meta_id(), $item_metadata_value );
+					$owned_meta = $this->get_item_post_meta(
+						$item_metadata->get_meta_id(),
+						$item_metadata->get_item()->get_id(),
+						$item_metadata->get_metadatum()->get_id()
+					);
+					if ( $owned_meta ) {
+						update_metadata_by_mid( 'post', $owned_meta->meta_id, $item_metadata_value );
+					}
 				} else {
 
 					/**
@@ -210,16 +224,75 @@ class Item_Metadata extends Repository {
 	}
 
 	/**
+	 * Meta key of the compound row a parent_meta_id must point at.
+	 *
+	 * Child metadata point at their parent metadatum. A compound metadatum
+	 * points at its own id.
+	 *
+	 * @param Entities\Metadatum $metadatum
+	 * @return int|string|null
+	 */
+	public function get_compound_parent_meta_key( Entities\Metadatum $metadatum ) {
+		$type = $metadatum->get_metadata_type_object();
+		if ( $type && $type->get_primitive_type() === 'compound' ) {
+			return $metadatum->get_id();
+		}
+		$parent = (int) $metadatum->get_parent();
+		if ( $parent > 0 ) {
+			return $parent;
+		}
+		return null;
+	}
+
+	/**
+	 * Load a postmeta row only when it belongs to the item.
+	 *
+	 * A null meta key matches any key on that item. Callers that write or
+	 * delete a compound parent must pass the compound metadatum id.
+	 *
+	 * @param int $meta_id
+	 * @param int $item_id
+	 * @param int|string|null $meta_key
+	 * @return object|null
+	 */
+	public function get_item_post_meta( $meta_id, $item_id, $meta_key = null ) {
+		$meta_id = (int) $meta_id;
+		$item_id = (int) $item_id;
+		if ( $meta_id <= 0 || $item_id <= 0 ) {
+			return null;
+		}
+
+		$meta = get_metadata_by_mid( 'post', $meta_id );
+		if ( ! is_object( $meta ) || (int) $meta->post_id !== $item_id ) {
+			return null;
+		}
+		if ( null !== $meta_key && (string) $meta->meta_key !== (string) $meta_key ) {
+			return null;
+		}
+
+		return $meta;
+	}
+
+	/**
 	 *
 	 * @return null|int the meta id of the update compound metadata
 	 */
 	public function upclean_compound_value(Entities\Item_Metadata_Entity $item_metadata) {
 		try {
-			if ( ! $item_metadata->get_parent_meta_id() > 0 ) return null;
-			$current_value = get_metadata_by_mid( 'post', $item_metadata->get_parent_meta_id() );
-			if ( is_object( $current_value ) ) {
-				$current_value = $current_value->meta_value;
+			$item = $item_metadata->get_item();
+			$parent_key = $item_metadata->get_metadatum() ? (int) $item_metadata->get_metadatum()->get_parent() : 0;
+			if ( ! $item || $parent_key <= 0 || (int) $item_metadata->get_parent_meta_id() <= 0 ) {
+				return null;
 			}
+			$parent = $this->get_item_post_meta(
+				$item_metadata->get_parent_meta_id(),
+				$item->get_id(),
+				$parent_key
+			);
+			if ( ! $parent ) {
+				return null;
+			}
+			$current_value = $parent->meta_value;
 			if ( ! is_array( $current_value ) ) {
 				return null;
 			}
@@ -233,7 +306,7 @@ class Item_Metadata extends Repository {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT meta_id FROM $wpdb->postmeta WHERE post_id = %d AND meta_ID IN ($placeholders)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is a generated list of %d tokens.
-					array_merge( array( $item_metadata->get_item()->get_id() ), $meta_ids )
+					array_merge( array( $item->get_id() ), $meta_ids )
 				),
 				ARRAY_A
 			);
@@ -242,7 +315,7 @@ class Item_Metadata extends Repository {
 				$upclean_values = array_map(function($row) {
 					return intval($row['meta_id']);
 				}, $rows);
-				update_metadata_by_mid( 'post', $item_metadata->get_parent_meta_id(), $upclean_values );
+				update_metadata_by_mid( 'post', $parent->meta_id, $upclean_values );
 			}
 		} catch (\Exception $e) {
 			error_log($e);
@@ -255,27 +328,38 @@ class Item_Metadata extends Repository {
 	 * @return null|int the meta id of the created compound metadata
 	 */
 	public function add_compound_value( Entities\Item_Metadata_Entity $item_metadata, $meta_id ) {
-
-		$current_value = get_metadata_by_mid( 'post', $item_metadata->get_parent_meta_id() );
-
-		if ( is_object( $current_value ) ) {
-			$current_value = $current_value->meta_value;
+		$item = $item_metadata->get_item();
+		$metadatum = $item_metadata->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return null;
 		}
 
-		if ( ! is_array( $current_value ) ) {
-			$current_value = [];
+		$child = $this->get_item_post_meta( $meta_id, $item->get_id(), $metadatum->get_id() );
+		if ( ! $child ) {
+			return null;
 		}
 
-		if ( ! in_array( $meta_id, $current_value ) ) {
-			$current_value[] = $meta_id;
+		$parent_key = (int) $metadatum->get_parent();
+		$parent_meta_id = (int) $item_metadata->get_parent_meta_id();
+		if ( $parent_meta_id > 0 ) {
+			$parent = $this->get_item_post_meta( $parent_meta_id, $item->get_id(), $parent_key );
+			if ( ! $parent ) {
+				return null;
+			}
+			$current_value = $parent->meta_value;
+			if ( ! is_array( $current_value ) ) {
+				$current_value = [];
+			}
+			if ( ! in_array( $child->meta_id, $current_value ) ) {
+				$current_value[] = (int) $child->meta_id;
+			}
+			update_metadata_by_mid( 'post', $parent->meta_id, $current_value );
+			return (int) $parent->meta_id;
+		} elseif ( $parent_key > 0 ) {
+			return add_post_meta( $item->get_id(), $parent_key, array( (int) $child->meta_id ) );
 		}
 
-		if ( $item_metadata->get_parent_meta_id() > 0 ) {
-			update_metadata_by_mid( 'post', $item_metadata->get_parent_meta_id(), $current_value );
-		} elseif ( $item_metadata->get_metadatum()->get_parent() > 0 ) {
-			return add_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_parent(), $current_value );
-		}
-
+		return null;
 	}
 
 	public function delete_metadata( \Tainacan\Entities\Item_Metadata_Entity $item_metadata) {
@@ -287,7 +371,11 @@ class Item_Metadata extends Repository {
 			$item_metadata->set_value([]);
 			$this->save_terms_metadatum_value( $item_metadata );
 		} elseif ( $metadata_type->get_primitive_type() == 'compound' ) {
-			$this->remove_compound_value($item_metadata->get_parent_meta_id() );
+			$this->remove_compound_value(
+				$item_metadata->get_parent_meta_id(),
+				$item_metadata->get_item()->get_id(),
+				$item_metadata->get_metadatum()->get_id()
+			);
 		} else {
 			delete_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id() );
 		}
@@ -299,20 +387,44 @@ class Item_Metadata extends Repository {
 		return $item_metadata;
 	}
 
-	public function remove_compound_value($parent_meta_id ) {
-		$current_childrens = get_metadata_by_mid( 'post', $parent_meta_id );
-		if ( is_object( $current_childrens ) ) {
-			$current_childrens = $current_childrens->meta_value;
+	/**
+	 * Delete one compound group and the child rows it lists.
+	 *
+	 * The parent row is deleted only when it belongs to $item_id and its meta
+	 * key is the compound metadatum. Child ids that belong to another post are
+	 * left in place. Without an item id and meta key this is a no-op.
+	 *
+	 * @param int $parent_meta_id
+	 * @param int $item_id
+	 * @param int|string|null $meta_key
+	 * @return array Child meta ids that were deleted.
+	 */
+	public function remove_compound_value( $parent_meta_id, $item_id = 0, $meta_key = null ) {
+		if ( null === $meta_key || '' === (string) $meta_key ) {
+			return [];
 		}
 
+		$parent = $this->get_item_post_meta( $parent_meta_id, $item_id, $meta_key );
+		if ( ! $parent ) {
+			return [];
+		}
+
+		$current_childrens = $parent->meta_value;
 		if ( ! is_array( $current_childrens ) ) {
 			$current_childrens = [];
 		}
-		foreach($current_childrens as $meta_children) {
-			delete_metadata_by_mid('post', $meta_children);
+
+		$removed = [];
+		foreach ( wp_parse_id_list( $current_childrens ) as $meta_children ) {
+			$child = $this->get_item_post_meta( $meta_children, $item_id );
+			if ( ! is_object( $child ) || ! is_numeric( $child->meta_key ) ) {
+				continue;
+			}
+			delete_metadata_by_mid( 'post', $child->meta_id );
+			$removed[] = (int) $child->meta_id;
 		}
-		delete_metadata_by_mid('post', $parent_meta_id);
-		return $current_childrens;
+		delete_metadata_by_mid( 'post', $parent->meta_id );
+		return $removed;
 	}
 
 	/**
