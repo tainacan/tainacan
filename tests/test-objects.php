@@ -207,8 +207,19 @@ class Objects extends TAINACAN_UnitTestCase {
 		$fetched_item_wrong_col = $Tainacan_Items->fetch_one( [ 'title' => 'item_one' ], $collection2 );
 		$this->assertFalse( $fetched_item_wrong_col );
 
-		$fetched_item_from_multiple = $Tainacan_Items->fetch_one( [ 'status' => 'publish' ] );
+		$captured_item_args = null;
+		$capture_item_args = function ( $args ) use ( &$captured_item_args ) {
+			$captured_item_args = $args;
+			return $args;
+		};
+		add_filter( 'tainacan-fetch-args', $capture_item_args );
+		try {
+			$fetched_item_from_multiple = $Tainacan_Items->fetch_one( [ 'status' => 'publish', 'posts_per_page' => 10 ] );
+		} finally {
+			remove_filter( 'tainacan-fetch-args', $capture_item_args );
+		}
 		$this->assertTrue( $fetched_item_from_multiple instanceof \Tainacan\Entities\Item );
+		$this->assertSame( 1, $captured_item_args['posts_per_page'] ?? null );
 
 		$taxonomy = $this->tainacan_entity_factory->create_entity(
 			'taxonomy',
@@ -261,11 +272,25 @@ class Objects extends TAINACAN_UnitTestCase {
 		$this->assertTrue( $fetched_term_without_tax instanceof \Tainacan\Entities\Term );
 		$this->assertEquals( $term->get_id(), $fetched_term_without_tax->get_id() );
 
-		$fetched_term_from_multiple = $Tainacan_Terms->fetch_one( [], $taxonomy );
+		$captured_term_args = null;
+		$capture_term_args = function ( $args ) use ( &$captured_term_args ) {
+			$captured_term_args = $args;
+			return $args;
+		};
+		add_filter( 'get_terms_args', $capture_term_args );
+		try {
+			$fetched_term_from_multiple = $Tainacan_Terms->fetch_one( [ 'number' => 10 ], $taxonomy );
+		} finally {
+			remove_filter( 'get_terms_args', $capture_term_args );
+		}
 		$this->assertTrue( $fetched_term_from_multiple instanceof \Tainacan\Entities\Term );
+		$this->assertSame( 1, $captured_term_args['number'] ?? null );
 
 		unregister_taxonomy( $taxonomy2->get_db_identifier() );
-		$this->assertFalse( $Tainacan_Terms->fetch_one( [ 'name' => 'term_fetch_one' ] ) );
+		$fetched_term_with_unregistered_tax = $Tainacan_Terms->fetch_one( [ 'name' => 'term_fetch_one' ] );
+		$this->assertTrue( $fetched_term_with_unregistered_tax instanceof \Tainacan\Entities\Term );
+		$this->assertEquals( $term->get_id(), $fetched_term_with_unregistered_tax->get_id() );
+		$this->assertFalse( $Tainacan_Terms->fetch_one( [ 'name' => 'term_fetch_one' ], $taxonomy2 ) );
 
 	}
 }
