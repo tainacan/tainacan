@@ -210,7 +210,10 @@ class Terms extends Repository {
 		}
 
 		if ( $taxonomies instanceof Entities\Taxonomy ) {
-			$cpt = $taxonomies->get_db_identifier();
+			$slug = $taxonomies->get_db_identifier();
+			if ( taxonomy_exists( $slug ) ) {
+				$cpt = $slug;
+			}
 		} elseif ( is_array( $taxonomies ) ) {
 			$cpt = [];
 
@@ -219,7 +222,10 @@ class Terms extends Repository {
 					$taxonomy = $Tainacan_Taxonomies->fetch( $taxonomy );
 				}
 				if ( $taxonomy instanceof Entities\Taxonomy ) {
-					$cpt[] = $taxonomy->get_db_identifier();
+					$slug = $taxonomy->get_db_identifier();
+					if ( taxonomy_exists( $slug ) ) {
+						$cpt[] = $slug;
+					}
 				}
 			}
 
