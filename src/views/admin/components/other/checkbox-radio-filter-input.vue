@@ -237,20 +237,16 @@
                                     {{ finderColumn.label ? finderColumn.label : $i18n.get('label_root_terms') }}
                                 </p>
                                 <label
-                                        v-if="Number(finderColumn.parentId) > 0 && (finderColumn.totalChildren > 0 || finderColumn.children.length > 0 || finderColumn.hasMoreChildren)"
+                                        v-if="Number(finderColumn.parentId) > 0 && finderColumn.children.length > 0 && isColumnComplete(finderColumn)"
                                         class="b-checkbox checkbox is-small column-select-all">
                                     <input
                                             type="checkbox"
                                             :checked="isColumnFullySelected(finderColumn)"
                                             :indeterminate="isColumnPartiallySelected(finderColumn)"
-                                            :disabled="finderColumn.isLoadingMore || finderColumn.isSelectingAll"
-                                            @change="toggleColumnSelection(finderColumn, key)">
+                                            :disabled="finderColumn.isLoadingMore"
+                                            @change="toggleColumnSelection(finderColumn)">
                                     <span class="check" />
                                     <span class="control-label">
-                                        <span
-                                                v-if="finderColumn.isSelectingAll"
-                                                class="column-select-all-spinner"
-                                                aria-hidden="true" />
                                         {{ isColumnFullySelected(finderColumn) ? $i18n.get('label_clear_selection') : $i18n.get('label_select_all') }}
                                     </span>
                                 </label>
@@ -268,7 +264,7 @@
                                             <input 
                                                     :value="(isNaN(Number(option.value)) ? option.value : Number(option.value))"
                                                     :checked="isOptionSelected(option.value)"
-                                                    :disabled="!(Number(option.total_items) > 0) && !isOptionSelected(option.value)"
+                                                    :disabled="!isSelectableOption(option) && !isOptionSelected(option.value)"
                                                     type="checkbox"
                                                     @click.stop="getOptionChildren(option, key, index)"
                                                     @input="toggleOption($event.target.value)">
@@ -869,53 +865,50 @@
                 this.finderColumns[key].hasMoreChildren = hasMoreChildren;
                 this.finderColumns[key].totalChildren = totalChildren;
             },
+            isSelectableOption(option) {
+                return option.total_items == null || Number(option.total_items) > 0;
+            },
+            isColumnComplete(column) {
+                if (column.hasMoreChildren)
+                    return false;
+                // Under ElasticPress, es_term may be missing even when more pages exist.
+                if (this.isUsingElasticSearch && column.children.length >= this.maxNumOptionsCheckboxFinderColumns)
+                    return false;
+                return true;
+            },
             isColumnFullySelected(column) {
-                const selectableChildren = column.children.filter(option => Number(option.total_items) > 0);
-                return !column.hasMoreChildren && selectableChildren.length > 0 && selectableChildren.every(option => this.isOptionSelected(option.value));
+                const selectable = column.children.filter(option => this.isSelectableOption(option));
+                return this.isColumnComplete(column) && selectable.length > 0 &&
+                    selectable.every(option => this.isOptionSelected(option.value));
             },
             isColumnPartiallySelected(column) {
-                return column.children.some(option => Number(option.total_items) > 0 && this.isOptionSelected(option.value)) && !this.isColumnFullySelected(column);
+                return column.children.some(option => this.isSelectableOption(option) && this.isOptionSelected(option.value)) &&
+                    !this.isColumnFullySelected(column);
             },
-            async toggleColumnSelection(column, key) {
-                if (column.isLoadingMore || column.isSelectingAll) {
+            toggleColumnSelection(column) {
+                if (!this.isColumnComplete(column))
                     return;
-                }
 
-                column.isSelectingAll = true;
-                try {
-                    while (column.hasMoreChildren) {
-                        const childrenCountBeforeLoad = column.children.length;
-                        if (!await this.loadNextColumnPage(column, key))
-                            return;
-                        if (column.children.length <= childrenCountBeforeLoad)
-                            return;
-                    }
+                const selectableValues = column.children
+                    .filter(option => this.isSelectableOption(option))
+                    .map(option => isNaN(Number(option.value)) ? option.value : Number(option.value));
 
-                    const columnValues = column.children
-                        .filter(option => Number(option.total_items) > 0)
-                        .map(option => isNaN(Number(option.value)) ? option.value : Number(option.value));
-                    const allColumnValueSet = new Set(column.children.map(option => String(option.value)));
-                    const selectedValues = this.selectedTerms.slice();
-                    const isFullySelected = this.isColumnFullySelected(column);
-                    const updatedSelection = selectedValues.filter(value => !allColumnValueSet.has(String(value)));
+                if (!selectableValues.length)
+                    return;
 
-                    if (!isFullySelected) {
-                        const selectedValueSet = new Set(updatedSelection.map(value => String(value)));
-                        for (const value of columnValues) {
-                            if (!selectedValueSet.has(String(value)))
-                                updatedSelection.push(value);
-                        }
-                    }
+                const isFullySelected = this.isColumnFullySelected(column);
+                const columnValueSet = new Set(column.children.map(option => String(option.value)));
+                let updatedSelection = this.selectedTerms.filter(value => !columnValueSet.has(String(value)));
 
-                    const uniqueSelection = Array.from(new Map(updatedSelection.map(value => [String(value), value])).values());
-                    this.$emit('selectAll', {
-                        terms: uniqueSelection,
-                        parentId: column.parentId,
-                        selectingAll: !isFullySelected
-                    });
-                } finally {
-                    column.isSelectingAll = false;
-                }
+                if (!isFullySelected)
+                    updatedSelection = [...updatedSelection, ...selectableValues];
+
+                const uniqueSelection = Array.from(new Map(updatedSelection.map(value => [String(value), value])).values());
+
+                this.$emit('selectAll', {
+                    terms: uniqueSelection,
+                    selectingAll: !isFullySelected
+                });
             },
             async loadNextColumnPage(column, key) {
                 if (!column.hasMoreChildren || column.isLoadingMore)
