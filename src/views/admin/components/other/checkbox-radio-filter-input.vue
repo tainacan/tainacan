@@ -838,8 +838,7 @@
                     lastTerm: lastTerm,
                     totalChildren: totalChildren,
                     hasMoreChildren: hasMoreChildren,
-                    isLoadingMore: false,
-                    isSelectingAll: false
+                    isLoadingMore: false
                 };
                 this.finderColumns.splice(columnIndex, this.finderColumns.length - columnIndex, nextColumn);
                 
@@ -1010,8 +1009,7 @@
                     totalChildren: 0,
                     hasMoreChildren: false,
                     isLoading: true,
-                    isLoadingMore: false,
-                    isSelectingAll: false
+                    isLoadingMore: false
                 };
 
                 this.finderColumns.splice(
@@ -1143,19 +1141,6 @@
 </script>
 
 <style lang="scss" scoped>
-
-    .column-select-all-spinner {
-        animation: spinAround 500ms infinite linear;
-        border: 2px solid var(--tainacan-gray2);
-        border-radius: 50%;
-        border-inline-end-color: transparent;
-        border-top-color: transparent;
-        display: inline-block;
-        height: 1em;
-        margin-inline-end: 0.25em;
-        vertical-align: middle;
-        width: 1em;
-    }
 
     .tainacan-modal-content {
         width: auto;
