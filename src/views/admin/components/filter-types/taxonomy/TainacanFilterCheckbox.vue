@@ -109,7 +109,6 @@
                 options: [],
                 selected: [],
                 suppressedSelectedValues: [],
-                parentSelectionsBeforeColumnSelect: {},
                 taxonomy: '',
                 taxonomyId: ''
             }
@@ -280,26 +279,14 @@
             },
             toggleSelectedTerm(termId) {
                 const selectedId = isNaN(Number(termId)) ? termId : Number(termId);
-                delete this.parentSelectionsBeforeColumnSelect[String(selectedId)];
                 const isSelected = this.selected.some(selected => String(selected) === String(selectedId));
                 const updatedSelection = isSelected
                     ? this.selected.filter(selected => String(selected) !== String(selectedId))
                     : [...this.selected, selectedId];
                 this.setSelectedTerms(updatedSelection, true);
             },
-            setColumnSelectedTerms({ terms, parentId, selectingAll }) {
-                const parentKey = String(parentId);
+            setColumnSelectedTerms({ terms }) {
                 const updatedSelection = Array.isArray(terms) ? terms.slice() : [];
-                const parentIndex = updatedSelection.findIndex(term => String(term) === parentKey);
-
-                if (selectingAll && parentIndex >= 0) {
-                    this.parentSelectionsBeforeColumnSelect[parentKey] = updatedSelection[parentIndex];
-                    updatedSelection.splice(parentIndex, 1);
-                } else if (!selectingAll && Object.prototype.hasOwnProperty.call(this.parentSelectionsBeforeColumnSelect, parentKey)) {
-                    updatedSelection.push(this.parentSelectionsBeforeColumnSelect[parentKey]);
-                    delete this.parentSelectionsBeforeColumnSelect[parentKey];
-                }
-
                 this.setSelectedTerms(updatedSelection, true);
             },
             onSelect() {
