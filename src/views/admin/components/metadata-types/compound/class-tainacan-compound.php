@@ -183,7 +183,7 @@ class Compound extends Metadata_Type {
 	 */
 	public function get_value_as_html(Item_Metadata_Entity $item_metadata) {
 		$value = $item_metadata->get_value();
-		$separator = $item_metadata->get_multivalue_separator();
+		$separator = $item_metadata->get_multivalue_separator_html();
 		$options = $item_metadata->get_metadatum()->get_metadata_type_options();
 		$order = $options['children_order'];
 		
@@ -213,7 +213,7 @@ class Compound extends Metadata_Type {
 					}
 				}
 
-				$html_formatting = $item_metadata->get_html_formatting();
+				$html_formatting = $item_metadata->get_metadatum()->get_html_formatting();
 				$render_multiple_as_list = $html_formatting === 'list' && count( $elements ) > 1;					
 				if ( $render_multiple_as_list ) {
 					$return = '<ul class="tainacan-compound-group">';

@@ -367,7 +367,7 @@ class Taxonomy extends Metadata_Type {
 		if ( isset($value) ) {
 
 			if ( $item_metadata->is_multiple() ) {
-				$html_formatting = $item_metadata->get_html_formatting();
+				$html_formatting = $item_metadata->get_metadatum()->get_html_formatting();
 				if ( $html_formatting === 'list' ) {
 					$terms_repo = \Tainacan\Repositories\Terms::get_instance();
 					$taxonomy_id = $this->get_option('taxonomy_id');
@@ -394,7 +394,7 @@ class Taxonomy extends Metadata_Type {
 					$total = sizeof($value);
 					$prefix = $item_metadata->get_multivalue_prefix();
 					$suffix = $item_metadata->get_multivalue_suffix();
-					$separator = $item_metadata->get_multivalue_separator();
+					$separator = $item_metadata->get_multivalue_separator_html();
 					foreach ( $value as $term ) {
 						$count++;
 						if ( is_integer($term) ) {
@@ -427,6 +427,75 @@ class Taxonomy extends Metadata_Type {
 			 * @return string The HTML representation of the item metadatum value
 			 */
 			apply_filters( 'tainacan-item-metadata-get-value-as-html--type-taxonomy', $return, $item_metadata );
+	}
+
+	/**
+	 * Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.
+	 *
+	 * @param Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( Item_Metadata_Entity $item_metadata ) {
+		$value = $item_metadata->get_value();
+		$values = $item_metadata->is_multiple() ? (array) $value : array( $value );
+		$parts = array();
+
+		foreach ( $values as $term ) {
+			$term = $this->resolve_term( $term );
+			if ( $term instanceof \Tainacan\Entities\Term ) {
+				$parts[] = $this->get_term_hierarchy_string( $term );
+			}
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
+	}
+
+	/**
+	 * @param mixed $term Term entity or term id.
+	 * @return mixed
+	 */
+	private function resolve_term( $term ) {
+		if ( $term instanceof \Tainacan\Entities\Term || ! is_numeric( $term ) ) {
+			return $term;
+		}
+		return \Tainacan\Repositories\Terms::get_instance()->fetch( (int) $term, $this->get_option( 'taxonomy_id' ) );
+	}
+
+	/**
+	 * @param \Tainacan\Entities\Term $term
+	 * @return string
+	 */
+	private function get_term_hierarchy_string( \Tainacan\Entities\Term $term ) {
+		if ( $this->get_option( 'hide_hierarchy_path' ) == 'yes' ) {
+			return (string) $term->get_name();
+		}
+
+		$taxonomy = $term->get_taxonomy();
+		$term_id = (int) $term->get_id();
+		// Closest parent first, so the reverse is root to leaf. A parent that
+		// points back at this term is already in the list; do not append it again.
+		$ids = array_reverse( get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
+		if ( ! in_array( $term_id, $ids, true ) ) {
+			$ids[] = $term_id;
+		}
+
+		$names = array();
+		foreach ( $ids as $id ) {
+			if ( (int) $id === $term_id ) {
+				$names[] = (string) $term->get_name();
+				continue;
+			}
+			$ancestor = get_term( (int) $id, $taxonomy );
+			if ( $ancestor instanceof \WP_Term ) {
+				$names[] = (string) $ancestor->name;
+			}
+		}
+
+		$glue = apply_filters( 'tainacan-terms-hierarchy-html-separator', ' > ' );
+
+		return implode( wp_strip_all_tags( (string) $glue ), $names );
 	}
 
 	/**

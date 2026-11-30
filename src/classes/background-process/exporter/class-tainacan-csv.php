@@ -71,9 +71,9 @@ class CSV extends Exporter {
 				if (is_object($metadatum)) {
 					$fto = $metadatum->get_metadata_type_object();
 					if (is_object($fto)) {
-						if ( method_exists($fto, 'get_value_as_html') ) {
+						if ( method_exists($fto, 'get_value_as_string') ) {
 							$fto->output_date_format = 'Y-m-d';
-							$date_value = $meta->get_value_as_plain_text($fto);
+							$date_value = $fto->get_value_as_string($meta);
 						}
 					}
 				} 
