@@ -676,6 +676,248 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$this->assertSame('<ul><li>First</li><li>Second</li></ul>', $item_metadata->get_value_as_html());
 	}
 
+	function test_value_as_string_from_rich_text() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Rich text',
+				'collection_id' => $this->collection->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\Textarea',
+				'status'        => 'publish',
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+
+		$item_metadata->set_value('<p>Hello</p>');
+		$this->assertSame('Hello', $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value("<p>First paragraph</p>\n<p>Second paragraph</p>\n");
+		$this->assertSame("First paragraph\nSecond paragraph", $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value("<p>Line one<br />\nLine two</p>");
+		$this->assertSame("Line one\nLine two", $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value('<p>Line one<br class="soft">Line two</p>');
+		$this->assertSame("Line one\nLine two", $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value('<div>Alpha</div><div>Beta</div>');
+		$this->assertSame("Alpha\nBeta", $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value('<ul><li>One</li><li>Two</li></ul>');
+		$this->assertSame("One\nTwo", $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value('<p>See <a href="http://example.com">the catalog</a>.</p>');
+		$this->assertSame('See the catalog.', $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value("First paragraph\n\nSecond line");
+		$this->assertSame("First paragraph\n\nSecond line", $item_metadata->get_value_as_string());
+
+		$item_metadata->set_value('See www.example.com');
+		$this->assertSame('See www.example.com', $item_metadata->get_value_as_string());
+
+		$metadatum->set_multiple('yes');
+		$item_metadata->set_value(array('<p>First</p>', '<p>Second</p>'));
+		$this->assertSame('First | Second', $item_metadata->get_value_as_string());
+	}
+
+	function test_date_value_as_string() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Date meta',
+				'collection_id' => $this->collection->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\Date',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+				'html_formatting' => 'list',
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+		$item_metadata->set_value(array('2021-04-05', '', '2021-12-30'));
+		$this->assertTrue($item_metadata->validate());
+
+		$this->assertSame('April 5, 2021 | December 30, 2021', $item_metadata->get_value_as_string());
+		$this->assertStringNotContainsString('<', $item_metadata->get_value_as_string());
+
+		$replace_separator = function() {
+			return '||';
+		};
+		add_filter('tainacan-item-metadata-get-multivalue-separator', $replace_separator);
+		try {
+			$type = $metadatum->get_metadata_type_object();
+			$type->output_date_format = 'Y-m-d';
+			$this->assertSame('2021-04-05||2021-12-30', $type->get_value_as_string($item_metadata));
+		} finally {
+			remove_filter('tainacan-item-metadata-get-multivalue-separator', $replace_separator);
+		}
+	}
+
+	function test_user_value_as_string() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'User metadata',
+				'collection_id' => $this->collection->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\User',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+
+		$first = $this->factory()->user->create(array( 'role' => 'subscriber', 'display_name' => 'User Name' ));
+		$second = $this->factory()->user->create(array( 'role' => 'subscriber', 'display_name' => 'User Name 2' ));
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+		$item_metadata->set_value(array($first, $second));
+		$this->assertTrue($item_metadata->validate());
+		$this->assertSame('User Name | User Name 2', $item_metadata->get_value_as_string());
+	}
+
+	function test_taxonomy_value_as_string() {
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'        => 'Hierarchy',
+				'collections' => array($this->collection),
+				'status'      => 'publish',
+			),
+			true
+		);
+
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'term',
+			array(
+				'taxonomy' => $taxonomy->get_db_identifier(),
+				'name'     => 'Poesia',
+			),
+			true
+		);
+		$child = $this->tainacan_entity_factory->create_entity(
+			'term',
+			array(
+				'taxonomy' => $taxonomy->get_db_identifier(),
+				'name'     => 'Soneto',
+				'parent'   => $parent->get_id(),
+			),
+			true
+		);
+
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Terms',
+				'status'        => 'publish',
+				'collection'    => $this->collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Taxonomy',
+				'multiple'      => 'yes',
+				'metadata_type_options' => array(
+					'taxonomy_id' => $taxonomy->get_id(),
+				),
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+		$item_metadata->set_value(array($parent, $child));
+		$this->assertTrue($item_metadata->validate());
+		$this->assertSame('Poesia | Poesia>Soneto', $item_metadata->get_value_as_string());
+
+		$replace_separator = function() {
+			return '>>';
+		};
+		add_filter('tainacan-terms-hierarchy-html-separator', $replace_separator);
+		try {
+			$this->assertSame('Poesia | Poesia>>Soneto', $item_metadata->get_value_as_string());
+		} finally {
+			remove_filter('tainacan-terms-hierarchy-html-separator', $replace_separator);
+		}
+
+		$options = $metadatum->get_metadata_type_options();
+		$options['hide_hierarchy_path'] = 'yes';
+		$metadatum->set_metadata_type_options($options);
+		$this->assertSame('Poesia | Soneto', $item_metadata->get_value_as_string());
+	}
+
+	function test_relationship_value_as_string_is_the_label() {
+		$referenced = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array( 'name' => 'Albums' ),
+			true
+		);
+		$album = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Album',
+				'collection_id' => $referenced->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+		$mystify = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'       => 'Mystify',
+				'description' => 'A long description that belongs on the page.',
+				'collection'  => $referenced,
+				'status'      => 'publish',
+			),
+			true
+		);
+		$disappear = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'       => 'Disappear',
+				'description' => 'Another description.',
+				'collection'  => $referenced,
+				'status'      => 'publish',
+			),
+			true
+		);
+
+		$album_value = new Item_Metadata_Entity($mystify, $album);
+		$album_value->set_value('Kick');
+		$this->assertTrue($album_value->validate());
+		\Tainacan\Repositories\Item_Metadata::get_instance()->insert($album_value);
+
+		$title_id = $referenced->get_core_title_metadatum()->get_id();
+		$description_id = $referenced->get_core_description_metadatum()->get_id();
+		$relationship = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Related song',
+				'collection'    => $this->collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Relationship',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+				'metadata_type_options' => array(
+					'collection_id' => $referenced->get_id(),
+					'search'        => $album->get_id(),
+					'display_related_item_metadata' => array( $album->get_id(), $description_id ),
+				),
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $relationship);
+		$item_metadata->set_value(array( $mystify->get_id(), $disappear->get_id() ));
+		$this->assertTrue($item_metadata->validate());
+
+		$this->assertSame('Kick | Disappear', $item_metadata->get_value_as_string());
+		$this->assertStringNotContainsString('long description', $item_metadata->get_value_as_string());
+		$this->assertStringContainsString('long description', $item_metadata->get_value_as_html());
+
+		$options = $relationship->get_metadata_type_options();
+		$options['search'] = $title_id;
+		$relationship->set_metadata_type_options($options);
+		$this->assertSame('Mystify | Disappear', $item_metadata->get_value_as_string());
+	}
+
 	/**
 	 * @group test_item_metadata_has_value
 	 */

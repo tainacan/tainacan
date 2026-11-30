@@ -260,6 +260,11 @@ class Item_Metadata_Entity extends Entity {
 	/**
 	 * Plain text for one stored value that has no type-specific string renderer.
 	 *
+	 * Closing a block, or a br, becomes a line break. One paragraph stays one
+	 * line, and adjacent blocks are separated by a single newline. Text that
+	 * has none of those tags is returned as stored, so a blank line the author
+	 * typed is kept.
+	 *
 	 * @param mixed $value Stored value.
 	 * @return string
 	 */
@@ -268,9 +273,26 @@ class Item_Metadata_Entity extends Entity {
 			return '';
 		}
 		$text = (string) $value;
-		$text = preg_replace( '/<br\s*\/?>/i', "\n", $text );
-		$text = preg_replace( '/<\/p>/i', "\n", $text );
-		return wp_strip_all_tags( $text );
+		$block = '/<br\b[^>]*>|<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i';
+		$has_block = preg_match( $block, $text ) === 1;
+
+		$text = preg_replace( '/<br\b[^>]*>/i', "\n", $text );
+		$text = preg_replace( '/<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i', "\n", $text );
+		$text = wp_strip_all_tags( $text );
+
+		if ( ! $has_block ) {
+			return $text;
+		}
+
+		$text = str_replace( array( "\r\n", "\r" ), "\n", $text );
+		$lines = array();
+		foreach ( preg_split( "/\n/", $text ) as $line ) {
+			$line = trim( $line );
+			if ( $line !== '' ) {
+				$lines[] = $line;
+			}
+		}
+		return implode( "\n", $lines );
 	}
 	
 	/**
