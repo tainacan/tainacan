@@ -166,7 +166,7 @@ class User extends Metadata_Type {
 				$response[] = apply_filters("tainacan-item-get-author-name", $name, $this);
 			}
 			if ( count($response) > 1 ) {
-				$html_formatting = $item_metadata->get_html_formatting();
+				$html_formatting = $item_metadata->get_metadatum()->get_html_formatting();
 				if ( $html_formatting === 'list' ) {
 					$return .= '<ul>';
 					foreach ( $response as $name ) {
@@ -174,7 +174,7 @@ class User extends Metadata_Type {
 					}
 					$return .= '</ul>';
 				} else {
-					$multivalue_separator = $item_metadata->get_multivalue_separator();
+					$multivalue_separator = $item_metadata->get_multivalue_separator_html();
 					$return = implode($multivalue_separator, $response);
 				}
 			} else {
@@ -192,6 +192,28 @@ class User extends Metadata_Type {
 			 * @return string The HTML representation of the item metadatum value
 			 */
 			apply_filters( 'tainacan-item-metadata-get-value-as-html--type-user', $return, $item_metadata );
+	}
+
+	/**
+	 * Display names joined by the plain multivalue separator.
+	 *
+	 * @param \Tainacan\Entities\Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( \Tainacan\Entities\Item_Metadata_Entity $item_metadata ) {
+		$values = $item_metadata->get_value();
+		$parts = array();
+
+		if ( ! empty( $values ) ) {
+			foreach ( (array) $values as $value ) {
+				$name = get_the_author_meta( 'display_name', $value );
+				$parts[] = apply_filters( 'tainacan-item-get-author-name', $name, $this );
+			}
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}
 	
 }

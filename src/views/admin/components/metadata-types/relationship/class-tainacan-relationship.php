@@ -231,7 +231,7 @@ class Relationship extends Metadata_Type {
 				}
 			}
 
-			$html_formatting = $item_metadata->get_html_formatting();
+			$html_formatting = $item_metadata->get_metadatum()->get_html_formatting();
 			$render_multiple_as_list = $html_formatting === 'list' && count( $items_to_display ) > 1;
 			
 			if ( $html_formatting === 'list' ) {
@@ -252,7 +252,7 @@ class Relationship extends Metadata_Type {
 			} else {
 				$prefix = $item_metadata->get_multivalue_prefix();
 				$suffix = $item_metadata->get_multivalue_suffix();
-				$separator = $item_metadata->get_multivalue_separator();
+				$separator = $item_metadata->get_multivalue_separator_html();
 
 				foreach ( $items_to_display as $item ) {
 					$return .= empty($return)
@@ -288,6 +288,41 @@ class Relationship extends Metadata_Type {
 			 * @return string The HTML representation of the item metadatum value
 			 */
 			apply_filters( 'tainacan-item-metadata-get-value-as-html--type-relationship', $return, $item_metadata );
+	}
+
+	/**
+	 * Related item labels joined by the plain multivalue separator.
+	 * The label is the search metadatum plain text, or the item title.
+	 *
+	 * @param \Tainacan\Entities\Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( \Tainacan\Entities\Item_Metadata_Entity $item_metadata ) {
+		$value = $item_metadata->get_value();
+		$search_meta_id = $this->get_option( 'search' );
+		$ids = $item_metadata->is_multiple() ? (array) $value : array( $value );
+		$items_repository = \Tainacan\Repositories\Items::get_instance();
+		$parts = array();
+
+		foreach ( $ids as $item_id ) {
+			if ( $item_id instanceof \Tainacan\Entities\Item ) {
+				$item = $item_id;
+			} else {
+				try {
+					$item = $items_repository->fetch( (int) $item_id );
+				} catch ( \Exception $e ) {
+					continue;
+				}
+			}
+			if ( ! $this->can_display_item( $item ) ) {
+				continue;
+			}
+			$parts[] = $this->get_item_label( $item, $search_meta_id );
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}
 
 	private function can_display_item($item) {
@@ -342,23 +377,29 @@ class Relationship extends Metadata_Type {
 		return $return;
 	}
 
-	private function get_item_link($item, $search_meta_id) {
-		$return = '';
-		$id = $item->get_id();
-		$link = get_permalink( (int) $id );
-		$metadatum = \Tainacan\Repositories\Metadata::get_instance()->fetch((int) $search_meta_id);
+	private function get_item_label( $item, $search_meta_id ) {
 		$value = '';
-		if ($metadatum instanceof \Tainacan\Entities\Metadatum) {
-			$item_meta = new \Tainacan\Entities\Item_Metadata_Entity($item, $metadatum);
-			$value = $item_meta->get_value_as_string();
+		if ( $search_meta_id ) {
+			$metadatum = \Tainacan\Repositories\Metadata::get_instance()->fetch( (int) $search_meta_id );
+			if ( $metadatum instanceof \Tainacan\Entities\Metadatum ) {
+				$item_meta = new \Tainacan\Entities\Item_Metadata_Entity( $item, $metadatum );
+				$value = $item_meta->get_value_as_string();
+			}
 		}
-		if ( empty($value) ) {
+		if ( empty( $value ) ) {
 			$value = $item->get_title();
 		}
+		return (string) $value;
+	}
+
+	private function get_item_link($item, $search_meta_id) {
+		$id = $item->get_id();
+		$link = get_permalink( (int) $id );
+		$value = $this->get_item_label( $item, $search_meta_id );
 		if (is_string($link)) {
-			$return = "<a data-linkto='item' data-id='$id' href='$link'>$value</a>";
+			return "<a data-linkto='item' data-id='$id' href='$link'>$value</a>";
 		}
-		return $return;
+		return '';
 	}
 
 	private function get_item_thumbnail($thumbnail_id, $item) {

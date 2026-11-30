@@ -560,6 +560,7 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$this->assertSame("<p>First</p>\n", $item_metadata_textarea->get_value_as_html());
 		$item_metadata_textarea->set_value(['First', 'Second']);
 		$this->assertSame("<ul><li><p>First</p>\n</li><li><p>Second</p>\n</li></ul>", $item_metadata_textarea->get_value_as_html());
+		$this->assertSame('First | Second', $item_metadata_textarea->get_value_as_string());
 
 		$metadatum_textarea->set_html_formatting('');
 		$this->assertSame(
@@ -614,7 +615,6 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 
 		// The list formatting is kept for the HTML value
 		$this->assertSame('list', $metadatum->get_html_formatting());
-		$this->assertSame('list', $item_metadata->get_html_formatting());
 		$this->assertSame('<ul><li>First</li><li>Second</li></ul>', $item_metadata->get_value_as_html());
 
 		// Exporters replace the separator with their multivalued delimiter
@@ -626,7 +626,7 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		remove_filter('tainacan-item-metadata-get-multivalue-separator', $replace_separator);
 	}
 
-	function test_value_as_string_keeps_list_formatting_when_rendering_fails() {
+	function test_value_as_string_does_not_render_html() {
 		$collection = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
@@ -667,16 +667,12 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		};
 		add_filter('tainacan-item-metadata-get-value-as-html--type-text', $throw_exception);
 		try {
-			$item_metadata->get_value_as_string();
-			$this->fail('The exception thrown while rendering the value should not be caught');
-		} catch ( \Exception $e ) {
-			$this->assertSame('Rendering failed', $e->getMessage());
+			$this->assertSame('First | Second', $item_metadata->get_value_as_string());
 		} finally {
 			remove_filter('tainacan-item-metadata-get-value-as-html--type-text', $throw_exception);
 		}
 
 		$this->assertSame('list', $metadatum->get_html_formatting());
-		$this->assertSame('list', $item_metadata->get_html_formatting());
 		$this->assertSame('<ul><li>First</li><li>Second</li></ul>', $item_metadata->get_value_as_html());
 	}
 

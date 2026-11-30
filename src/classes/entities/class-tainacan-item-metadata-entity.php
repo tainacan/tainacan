@@ -27,8 +27,7 @@ class Item_Metadata_Entity extends Entity {
 		$parent_meta_id,
 		$meta_id,
 		$has_value,
-		$value,
-		$force_inline_formatting = false;
+		$value;
 	
 	/**
 	 * 
@@ -119,14 +118,15 @@ class Item_Metadata_Entity extends Entity {
 	}
 	
 	/**
-	 * Gets the string used in between each value when concatenating multiple values 
-	 * to display item metadata value as html or string 
-	 * 
-	 * @return string 
+	 * Plain text placed between values of a multivalued metadatum.
+	 *
+	 * HTML display wraps this in get_multivalue_separator_html(). List formatting does not use it.
+	 *
+	 * @return string
 	 */
 	public function get_multivalue_separator() {
 		$metadatum = $this->get_metadatum();
-		$value = '<span class="multivalue-separator"> | </span>';
+		$value = ' | ';
 		if (is_object($metadatum)) {
 			$fto = $metadatum->get_metadata_type_object();
 			if (is_object($fto)) {
@@ -139,40 +139,14 @@ class Item_Metadata_Entity extends Entity {
 		}
 		return apply_filters('tainacan-item-metadata-get-multivalue-separator', $value, $this);
 	}
-	
-	/**
-	 * Get the HTML formatting used to render this value.
-	 * It is always inline while the value is rendered as plain text.
-	 * @return string|null
-	 */
-	public function get_html_formatting() {
-		if ( $this->force_inline_formatting ) {
-			return 'inline';
-		}
-		$metadatum = $this->get_metadatum();
-		return is_object($metadatum) ? $metadatum->get_html_formatting() : null;
-	}
 
 	/**
-	 * Get the value as HTML without its tags.
-	 * The list formatting only makes sense in HTML, so the value is rendered with the inline formatting,
-	 * otherwise multiple values would lose their separator.
-	 * @param \Tainacan\Metadata_Types\Metadata_Type|null $metadata_type_object Type object used to render the value. Defaults to the metadatum one.
+	 * Inline HTML for the multivalue separator.
+	 *
 	 * @return string
 	 */
-	public function get_value_as_plain_text( $metadata_type_object = null ) {
-		$previous_force_inline_formatting = $this->force_inline_formatting;
-		$this->force_inline_formatting = true;
-		try {
-			if ( is_object($metadata_type_object) && method_exists($metadata_type_object, 'get_value_as_html') ) {
-				$html = $metadata_type_object->get_value_as_html($this);
-			} else {
-				$html = $this->get_value_as_html();
-			}
-		} finally {
-			$this->force_inline_formatting = $previous_force_inline_formatting;
-		}
-		return wp_strip_all_tags($html);
+	public function get_multivalue_separator_html() {
+		return '<span class="multivalue-separator">' . esc_html( $this->get_multivalue_separator() ) . '</span>';
 	}
 
 	/**
@@ -199,7 +173,7 @@ class Item_Metadata_Entity extends Entity {
 		$return = '';
 		
 		if ( $this->is_multiple() ) {
-			$html_formatting = $this->get_html_formatting();
+			$html_formatting = $metadatum->get_html_formatting();
 			if ( $html_formatting === 'list' ) {
 				$total = count( $value );
 				if ( $total === 1 ) {
@@ -216,7 +190,7 @@ class Item_Metadata_Entity extends Entity {
 				$count = 0;
 				$prefix = $this->get_multivalue_prefix();
 				$suffix = $this->get_multivalue_suffix();
-				$separator = $this->get_multivalue_separator();
+				$separator = $this->get_multivalue_separator_html();
 				foreach ( $value as $v ) {
 					$return .= $prefix;
 					$return .= (string) $v;
@@ -257,8 +231,19 @@ class Item_Metadata_Entity extends Entity {
 				}
 			}
 		}
-		
-		$return = $this->get_value_as_plain_text();
+
+		$value = $this->get_value();
+		if ( $value === false || $value === null ) {
+			$return = '';
+		} elseif ( $this->is_multiple() ) {
+			$parts = [];
+			foreach ( (array) $value as $part ) {
+				$parts[] = $this->plain_scalar( $part );
+			}
+			$return = implode( $this->get_multivalue_separator(), $parts );
+		} else {
+			$return = $this->plain_scalar( $value );
+		}
 
 		return 
 			/**
@@ -270,6 +255,22 @@ class Item_Metadata_Entity extends Entity {
 			 * @return string the item metadatum value string 
 			 */
 			apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $this );
+	}
+
+	/**
+	 * Plain text for one stored value that has no type-specific string renderer.
+	 *
+	 * @param mixed $value Stored value.
+	 * @return string
+	 */
+	private function plain_scalar( $value ) {
+		if ( is_array( $value ) || is_object( $value ) ) {
+			return '';
+		}
+		$text = (string) $value;
+		$text = preg_replace( '/<br\s*\/?>/i', "\n", $text );
+		$text = preg_replace( '/<\/p>/i', "\n", $text );
+		return wp_strip_all_tags( $text );
 	}
 	
 	/**

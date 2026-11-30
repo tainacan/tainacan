@@ -163,7 +163,7 @@ class GeoCoordinate extends Metadata_Type {
 			$zoom_geo_query = isset($options['initial_zoom']) ? ('z=' . $options['initial_zoom'] ) : '' ;
 
 			if ( $item_metadata->is_multiple() ) {
-				$html_formatting = $item_metadata->get_html_formatting();
+				$html_formatting = $item_metadata->get_metadatum()->get_html_formatting();
 				if ( $html_formatting === 'list' ) {
 					$list_items = [];
 					foreach ( $value as $coordinate ) {
@@ -190,7 +190,7 @@ class GeoCoordinate extends Metadata_Type {
 				} else {
 					$prefix = $item_metadata->get_multivalue_prefix();
 					$suffix = $item_metadata->get_multivalue_suffix();
-					$separator = $item_metadata->get_multivalue_separator();
+					$separator = $item_metadata->get_multivalue_separator_html();
 					foreach ( $value as $coordinate ) {
 						$coordinate_as_array = explode(",", $coordinate);
 						$latitude = isset($coordinate_as_array[0]) ? $coordinate_as_array[0] : '';
