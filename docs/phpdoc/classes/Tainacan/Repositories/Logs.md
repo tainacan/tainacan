@@ -20,16 +20,11 @@ classDiagram
         -current_diff : mixed
         -current_deleting_entity : mixed
         -current_action : mixed
+        -current_attachment_delete_log : mixed
         #init()
         #_get_map()
         +register_post_type()
-        +fetch(args, _output)
-        +fetch_count(args)
-        -build_where(args)
-        -normalize_date_bound(date, bound)
-        -row_to_entity(row)
-        +get_table_name()
-        +insert(obj)
+        +fetch(args, output)
         +update(object, new_values)
         +fetch_last()
         +insert_attachment(post_ID)
@@ -87,10 +82,17 @@ classDiagram
         -current_diff : mixed
         -current_deleting_entity : mixed
         -current_action : mixed
+        -current_attachment_delete_log : mixed
         #init()
         #_get_map()
         +register_post_type()
-        +fetch(args, output)
+        +fetch(args, _output)
+        +fetch_count(args)
+        -build_where(args)
+        -normalize_date_bound(date, bound)
+        -row_to_entity(row)
+        +get_table_name()
+        +insert(obj)
         +update(object, new_values)
         +fetch_last()
         +insert_attachment(post_ID)
@@ -144,6 +146,14 @@ private $current_deleting_entity
 
 ```php
 private $current_action
+```
+
+***
+
+### current_attachment_delete_log
+
+```php
+private $current_attachment_delete_log
 ```
 
 ***

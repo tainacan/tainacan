@@ -55,13 +55,21 @@ classDiagram
     class Items {
         +entities_type : mixed
         -fetching_from_collections : mixed
-        -relationsip_metaquery : array{meta_id?: string, search_meta_id?: string, search_meta_value?: string}
+        -relationsip_metaquery : array
+        -search_relevance_tail : string
         #init()
+        +get_managed_item_statuses()
+        +get_item_statuses_not_warned()
+        +fetch_unmanaged_status_item_ids(collection)
         #_get_map()
         +get_cpt_labels()
         +register_post_type()
         +insert(item)
         +fetch(args, collections, output)
+        -maybe_order_search_by_relevance(args)
+        +search_relevance_orderby(orderby, query)
+        -compile_orderby_tail(orderby)
+        -remove_search_relevance_order()
         +fetch_ids(args, collections)
         +_filter_where(where, wp_query)
         +update(object, new_values)
@@ -115,6 +123,16 @@ private array{meta_id?: string, search_meta_id?: string, search_meta_value?: str
 
 ***
 
+### search_relevance_tail
+
+Secondary ORDER BY used after WordPress search relevance, for the query in progress.
+
+```php
+private string|null $search_relevance_tail
+```
+
+***
+
 ## Methods
 
 ### init
@@ -122,6 +140,58 @@ private array{meta_id?: string, search_meta_id?: string, search_meta_value?: str
 ```php
 protected init(): mixed
 ```
+
+***
+
+### get_managed_item_statuses
+
+Post statuses Tainacan lists and counts as items.
+
+```php
+public get_managed_item_statuses(): string[]
+```
+
+Trash has its own tab. `future` stays a valid WordPress status: it is
+hidden from these totals and from the items query unless a site adds it
+through the `tainacan-managed-item-statuses` filter. A status added there
+is listed even when WordPress has not registered it, and recovery leaves
+it alone. Other unknown statuses stay out of the total and can be moved
+to draft.
+
+***
+
+### get_item_statuses_not_warned
+
+Statuses that must not be reported as unrecognized.
+
+```php
+public get_item_statuses_not_warned(): string[]
+```
+
+Trash is a Tainacan tab. `inherit` and `auto-draft` are WordPress internals.
+
+***
+
+### fetch_unmanaged_status_item_ids
+
+Item IDs in this collection whose post_status WordPress does not know
+and that Tainacan does not list.
+
+```php
+public fetch_unmanaged_status_item_ids(\Tainacan\Entities\Collection $collection): int[]
+```
+
+Registered statuses are left alone, including `future` and any status
+the admin already lists as a tab. A slug added through
+`tainacan-managed-item-statuses` is left alone too, even when WordPress
+has not registered it. WordPress queries only registered statuses, so
+this lookup is SQL.
+
+**Parameters:**
+
+| Parameter     | Type                              | Description |
+|---------------|-----------------------------------|-------------|
+| `$collection` | **\Tainacan\Entities\Collection** |             |
 
 ***
 
@@ -238,6 +308,73 @@ You can pass the Collection ID or object, or an Array of IDs or collection objec
 **Return Value:**
 
 an instance of wp query OR array of entities OR a Item;
+
+***
+
+### maybe_order_search_by_relevance
+
+Rank a textual search by title and description when the requested sort is relevance.
+
+```php
+private maybe_order_search_by_relevance(array $args): array
+```
+
+WordPress only applies that ranking when orderby is the string "relevance".
+The ranking stays best-match-first. Creation date, in the requested direction,
+is the tiebreak, then the item ID. Any other orderby is left untouched, so an
+explicit title, date or metadata sort replaces the ranking. ID-only queries
+(the facets subquery) keep their own order. When the Search and performance
+option is off, or TAINACAN_DISABLE_SEARCH_RELEVANCE is defined, the relevance
+key is rewritten to creation date and the ranking is not built.
+
+**Parameters:**
+
+| Parameter | Type      | Description                                                  |
+|-----------|-----------|--------------------------------------------------------------|
+| `$args`   | **array** | WP_Query args, after the string orderby has been normalized. |
+
+***
+
+### search_relevance_orderby
+
+Replace the date tail WordPress adds for orderby=relevance with the requested sort.
+
+```php
+public search_relevance_orderby(string $orderby, \WP_Query $query): string
+```
+
+**Parameters:**
+
+| Parameter  | Type          | Description                                   |
+|------------|---------------|-----------------------------------------------|
+| `$orderby` | **string**    | ORDER BY clause without the ORDER BY keyword. |
+| `$query`   | **\WP_Query** | Query being ordered.                          |
+
+***
+
+### compile_orderby_tail
+
+```php
+private compile_orderby_tail(array $orderby): string
+```
+
+**Parameters:**
+
+| Parameter  | Type      | Description                        |
+|------------|-----------|------------------------------------|
+| `$orderby` | **array** | Map of orderby key to ASC or DESC. |
+
+**Return Value:**
+
+Empty when a key is not a post column WordPress can sort without an extra join.
+
+***
+
+### remove_search_relevance_order
+
+```php
+private remove_search_relevance_order(): mixed
+```
 
 ***
 

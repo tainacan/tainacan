@@ -48,8 +48,8 @@ class Textarea extends Metadata_Type {
 				'description' => __( 'Limits the character input to a maximum value an displays a counter.', 'tainacan' ),
 			],
 			'use_rich_text_editor' => [
-				'title' => __( 'Use rich text editor', 'tainacan' ),
-				'description' => __( 'Replaces the textarea with the rich text editor when it is enabled for Tainacan. HTML saved in this field is included in textual search, so markup can split phrases and change which results match.', 'tainacan' ),
+				'title' => __( 'Use formatted text editor', 'tainacan' ),
+				'description' => __( 'Replaces the textarea with the formatted text editor when it is enabled for Tainacan. HTML saved in this field is included in textual search, so markup can split phrases and change which results match.', 'tainacan' ),
 			]
 		];
 	}
@@ -71,7 +71,7 @@ class Textarea extends Metadata_Type {
 		$return = '';
 
 		if ( $item_metadata->is_multiple() ) {
-			$html_formatting = $item_metadata->get_metadatum()->get_html_formatting();
+			$html_formatting = $item_metadata->get_html_formatting();
 			if ( $html_formatting === 'list' ) {
 				$total = count( $value );
 				if ( $total === 1 ) {
