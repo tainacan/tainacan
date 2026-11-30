@@ -260,10 +260,9 @@ class Item_Metadata_Entity extends Entity {
 	/**
 	 * Plain text for one stored value that has no type-specific string renderer.
 	 *
-	 * Closing a block, or a br, becomes a line break. One paragraph stays one
-	 * line, and adjacent blocks are separated by a single newline. Text that
-	 * has none of those tags is returned as stored, so a blank line the author
-	 * typed is kept.
+	 * Paragraphs, line breaks and list items become lines. One paragraph stays
+	 * one line, and adjacent blocks are separated by a single newline. Text
+	 * without tags is returned as stored. Other markup is reduced to its text.
 	 *
 	 * @param mixed $value Stored value.
 	 * @return string
@@ -273,6 +272,9 @@ class Item_Metadata_Entity extends Entity {
 			return '';
 		}
 		$text = (string) $value;
+		if ( strpos( $text, '<' ) === false ) {
+			return $text;
+		}
 		$block = '/<br\b[^>]*>|<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i';
 		$has_block = preg_match( $block, $text ) === 1;
 

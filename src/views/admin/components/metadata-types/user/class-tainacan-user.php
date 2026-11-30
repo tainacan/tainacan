@@ -207,7 +207,14 @@ class User extends Metadata_Type {
 		if ( ! empty( $values ) ) {
 			foreach ( (array) $values as $value ) {
 				$name = get_the_author_meta( 'display_name', $value );
-				$parts[] = apply_filters( 'tainacan-item-get-author-name', $name, $this );
+				if ( ! is_string( $name ) || $name === '' ) {
+					continue;
+				}
+				$name = wp_strip_all_tags( (string) apply_filters( 'tainacan-item-get-author-name', $name, $this ) );
+				if ( $name === '' ) {
+					continue;
+				}
+				$parts[] = $name;
 			}
 		}
 

@@ -714,6 +714,9 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$item_metadata->set_value("First paragraph\n\nSecond line");
 		$this->assertSame("First paragraph\n\nSecond line", $item_metadata->get_value_as_string());
 
+		$item_metadata->set_value("\nFirst paragraph\n\nSecond line\n");
+		$this->assertSame("\nFirst paragraph\n\nSecond line\n", $item_metadata->get_value_as_string());
+
 		$item_metadata->set_value('See www.example.com');
 		$this->assertSame('See www.example.com', $item_metadata->get_value_as_string());
 
@@ -754,6 +757,9 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		} finally {
 			remove_filter('tainacan-item-metadata-get-multivalue-separator', $replace_separator);
 		}
+
+		$item_metadata->set_value(array('2021-04-05', 'not-a-date'));
+		$this->assertSame('April 5, 2021', $item_metadata->get_value_as_string());
 	}
 
 	function test_user_value_as_string() {
@@ -776,6 +782,19 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$item_metadata->set_value(array($first, $second));
 		$this->assertTrue($item_metadata->validate());
 		$this->assertSame('User Name | User Name 2', $item_metadata->get_value_as_string());
+
+		$wrap_name = function( $name ) {
+			return '<strong>' . $name . '</strong>';
+		};
+		add_filter('tainacan-item-get-author-name', $wrap_name);
+		try {
+			$this->assertSame('User Name | User Name 2', $item_metadata->get_value_as_string());
+		} finally {
+			remove_filter('tainacan-item-get-author-name', $wrap_name);
+		}
+
+		$item_metadata->set_value(array($first, 99999999));
+		$this->assertSame('User Name', $item_metadata->get_value_as_string());
 	}
 
 	function test_taxonomy_value_as_string() {
@@ -827,6 +846,18 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$this->assertTrue($item_metadata->validate());
 		$this->assertSame('Poesia | Poesia>Soneto', $item_metadata->get_value_as_string());
 
+		$metadatum->set_html_formatting('list');
+		$this->assertSame('Poesia | Poesia>Soneto', $item_metadata->get_value_as_string());
+
+		$options = $metadatum->get_metadata_type_options();
+		$options['hide_hierarchy_path'] = 'yes';
+		$metadatum->set_metadata_type_options($options);
+		$this->assertSame('Poesia | Soneto', $item_metadata->get_value_as_string());
+
+		$options['hide_hierarchy_path'] = 'no';
+		$metadatum->set_metadata_type_options($options);
+		$metadatum->set_html_formatting('');
+
 		$replace_separator = function() {
 			return '>>';
 		};
@@ -836,11 +867,6 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		} finally {
 			remove_filter('tainacan-terms-hierarchy-html-separator', $replace_separator);
 		}
-
-		$options = $metadatum->get_metadata_type_options();
-		$options['hide_hierarchy_path'] = 'yes';
-		$metadatum->set_metadata_type_options($options);
-		$this->assertSame('Poesia | Soneto', $item_metadata->get_value_as_string());
 	}
 
 	function test_relationship_value_as_string_is_the_label() {
@@ -916,6 +942,72 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$options['search'] = $title_id;
 		$relationship->set_metadata_type_options($options);
 		$this->assertSame('Mystify | Disappear', $item_metadata->get_value_as_string());
+	}
+
+	function test_relationship_string_matches_single_html_visibility() {
+		$private = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Private albums',
+				'status' => 'private',
+			),
+			true
+		);
+		$secret = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Secret',
+				'collection' => $private,
+				'status'     => 'publish',
+			),
+			true
+		);
+		$relationship = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Related private',
+				'collection'    => $this->collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Relationship',
+				'status'        => 'publish',
+				'metadata_type_options' => array(
+					'collection_id' => $private->get_id(),
+					'search'        => $private->get_core_title_metadatum()->get_id(),
+				),
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $relationship);
+		$item_metadata->set_value($secret->get_id());
+
+		$subscriber = $this->factory()->user->create(array( 'role' => 'subscriber' ));
+		$previous = get_current_user_id();
+		wp_set_current_user($subscriber);
+		try {
+			$this->assertSame('Secret', $item_metadata->get_value_as_string());
+			$this->assertStringContainsString('Secret', $item_metadata->get_value_as_html());
+		} finally {
+			wp_set_current_user($previous);
+		}
+	}
+
+	function test_geocoordinate_value_as_string_has_no_separator_tag() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Point',
+				'collection_id' => $this->collection->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\GeoCoordinate',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+		$item_metadata->set_value(array('1,2', '3,4'));
+		$this->assertTrue($item_metadata->validate());
+		$this->assertSame('1,2 | 3,4', $item_metadata->get_value_as_string());
 	}
 
 	/**

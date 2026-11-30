@@ -145,9 +145,10 @@ class Date extends Metadata_Type {
 				continue;
 			}
 			$formatted = $this->format_date_value( $el );
-			if ( $formatted !== '' ) {
-				$parts[] = $formatted;
+			if ( ! is_string( $formatted ) || $formatted === '' ) {
+				continue;
 			}
+			$parts[] = $formatted;
 		}
 
 		$return = implode( $item_metadata->get_multivalue_separator(), $parts );

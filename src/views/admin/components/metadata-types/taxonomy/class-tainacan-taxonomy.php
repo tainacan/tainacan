@@ -473,8 +473,14 @@ class Taxonomy extends Metadata_Type {
 		}
 
 		$names = array( (string) $term->get_name() );
+		$seen = array( (int) $term->get_id() => true );
 		while ( $term->get_parent() > 0 ) {
-			$parent = \Tainacan\Repositories\Terms::get_instance()->fetch( (int) $term->get_parent(), $term->get_taxonomy() );
+			$parent_id = (int) $term->get_parent();
+			if ( isset( $seen[ $parent_id ] ) ) {
+				break;
+			}
+			$seen[ $parent_id ] = true;
+			$parent = \Tainacan\Repositories\Terms::get_instance()->fetch( $parent_id, $term->get_taxonomy() );
 			if ( ! $parent instanceof \Tainacan\Entities\Term ) {
 				break;
 			}

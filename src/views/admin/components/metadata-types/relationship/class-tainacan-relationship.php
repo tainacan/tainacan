@@ -300,24 +300,34 @@ class Relationship extends Metadata_Type {
 	public function get_value_as_string( \Tainacan\Entities\Item_Metadata_Entity $item_metadata ) {
 		$value = $item_metadata->get_value();
 		$search_meta_id = $this->get_option( 'search' );
-		$ids = $item_metadata->is_multiple() ? (array) $value : array( $value );
-		$items_repository = \Tainacan\Repositories\Items::get_instance();
 		$parts = array();
 
-		foreach ( $ids as $item_id ) {
-			if ( $item_id instanceof \Tainacan\Entities\Item ) {
-				$item = $item_id;
-			} else {
-				try {
-					$item = $items_repository->fetch( (int) $item_id );
-				} catch ( \Exception $e ) {
-					continue;
+		if ( $item_metadata->is_multiple() ) {
+			$items_repository = \Tainacan\Repositories\Items::get_instance();
+			foreach ( (array) $value as $item_id ) {
+				if ( $item_id instanceof \Tainacan\Entities\Item ) {
+					$item = $item_id;
+				} else {
+					try {
+						$item = $items_repository->fetch( (int) $item_id );
+					} catch ( \Exception $e ) {
+						continue;
+					}
+				}
+				if ( $this->can_display_item( $item ) ) {
+					$parts[] = $this->get_item_label( $item, $search_meta_id );
 				}
 			}
-			if ( ! $this->can_display_item( $item ) ) {
-				continue;
+		} else {
+			// Same loader as the single-value HTML path. fetch() drops an item whose collection is not readable.
+			try {
+				$item = ( $value instanceof \Tainacan\Entities\Item ) ? $value : new \Tainacan\Entities\Item( $value );
+			} catch ( \Exception $e ) {
+				$item = null;
 			}
-			$parts[] = $this->get_item_label( $item, $search_meta_id );
+			if ( $this->can_display_item( $item ) ) {
+				$parts[] = $this->get_item_label( $item, $search_meta_id );
+			}
 		}
 
 		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
@@ -397,7 +407,7 @@ class Relationship extends Metadata_Type {
 		$link = get_permalink( (int) $id );
 		$value = $this->get_item_label( $item, $search_meta_id );
 		if (is_string($link)) {
-			return "<a data-linkto='item' data-id='$id' href='$link'>$value</a>";
+			return "<a data-linkto='item' data-id='$id' href='$link'>" . esc_html( $value ) . "</a>";
 		}
 		return '';
 	}
