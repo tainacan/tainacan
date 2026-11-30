@@ -204,3 +204,41 @@ Each column corresponds to a field in the Log entity map:
 
 * This method is **static**.
 ***
+
+### alter_table_tnc_bg_process_add_retry_columns
+
+Adds retry tracking columns and a status index to the background
+process table.
+
+```php
+public static alter_table_tnc_bg_process_add_retry_columns(): mixed
+```
+
+The retry mechanism (see Background_Process::maybe_handle()) relies on
+the `retry_count` and `max_retries` columns, and the watchdog uses the
+`status` column to detect stale processes. This migration ensures both
+columns and the index exist for installations created before the retry
+feature was introduced.
+
+* This method is **static**.
+***
+
+### tainacan_queue_legacy_logs_migration
+
+Queues the legacy logs migration (wp_posts -> tainacan_logs) in background.
+
+```php
+public static tainacan_queue_legacy_logs_migration(): mixed
+```
+
+Logs are now always read from the tainacan_logs table, so sites that were
+using the legacy repository would see an empty activity history until the
+migration runs. When there are legacy logs pending, this queues the
+"Legacy logs migration" Management Tool, without purging the wp_posts records.
+
+Must stay declared after tainacan_create_logs_table(), since migrations run
+in declaration order. It runs only once: if queuing fails, the migration can
+still be run from the Management Tools screen or with `wp tainacan logs migrate`.
+
+* This method is **static**.
+***

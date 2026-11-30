@@ -228,7 +228,7 @@ class Metadatum extends Entity {
 		}
 
 		$object_type = new $class_name();
-		$object_type->set_options( $this->get_mapped_property('metadata_type_options') );
+		$object_type->set_options( tainacan_maybe_unserialize_array( $this->get_mapped_property('metadata_type_options') ) );
 		return $object_type;
 	}
 
@@ -442,7 +442,7 @@ class Metadatum extends Entity {
 	 * @return void
 	 */
 	function set_metadata_type_options( $value ){
-		$this->set_mapped_property('metadata_type_options', $value);
+		$this->set_mapped_property('metadata_type_options', tainacan_maybe_unserialize_array( $value ));
 	}
 	
 	/**
@@ -549,6 +549,12 @@ class Metadatum extends Entity {
 				$this->add_error('multiple', __('Compound metadata do not support child metadata with multiple values', 'tainacan'));
 				return false;
 			}
+		}
+
+		// You cant have a metadatum with unique value and multiple values at the same time
+		if ( $this->is_collection_key() && $this->is_multiple() ) {
+			$this->add_error('collection_key', __('Metadata cannot have unique value and allow multiple values at the same time', 'tainacan'));
+			return false;
 		}
 
 		// You cant have a required metadatum inside a conditional section

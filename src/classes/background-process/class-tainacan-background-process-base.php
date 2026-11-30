@@ -66,6 +66,28 @@ abstract class Background_Process_Base extends Async_Request {
 	 * @access protected
 	 */
 	protected $process_lock_in_time;
+
+	/**
+	 * Whether the current request is being dispatched via WP-Cron internally.
+	 *
+	 * When true, the nonce check in maybe_handle() is bypassed because cron
+	 * dispatches are internal server-side requests that don't carry a nonce.
+	 *
+	 * @since 1.4.0
+	 * @var bool
+	 * @access protected
+	 */
+	protected $is_cron_dispatch = false;
+
+	/**
+	 * Maximum time (in seconds) a process can remain in 'running' status
+	 * without updating its processed_last timestamp before being considered stale.
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 * @access protected
+	 */
+	protected $stale_process_timeout = 1800; // 30 minutes
 	
 	/**
 	 * queue_lock_time
@@ -200,6 +222,16 @@ abstract class Background_Process_Base extends Async_Request {
 		// Don't lock up other requests while processing
 		session_write_close();
 
+		// Verify nonce to prevent unauthorized external triggering of background processes.
+		// The nonce is generated in Async_Request::get_query_args() and sent with the dispatch request.
+		// When dispatched via WP-Cron (which runs internally), the nonce check is bypassed
+		// via the $this->is_cron_dispatch flag.
+		if ( ! $this->is_cron_dispatch ) {
+			$this->debug('checking nonce');
+			check_ajax_referer( $this->identifier, 'nonce' );
+			$this->debug('nonce ok!');
+		}
+
 		if ( $this->is_process_running() ) {
 			$this->debug('process already running. To die...');
 			// Background process already running.
@@ -210,9 +242,6 @@ abstract class Background_Process_Base extends Async_Request {
 			// No data to process.
 			wp_die();
 		}
-		$this->debug('checking nonce');
-		//check_ajax_referer( $this->identifier, 'nonce' );
-		$this->debug('ok!');
 		$this->handle();
 
 		wp_die();
@@ -238,9 +267,9 @@ abstract class Background_Process_Base extends Async_Request {
 
 		$count = $wpdb->get_var( $wpdb->prepare( "
 		SELECT COUNT(*)
-		FROM {$table}
-		WHERE {$column} LIKE %s
-	", $key ) );
+		FROM %i
+		WHERE %i LIKE %s
+	", $table, $column, $key ) );
 
 		return ( $count > 0 ) ? false : true;
 	}
@@ -323,11 +352,11 @@ abstract class Background_Process_Base extends Async_Request {
 
 		$query = $wpdb->get_row( $wpdb->prepare( "
 		SELECT *
-		FROM {$table}
-		WHERE {$column} LIKE %s
-		ORDER BY {$key_column} ASC
+		FROM %i
+		WHERE %i LIKE %s
+		ORDER BY %i ASC
 		LIMIT 1
-	", $key ) );
+	", $table, $column, $key, $key_column ) );
 
 		$batch       = new stdClass();
 		$batch->key  = $query->$column;
@@ -468,11 +497,22 @@ abstract class Background_Process_Base extends Async_Request {
 			$interval = apply_filters( $this->identifier . '_cron_interval', $this->cron_interval );
 		}
 
+		/**
+		 * This filter runs while the plugin is still loading. Translating here
+		 * would JIT-load the tainacan textdomain before after_setup_theme (WP 6.7+).
+		 *
+		 * @see https://make.wordpress.org/core/2024/10/21/i18n-improvements-6-7/
+		 */
+		$display = sprintf( 'Every %d Minutes', $interval );
+		if ( did_action( 'after_setup_theme' ) || doing_action( 'after_setup_theme' ) ) {
+			/* translators: %d is the number of minutes */
+			$display = sprintf( __( 'Every %d Minutes', 'tainacan' ), $interval );
+		}
+
 		// Adds every 5 minutes to the existing schedules.
 		$schedules[ $this->identifier . '_cron_interval' ] = array(
 			'interval' => MINUTE_IN_SECONDS * $interval,
-			/* translators: %d is the number of minutes */
-			'display'  => sprintf( __( 'Every %d Minutes', 'tainacan' ), $interval ),
+			'display'  => $display,
 		);
 
 		return $schedules;
@@ -486,6 +526,10 @@ abstract class Background_Process_Base extends Async_Request {
 	 */
 	public function handle_cron_healthcheck() {
 		$this->debug('running handle_cron_healthcheck');
+
+		// Run the watchdog to detect and clean up stale processes before dispatching.
+		$this->detect_and_cleanup_stale_processes();
+
 		if ( $this->is_process_running() ) {
 			// Background process already running.
 			$this->debug('running handle_cron_healthcheck: process running');
@@ -500,6 +544,8 @@ abstract class Background_Process_Base extends Async_Request {
 		}
 
 		$this->debug('running handle_cron_healthcheck: dispatching');
+		// Mark that this dispatch originates from WP-Cron so maybe_handle() bypasses the nonce check.
+		$this->is_cron_dispatch = true;
 		$this->dispatch();
 
 		exit;
@@ -512,6 +558,9 @@ abstract class Background_Process_Base extends Async_Request {
 	 *
 	 */
 	public function handle_cron_healthcheck_check() {
+		// Run the watchdog to detect and clean up stale processes.
+		$this->detect_and_cleanup_stale_processes();
+
 		if ( $this->is_process_running() ) {
 			// Background process already running.
 			exit;
@@ -526,6 +575,126 @@ abstract class Background_Process_Base extends Async_Request {
 		$this->debug('handle_cron_healthcheck_check scheduling event');
 		$this->schedule_event();
 
+	}
+
+	/**
+	 * Current UTC time, in the format used by the DATETIME columns.
+	 *
+	 * Every timestamp written by a background process (queued_on, processed_last)
+	 * and every comparison against those columns must go through this method.
+	 * Before 1.5.0 record_heartbeat() used current_time( 'mysql' ), which returns
+	 * the site's local time, while the watchdog compared it against gmdate().
+	 * On any site west of UTC a heartbeat written right now was already older than
+	 * the stale timeout, so the watchdog closed live processes and they were
+	 * re-dispatched while the original worker kept running.
+	 *
+	 * @see https://github.com/tainacan/tainacan/issues/1285
+	 *
+	 * @since 1.5.0
+	 * @return string
+	 */
+	protected function utc_now() {
+		return gmdate( 'Y-m-d H:i:s' );
+	}
+
+	/**
+	 * Detect and clean up stale processes.
+	 *
+	 * A stale process is one whose status is 'running' in the database but
+	 * whose processed_last timestamp has not been updated within the
+	 * $stale_process_timeout window. This typically happens when a PHP
+	 * process was killed by the server, hit a fatal error not caught by
+	 * the shutdown handler, or the server crashed.
+	 *
+	 * This watchdog marks stale processes as 'errored' and releases the lock
+	 * so that the cron healthcheck can re-dispatch queued work.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	protected function detect_and_cleanup_stale_processes() {
+		global $wpdb;
+
+		// Only applies to the DB-backed Background_Process, which defines $this->table.
+		if ( empty( $this->table ) ) {
+			return;
+		}
+
+		$stale_timeout = apply_filters( $this->identifier . '_stale_process_timeout', $this->stale_process_timeout );
+		$cutoff_date = gmdate( 'Y-m-d H:i:s', time() - $stale_timeout );
+
+		// A heartbeat cannot legitimately be in the future, so a processed_last
+		// ahead of UTC now comes from a version that stored it in local time
+		// (Tainacan <= 1.4.1 on a site east of UTC). Such a row is alive and must
+		// never be treated as stale, otherwise this watchdog would kill healthy
+		// processes on those sites. See issue #1285.
+		$future_limit = gmdate( 'Y-m-d H:i:s', time() + ( 5 * MINUTE_IN_SECONDS ) );
+
+		// Find processes that are still marked as 'running' but haven't updated recently.
+		$stale_processes = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID FROM {$this->table}
+				 WHERE action = %s
+				 AND status = 'running'
+				 AND done = 0
+				 AND processed_last IS NOT NULL
+				 AND processed_last < %s
+				 AND processed_last <= %s",
+				$this->action,
+				$cutoff_date,
+				$future_limit
+			)
+		);
+
+		if ( empty( $stale_processes ) ) {
+			return;
+		}
+
+		// Release the process lock before closing. close() re-queues the process and
+		// re-dispatches it immediately; that new request has to be able to take the
+		// lock, otherwise it bails out in handle() ("New request has ignored") and
+		// the retry only restarts on the next cron tick.
+		$this->unlock_process();
+
+		foreach ( $stale_processes as $stale ) {
+			$this->debug( sprintf( 'Watchdog: marking stale process ID %d as errored', $stale->ID ) );
+			$this->close( $stale->ID, 'errored' );
+			$this->write_error_log( $stale->ID, [
+				[
+					'datetime' => gmdate( 'Y-m-d H:i:s' ),
+					'message'  => __( 'Process marked as errored by watchdog: no heartbeat within the stale timeout window.', 'tainacan' ),
+				],
+			] );
+		}
+	}
+
+	/**
+	 * Record a heartbeat for the current running process.
+	 *
+	 * Updates the processed_last timestamp in the database to indicate
+	 * that the process is still alive. This is called during task execution
+	 * and on shutdown to help the watchdog distinguish live processes from
+	 * stale ones.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function record_heartbeat() {
+		global $wpdb;
+
+		if ( empty( $this->table ) || empty( $this->ID ) ) {
+			return;
+		}
+
+		// UTC, like queued_on, update() and the watchdog cutoff. Never
+		// current_time( 'mysql' ), which is the site's local time. See #1285.
+		$wpdb->update(
+			$this->table,
+			[ 'processed_last' => $this->utc_now() ],
+			[ 'ID' => $this->ID ],
+			[ '%s' ],
+			[ '%d' ]
+		);
 	}
 
 	/**

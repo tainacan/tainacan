@@ -363,7 +363,7 @@
                         </div>
                         <div class="sorting-options-container-orderby">
                             <template 
-                                    v-for="metadatum of sortingMetadata"
+                                    v-for="metadatum of sortingOptions"
                                     :key="metadatum.slug">
                                 <b-dropdown-item
                                         v-if="metadatum != undefined"
@@ -471,6 +471,7 @@
                             <span>{{ $i18n.get('label_cards') }}</span>
                         </b-dropdown-item>
                         <b-dropdown-item 
+                                v-if="!hidesItemsThumbnail"
                                 aria-controls="items-list-results"
                                 role="button"
                                 :class="{ 'is-active': adminViewMode == 'mosaic' }"
@@ -483,7 +484,7 @@
                             <span>{{ $i18n.get('label_mosaic') }}</span>
                         </b-dropdown-item>
                         <b-dropdown-item
-                                v-if="!collection || (collection && collection.hide_items_thumbnail_on_lists != 'yes')" 
+                                v-if="!hidesItemsThumbnail" 
                                 aria-controls="items-list-results"
                                 role="button"
                                 :class="{ 'is-active': adminViewMode == 'grid' }"
@@ -508,7 +509,7 @@
                             <span>{{ $i18n.get('label_records') }}</span>
                         </b-dropdown-item>
                         <b-dropdown-item 
-                                v-if="!collection || (collection && collection.hide_items_thumbnail_on_lists != 'yes')"
+                                v-if="!hidesItemsThumbnail"
                                 aria-controls="items-list-results"
                                 role="button"
                                 :class="{ 'is-active': adminViewMode == 'masonry' }"
@@ -606,11 +607,12 @@
         <!-- SIDEBAR WITH FILTERS -->
         <b-modal
                 id="filters-modal"
-                ref="filters-modal"     
-                v-model="isFiltersModalActive"       
+                ref="filters-modal"
+                v-model="isFiltersModalActive"
                 :width="736"
                 :tabindex="isMobileScreen ? -1 : 0"
                 animation="slide-menu"
+                :auto-focus="false"
                 :trap-focus="isMobileScreen"
                 :aria-modal="isMobileScreen"
                 :role="isMobileScreen ? 'dialog' : ''"
@@ -653,6 +655,9 @@
             <items-status-tabs 
                     v-if="!$adminOptions.hideItemsListStatusTabs"
                     :is-repository-level="isRepositoryLevel" />
+
+            <unmanaged-items-warning
+                    v-if="!isRepositoryLevel" />
 
             <!-- FILTERS TAG LIST-->
             <template v-if="hasFiltered && !openAdvancedSearch">
@@ -753,7 +758,7 @@
                                 <i class="tainacan-icon tainacan-icon-30px tainacan-icon-items" />
                             </span>
                         </p>
-                        <p v-if="status == undefined || status == '' || status == 'publish,private,pending,draft'">
+                        <p v-if="status == undefined || status == '' || status == $statusHelper.getManagedItemStatusesQuery()">
                             {{ (hasFiltered || openAdvancedSearch || searchQuery) ? $i18n.get('info_no_item_found_filter') : (isSortingByCustomMetadata ? $i18n.get('info_no_item_found') : ( ($route.name == 'CollectionMyItemsPage' || $route.name == 'RepositoryMyItemsPage') ? $i18n.get('info_no_item_found_by_you') : $i18n.get('info_no_item_created') )) }}
                         </p>
                         <p v-else>
@@ -839,7 +844,6 @@
     import CollectionsModal from '../../components/modals/collections-modal.vue';
     import CustomDialog from '../../components/other/custom-dialog.vue';
     import { mapActions, mapGetters } from 'vuex';
-
     export default {
         name: 'ItemsPage',
         components: {
@@ -847,6 +851,7 @@
             FiltersTagsList: defineAsyncComponent(() => import('../../components/search/filters-tags-list.vue')),
             FiltersItemsList: defineAsyncComponent(() => import('../../components/search/filters-items-list.vue')),
             ItemsStatusTabs: defineAsyncComponent(() => import('../../components/other/items-status-tabs.vue')),
+            UnmanagedItemsWarning: defineAsyncComponent(() => import('../../components/other/unmanaged-items-warning.vue')),
             ItemsPagination,
             AdvancedSearch: defineAsyncComponent(() => import('../../components/search/advanced-search.vue'))
         },
@@ -899,21 +904,35 @@
                 'metaKey': 'getMetaKey'
             }),
             isSortingByCustomMetadata() {
-                return (this.orderBy != undefined && this.orderBy != '' && this.orderBy != 'title' && this.orderBy != 'date' && this.orderBy != 'modified');
+                return (this.orderBy != undefined && this.orderBy != '' && this.orderBy != 'title' && this.orderBy != 'date' && this.orderBy != 'modified' && this.orderBy != 'relevance');
+            },
+            sortingOptions() {
+                if (!this.searchQuery || !this.$eventBusSearch.isSearchRelevanceEnabled())
+                    return this.sortingMetadata;
+
+                return [{
+                    name: this.$i18n.get('label_relevance'),
+                    slug: 'relevance'
+                }].concat(this.sortingMetadata);
             },
             showLoading() {
                 return this.isLoadingItems || this.isLoadingMetadata;
+            },
+            hidesItemsThumbnail() {
+                if (this.isRepositoryLevel)
+                    return tainacan_plugin.repository_hide_items_thumbnail == true;
+
+                return !!(this.collection && this.collection.hide_items_thumbnail_on_lists == 'yes');
             },
             adminViewMode() {
                 const currentAdminViewMode = this.getAdminViewMode();
                 return ['table', 'cards', 'records', 'grid', 'masonry', 'list', 'map', 'mosaic'].indexOf(currentAdminViewMode) >= 0 ? currentAdminViewMode : 'table';
             },
             orderByName() {
-                const metadatumName =  this.$orderByHelper.getOrderByMetadatumName({
+                return this.$orderByHelper.getOrderByMetadatumName({
                     orderby: this.$route.query.orderby,
                     metakey: this.$route.query.metakey
                 }, this.sortingMetadata);
-                return this.$route.query.metakey ? metadatumName : this.$i18n.get(metadatumName);
             },
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
@@ -968,32 +987,13 @@
                     }
                     
                     // Order By (required extra work to deal with custom metadata ordering)
-                    if (this.$route.query.orderby == undefined || (to.params.collectionId != from.params.collectionId)) {
-                        let orderByKey = (this.collectionId != undefined ? 'order_by_' + this.collectionId : 'order_by');
-                        let orderBy = this.$userPrefs.get(orderByKey) ? this.$userPrefs.get(orderByKey) : this.defaultOrderBy;
-                    
-                        if (orderBy && orderBy != 'name') {
-                        
-                            // Previously was stored as a metadata object, now it is a orderby object
-                            if (orderBy.slug || typeof orderBy == 'string')
-                                orderBy = this.$orderByHelper.getOrderByForMetadatum(orderBy);
-
-                            if (orderBy.orderby)
-                                Object.keys(orderBy).forEach((paramKey) => {
-                                    this.$route.query[paramKey] = orderBy[paramKey];
-                                });
-                            else
-                                this.$route.query.orderby = 'date'
-                            
-                        } else {
-                            this.$route.query.orderby = 'date';
-                            this.$userPrefs.set(orderByKey, { 
-                                slug: 'creation_date',
-                                name: this.$i18n.get('label_creation_date')
-                            }).catch(() => { });
-                        }
+                    const orderByWasMissing = this.$route.query.orderby == undefined;
+                    if (orderByWasMissing || (to.params.collectionId != from.params.collectionId)) {
+                        this.assignOrderByFromPreference();
                     } else if ( this.$route.query.orderby == 'creation_date' ) { // Fixes old usage of creation_date
                         this.$route.query.orderby = 'date'
+                    } else if ( this.$route.query.orderby == 'modification_date' ) {
+                        this.$route.query.orderby = 'modified'
                     }
                     
                     // Admin View Modes
@@ -1015,6 +1015,8 @@
                     // Passes the current URL to store
                     this.$store.dispatch('search/setPostQuery', JSON.parse(JSON.stringify(this.$route.query)));
                     this.$eventBusSearch.applyPerWordSearchDefaultIfNeeded();
+                    if (this.$eventBusSearch.syncRelevanceWithRoute(from && from.query, this.$route.query, orderByWasMissing))
+                        this.$eventBusSearch.updateURLQueries();
 
                     // Advanced Search
                     if (this.$route.query && this.$route.query.advancedSearch)
@@ -1022,15 +1024,10 @@
 
                     // Finally, loads items even before facets so they won't stuck them 
                     if (to.fullPath != from.fullPath) {
-                        if (this.pendingInitialLoad) {
-                            const hasFetchOnly = this.$store.getters['search/getPostQuery']['fetch_only'] != undefined;
-                            if (hasFetchOnly) {
-                                this.pendingInitialLoad = false;
-                                this.$eventBusSearch.loadItems();
-                            }
-                        } else {
+                        if (this.pendingInitialLoad)
+                            this.tryLoadInitialItems();
+                        else
                             this.$eventBusSearch.loadItems();
-                        }
                     }
 
                     // Checks current metaqueries and taxqueries to alert filters that should reload
@@ -1086,7 +1083,7 @@
                 if (this.isFiltersModalActive) {
                     setTimeout(() => {
                         if (this.$refs['filters-modal'] && this.$refs['filters-modal'].focus)
-                            this.$refs['filters-modal'].focus();
+                            this.$refs['filters-modal'].focus({ preventScroll: true });
                     }, 800);
                 }
             },
@@ -1103,29 +1100,24 @@
 
             let currentQuery = JSON.parse(JSON.stringify(this.$route.query));
 
+            // The watcher compares the route just left with the route just entered, so it
+            // does not run for the route that created this page. The first items fetch
+            // reads the store before addFetchOnly's URL replace reaches that watcher.
+            // A search link with no sort becomes relevance here. The saved sort is
+            // written first so clearing the search can restore it.
+            if (!currentQuery.orderby && this.$eventBusSearch.hasTextSearch(currentQuery)) {
+                this.assignOrderByFromPreference();
+                this.$eventBusSearch.updateStoreFromURL();
+                if (this.$eventBusSearch.switchToSearchRelevance(true))
+                    this.$eventBusSearch.updateURLQueries();
+            }
+
             if (currentQuery && currentQuery.advancedSearch)
                 this.openAdvancedSearch = !!currentQuery.advancedSearch;
 
-            this.$emitter.on('openAdvancedSearch', (openAdvancedSearch) => {
-                this.openAdvancedSearch = openAdvancedSearch;
-            });
-
-            this.$eventBusSearchEmitter.on('isLoadingItems', isLoadingItems => {
-                
-                if (isLoadingItems != this.isLoadingItems && this.$refs['items-page-container'] && this.$refs['search-control']) {
-
-                    if ((this.$refs['search-control'].classList.contains('floating-search-control')))
-                        this.$refs['search-control'].classList.remove('floating-search-control');
-                    
-                    this.$refs['items-page-container'].scrollTo({ top: 0, behavior: 'smooth'});
-                }
-
-                this.isLoadingItems = isLoadingItems;
-            });
-
-            this.$eventBusSearchEmitter.on('hasFiltered', hasFiltered => {
-                this.hasFiltered = hasFiltered;
-            });
+            this.$emitter.on('openAdvancedSearch', this.onOpenAdvancedSearch);
+            this.$eventBusSearchEmitter.on('isLoadingItems', this.onIsLoadingItems);
+            this.$eventBusSearchEmitter.on('hasFiltered', this.onHasFiltered);
 
         },
         mounted() {  
@@ -1138,7 +1130,12 @@
                 this.$eventBusSearch.setInitialAdminViewMode('table');
             else {
                 let existingViewMode = this.$userPrefs.get(prefsAdminViewMode);
-                if (existingViewMode == 'cards' || 
+                if (
+                    this.hidesItemsThumbnail &&
+                    (existingViewMode == 'grid' || existingViewMode == 'masonry' || existingViewMode == 'mosaic')
+                )
+                    this.$eventBusSearch.setInitialAdminViewMode('table');
+                else if (existingViewMode == 'cards' || 
                     existingViewMode == 'table' || 
                     existingViewMode == 'records' || 
                     existingViewMode == 'list' || 
@@ -1173,6 +1170,23 @@
 
         },
         methods: {
+            onOpenAdvancedSearch(openAdvancedSearch) {
+                this.openAdvancedSearch = openAdvancedSearch;
+            },
+            onIsLoadingItems(isLoadingItems) {
+                if (isLoadingItems != this.isLoadingItems && this.$refs['items-page-container'] && this.$refs['search-control']) {
+
+                    if ((this.$refs['search-control'].classList.contains('floating-search-control')))
+                        this.$refs['search-control'].classList.remove('floating-search-control');
+                    
+                    this.$refs['items-page-container'].scrollTo({ top: 0, behavior: 'smooth'});
+                }
+
+                this.isLoadingItems = isLoadingItems;
+            },
+            onHasFiltered(hasFiltered) {
+                this.hasFiltered = hasFiltered;
+            },
             ...mapActions('collection', [
                 'fetchCollectionBasics'
             ]),
@@ -1249,6 +1263,51 @@
                 this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
             },
             /**
+             * Writes the saved orderby onto the route query when the URL did not carry one.
+             * The route watcher and the first load of a search link both use this.
+             */
+            assignOrderByFromPreference() {
+                let orderByKey = (this.collectionId != undefined ? 'order_by_' + this.collectionId : 'order_by');
+                let orderBy = this.$userPrefs.get(orderByKey) ? this.$userPrefs.get(orderByKey) : this.defaultOrderBy;
+
+                if (orderBy && orderBy != 'name') {
+
+                    // Previously was stored as a metadata object, now it is a orderby object
+                    if (orderBy.slug || typeof orderBy == 'string')
+                        orderBy = this.$orderByHelper.getOrderByForMetadatum(orderBy);
+
+                    if (orderBy.orderby)
+                        Object.keys(orderBy).forEach((paramKey) => {
+                            this.$route.query[paramKey] = orderBy[paramKey];
+                        });
+                    else if (typeof orderBy == 'string')
+                        this.$route.query.orderby = orderBy;
+                    else
+                        this.$route.query.orderby = 'date'
+
+                } else {
+                    this.$route.query.orderby = 'date';
+                    this.$userPrefs.set(orderByKey, {
+                        slug: 'creation_date',
+                        name: this.$i18n.get('label_creation_date')
+                    }).catch(() => { });
+                }
+            },
+            /**
+             * First items fetch must wait for fetch_only (set by prepareMetadata / addFetchOnly).
+             * Idempotent: only one successful initial load per page instance.
+             */
+            tryLoadInitialItems() {
+                if (!this.pendingInitialLoad)
+                    return;
+
+                if (this.$store.getters['search/getPostQuery']['fetch_only'] == undefined)
+                    return;
+
+                this.pendingInitialLoad = false;
+                this.$eventBusSearch.loadItems();
+            },
+            /**
              * Formats a per-word search query for display, e.g. `texto poesia` → `"texto" or "poesia"`.
              * Quoted groups are kept as a single term.
              */
@@ -1296,6 +1355,7 @@
                 let creationDateMetadatum = this.localDisplayedMetadata.find(metadatum => metadatum.slug == 'creation_date');
                 let authorNameMetadatum = this.localDisplayedMetadata.find(metadatum => metadatum.slug == 'author_name');
                 
+                let titleMetadatum = this.localDisplayedMetadata.find(metadatum => metadatum.metadata_type_object != undefined ? metadatum.metadata_type_object.related_mapped_prop == 'title' : false);
                 let descriptionMetadatum = this.localDisplayedMetadata.find(metadatum => metadatum.metadata_type_object != undefined ? metadatum.metadata_type_object.related_mapped_prop == 'description' : false);
 
                 // Updates Search
@@ -1304,8 +1364,8 @@
                     ((modificationDateMetadatum != undefined && modificationDateMetadatum.display) ? 'modification_date' : null),
                     ((creationDateMetadatum != undefined && creationDateMetadatum.display) ? 'creation_date' : null),
                     ((authorNameMetadatum != undefined && authorNameMetadatum.display) ? 'author_name': null),
-                    (this.isRepositoryLevel ? 'title' : null),
-                    (this.isRepositoryLevel && descriptionMetadatum.display ? 'description' : null)
+                    (this.isRepositoryLevel && titleMetadatum && titleMetadatum.display ? 'title' : null),
+                    (this.isRepositoryLevel && descriptionMetadatum && descriptionMetadatum.display ? 'description' : null)
                 ];
                 this.$eventBusSearch.addFetchOnly(fetchOnlyArray.filter((fetchOnly) => fetchOnly != null).toString() , false, fetchOnlyMetadatumIds.toString());
 
@@ -1344,9 +1404,9 @@
                                     let prefsFetchOnlyObject = this.$userPrefs.get(prefsFetchOnly) ? (typeof this.$userPrefs.get(prefsFetchOnly) != 'string' ? this.$userPrefs.get(prefsFetchOnly) : this.$userPrefs.get(prefsFetchOnly).split(',')) : ['thumbnail'];
                                     let prefsFetchOnlyMetaObject = this.$userPrefs.get(prefsFetchOnlyMeta) ? this.$userPrefs.get(prefsFetchOnlyMeta).split(',') : [];
 
-                                    let thumbnailMetadatumDisplay = (!this.isRepositoryLevel && this.collection.hide_items_thumbnail_on_lists == 'yes') ? null : (prefsFetchOnlyObject && Array.isArray(prefsFetchOnlyObject) ? ((prefsFetchOnlyObject.indexOf('thumbnail') >= 0)) : true);
+                                    let thumbnailMetadatumDisplay = this.hidesItemsThumbnail ? null : (prefsFetchOnlyObject && Array.isArray(prefsFetchOnlyObject) ? ((prefsFetchOnlyObject.indexOf('thumbnail') >= 0)) : true);
 
-                                    if (this.isRepositoryLevel || this.collection.hide_items_thumbnail_on_lists != 'yes') {
+                                    if (!this.hidesItemsThumbnail) {
                                         metadata.push({
                                             name: this.$i18n.get('label_thumbnail'),
                                             metadatum: 'row_thumbnail',
@@ -1356,26 +1416,45 @@
                                             display: thumbnailMetadatumDisplay
                                         });
                                     }
-                                    // Repository Level always shows core metadata
+                                    let repositoryTitleDisplay = null;
+                                    let repositoryDescriptionDisplay = null;
+
                                     if (this.isRepositoryLevel) {
-                                        metadata.push({
-                                            name: this.$i18n.get('label_title'),
-                                            metadatum: 'row_title',
-                                            metadata_type_object: {core: true, related_mapped_prop: 'title'},
-                                            metadata_type: undefined,
-                                            slug: 'title',
-                                            id: undefined,
-                                            display: true
-                                        }); 
-                                        metadata.push({
-                                            name: this.$i18n.get('label_description'),
-                                            metadatum: 'row_description',
-                                            metadata_type_object: {core: true, related_mapped_prop: 'description'},
-                                            metadata_type: undefined,
-                                            slug: 'description',
-                                            id: undefined,
-                                            display: true
-                                        }); 
+                                        const repositoryTitleDisplaySetting = ['yes', 'no', 'never'].indexOf(tainacan_plugin.repository_core_title_display) >= 0 ? tainacan_plugin.repository_core_title_display : 'yes';
+                                        const repositoryDescriptionDisplaySetting = ['yes', 'no', 'never'].indexOf(tainacan_plugin.repository_core_description_display) >= 0 ? tainacan_plugin.repository_core_description_display : 'yes';
+
+                                        if (repositoryTitleDisplaySetting === 'yes')
+                                            repositoryTitleDisplay = true;
+                                        else if (repositoryTitleDisplaySetting === 'no')
+                                            repositoryTitleDisplay = !!(prefsFetchOnlyObject && Array.isArray(prefsFetchOnlyObject) && prefsFetchOnlyObject.indexOf('title') >= 0);
+
+                                        if (repositoryDescriptionDisplaySetting === 'yes')
+                                            repositoryDescriptionDisplay = true;
+                                        else if (repositoryDescriptionDisplaySetting === 'no')
+                                            repositoryDescriptionDisplay = !!(prefsFetchOnlyObject && Array.isArray(prefsFetchOnlyObject) && prefsFetchOnlyObject.indexOf('description') >= 0);
+
+                                        if (repositoryTitleDisplay !== null) {
+                                            metadata.push({
+                                                name: this.$i18n.get('label_title'),
+                                                metadatum: 'row_title',
+                                                metadata_type_object: {core: true, related_mapped_prop: 'title'},
+                                                metadata_type: undefined,
+                                                slug: 'title',
+                                                id: undefined,
+                                                display: repositoryTitleDisplay
+                                            });
+                                        }
+                                        if (repositoryDescriptionDisplay !== null) {
+                                            metadata.push({
+                                                name: this.$i18n.get('label_description'),
+                                                metadatum: 'row_description',
+                                                metadata_type_object: {core: true, related_mapped_prop: 'description'},
+                                                metadata_type: undefined,
+                                                slug: 'description',
+                                                id: undefined,
+                                                display: repositoryDescriptionDisplay
+                                            });
+                                        }
                                     }
 
                                     let fetchOnlyMetadatumIds = [];
@@ -1457,8 +1536,8 @@
                                         (modificationDateMetadatumDisplay ? 'modification_date' : null),
                                         (creationDateMetadatumDisplay ? 'creation_date' : null),
                                         (authorNameMetadatumDisplay ? 'author_name' : null),
-                                        (this.isRepositoryLevel ? 'title' : null),
-                                        (this.isRepositoryLevel ? 'description' : null)
+                                        (this.isRepositoryLevel && repositoryTitleDisplay ? 'title' : null),
+                                        (this.isRepositoryLevel && repositoryDescriptionDisplay ? 'description' : null)
                                     ];
                                     this.$eventBusSearch.addFetchOnly(fetchOnlyArray.filter((fetchOnly) => fetchOnly != null).toString() , false, fetchOnlyMetadatumIds.toString());
 
@@ -1504,7 +1583,7 @@
                                 // Loads only basic attributes necessary to view modes that do not allow custom meta
                                 } else {
 
-                                    const basicAttributes = (!this.isRepositoryLevel && this.collection.hide_items_thumbnail_on_lists == 'yes') ? 'modification_date,creation_date,author_name,title,description' : 'thumbnail,modification_date,creation_date,author_name,title,description';
+                                    const basicAttributes = this.hidesItemsThumbnail ? 'modification_date,creation_date,author_name,title,description' : 'thumbnail,modification_date,creation_date,author_name,title,description';
                                     this.$eventBusSearch.addFetchOnly(basicAttributes, true, '');
 
                                     if (this.isRepositoryLevel) {
@@ -1544,8 +1623,11 @@
 
                                 }
 
-                                // Initial item load is triggered only from the $route watcher after
-                                // addFetchOnly() runs (it calls updateURLQueries / router.replace).
+                                // Prefer route-watcher load after addFetchOnly updates the URL; if
+                                // replace does not change the route (or never lands fetch_only in the
+                                // URL), still load once from the store while fetch_only is present.
+                                this.tryLoadInitialItems();
+
                                 this.isLoadingMetadata = false;
                                 this.displayedMetadata = metadata;
                             })
@@ -1676,15 +1758,13 @@
                 
             }, 750),
             removeEventListeners() {
-                // Component
-                this.$emitter.off();
                 // Window
                 window.removeEventListener('resize', this.hideFiltersOnMobile);
                 // $root
-                this.$emitter.off('openAdvancedSearch');
+                this.$emitter.off('openAdvancedSearch', this.onOpenAdvancedSearch);
                 // $eventBusSearch
-                this.$eventBusSearchEmitter.off('isLoadingItems');
-                this.$eventBusSearchEmitter.off('hasFiltered');
+                this.$eventBusSearchEmitter.off('isLoadingItems', this.onIsLoadingItems);
+                this.$eventBusSearchEmitter.off('hasFiltered', this.onHasFiltered);
             }
         }
     }

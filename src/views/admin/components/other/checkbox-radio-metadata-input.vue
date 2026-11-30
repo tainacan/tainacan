@@ -105,6 +105,8 @@
                                                 'is-disabled': !isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length) 
                                             }">
                                         <input
+                                                :id="getOptionInputId('search-' + (checkboxListOffset + key))"
+                                                :name="optionGroupName"
                                                 :disabled="!isOptionSelected(option.id ? option.id : option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length)"
                                                 :checked="isOptionSelected(option.id ? option.id : option.value)"
                                                 :value="option.id ? getOptionValue(option.id) : getOptionValue(option.value)"
@@ -191,6 +193,8 @@
                                             'is-disabled': !isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length) 
                                         }">
                                     <input 
+                                            :id="getOptionInputId('list-' + (checkboxListOffset + key))"
+                                            :name="optionGroupName"
                                             :disabled="!isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length)"
                                             :checked="isOptionSelected(option.value)"
                                             :value="getOptionValue(option.value)"
@@ -253,66 +257,70 @@
                                 {{ finderColumn.label ? finderColumn.label : $i18n.get('label_root_terms') }}
                             </p>
                             <ul v-if="finderColumn.children.length">
-                                <b-field
+                                <li
                                         v-for="(option, index) in finderColumn.children"
-                                        :id="`${key}.${index}-tainacan-li-checkbox-model`"
-                                        :ref="`${key}.${index}-tainacan-li-checkbox-model`"
-                                        :key="index"
-                                        :addons="false"
-                                        class="tainacan-li-checkbox-modal">
-                                    <label 
-                                            :class="{
-                                                'b-checkbox checkbox': isCheckbox,
-                                                'b-radio radio': !isCheckbox, 
-                                                'is-disabled': !isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length) 
-                                            }" 
-                                            @click="option.total_children > 0 && (!finderColumns[key + 1] || finderColumns[key + 1].label !== option.label) ? getOptionChildren(option, key, index) : null">
-                                        <input 
-                                                :disabled="!isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length)"
-                                                :checked="isOptionSelected(option.value)"
-                                                :value="getOptionValue(option.value)"
-                                                :type="isCheckbox ? 'checkbox' : 'radio'"
-                                                @input="updateLocalSelection($event.target.value)"> 
-                                        <span class="check" /> 
-                                        <span class="control-label">
+                                        :key="index">
+                                    <b-field
+                                            :id="`${key}.${index}-tainacan-li-checkbox-model`"
+                                            :ref="`${key}.${index}-tainacan-li-checkbox-model`"
+                                            :addons="false"
+                                            class="tainacan-li-checkbox-modal">
+                                        <label 
+                                                :class="{
+                                                    'b-checkbox checkbox': isCheckbox,
+                                                    'b-radio radio': !isCheckbox, 
+                                                    'is-disabled': !isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length) 
+                                                }" 
+                                                @click="option.total_children > 0 && (!finderColumns[key + 1] || finderColumns[key + 1].label !== option.label) ? getOptionChildren(option, key, index) : null">
+                                            <input 
+                                                    :id="getOptionInputId(key + '-' + index)"
+                                                    :name="optionGroupName"
+                                                    :disabled="!isOptionSelected(option.value) && maxMultipleValues !== undefined && (maxMultipleValues - 1 < selected.length)"
+                                                    :checked="isOptionSelected(option.value)"
+                                                    :value="getOptionValue(option.value)"
+                                                    :type="isCheckbox ? 'checkbox' : 'radio'"
+                                                    @input="updateLocalSelection($event.target.value)"> 
+                                            <span class="check" /> 
+                                            <span class="control-label">
+                                                <span 
+                                                        v-tooltip="{
+                                                            content: option.description,
+                                                            autoHide: true,
+                                                            html: true,
+                                                            placement: 'auto-start',
+                                                            popperClass: ['tainacan-tooltip', 'tooltip']
+                                                        }"
+                                                        class="checkbox-label-text">{{ option.label }}</span>
+                                            </span>
+                                        </label>
+                                        <a
+                                                v-if="option.total_children > 0"
+                                                :tabindex="0"
+                                                role="button"
+                                                @click="getOptionChildren(option, key, index)"
+                                                @keydown.enter.prevent="getOptionChildren(option, key, index)"
+                                                @keydown.space.prevent="getOptionChildren(option, key, index)">
                                             <span 
+                                                    v-if="finderColumns.length <= 1 "
+                                                    class="is-hidden-mobile">
+                                                {{ option.total_children + ' ' + $i18n.get('label_children_terms') }}
+                                            </span>
+                                            <span 
+                                                    v-else 
                                                     v-tooltip="{
-                                                        content: option.description,
-                                                        autoHide: true,
-                                                        html: true,
-                                                        placement: 'auto-start',
+                                                        content: option.total_children + ' ' + $i18n.get('label_children_terms'),
+                                                        autoHide: false,
                                                         popperClass: ['tainacan-tooltip', 'tooltip']
-                                                    }"
-                                                    class="checkbox-label-text">{{ option.label }}</span>
-                                        </span>
-                                    </label>
-                                    <a
-                                            v-if="option.total_children > 0"
-                                            :tabindex="0"
-                                            role="button"
-                                            @click="getOptionChildren(option, key, index)"
-                                            @keydown.enter.prevent="getOptionChildren(option, key, index)"
-                                            @keydown.space.prevent="getOptionChildren(option, key, index)">
-                                        <span 
-                                                v-if="finderColumns.length <= 1 "
-                                                class="is-hidden-mobile">
-                                            {{ option.total_children + ' ' + $i18n.get('label_children_terms') }}
-                                        </span>
-                                        <span 
-                                                v-else 
-                                                v-tooltip="{
-                                                    content: option.total_children + ' ' + $i18n.get('label_children_terms'),
-                                                    autoHide: false,
-                                                    popperClass: ['tainacan-tooltip', 'tooltip']
-                                                }">
-                                            {{ option.total_children }}
-                                            <span class="sr-only">{{ $i18n.get('label_children_terms') }}</span>
-                                        </span>
-                                        <span class="icon is-pulled-right">
-                                            <i class="tainacan-icon tainacan-icon-1-25em tainacan-icon-arrowright tainacan-icon-is-rtl-mirrored" />
-                                        </span>
-                                    </a>
-                                </b-field>
+                                                    }">
+                                                {{ option.total_children }}
+                                                <span class="sr-only">{{ $i18n.get('label_children_terms') }}</span>
+                                            </span>
+                                            <span class="icon is-pulled-right">
+                                                <i class="tainacan-icon tainacan-icon-1-25em tainacan-icon-arrowright tainacan-icon-is-rtl-mirrored" />
+                                            </span>
+                                        </a>
+                                    </b-field>
+                                </li>
                                 <li v-if="finderColumn.children.length">
                                     <button
                                             v-if="shouldShowMoreButton(key)"
@@ -406,13 +414,15 @@
 <script>
     import { nextTick } from 'vue';
     import qs from 'qs';
-    import { tainacanApi, isCancel } from '../../js/axios';
+    import { tainacanApi, isCancel } from '../../js/axios/axios';
+    import { rememberTerms } from '../../js/conditional-sections';
     import { dynamicFilterTypeMixin } from '../../js/filter-types-mixin';
 
     export default {
         name: 'CheckboxRadioMetadataInput',
         mixins: [ dynamicFilterTypeMixin ],
         props: {
+            inputId: String,
             parent: Number,
             taxonomyId: Number,
             taxonomy: String,
@@ -468,6 +478,9 @@
             }
         },
         computed: {
+            optionGroupName() {
+                return this.isCheckbox ? undefined : this.inputId;
+            },
             shouldShowTabs() {
                 return !(this.shouldBeginWithListExpanded && !this.hasToDisplaySearchBar);
             },
@@ -511,7 +524,17 @@
 
             this.expandResultsSection = this.shouldBeginWithListExpanded;
             
-            this.$emitter.on('updateTaxonomyInputs', ($event) => { 
+            this.$emitter.on('updateTaxonomyInputs', this.onUpdateTaxonomyInputs);
+            
+        },
+        beforeUnmount() {
+            this.$emitter.off('updateTaxonomyInputs', this.onUpdateTaxonomyInputs);
+            // Cancels previous Request
+            if (this.getOptionsValuesCancel != undefined)
+                this.getOptionsValuesCancel.cancel('Get options request canceled.');
+        },
+        methods: {
+            onUpdateTaxonomyInputs($event) {
                 if ($event.taxonomyId == this.taxonomyId && $event.metadatumId == this.metadatumId) {
                     this.finderColumns = [];
                     this.optionName = '';
@@ -525,15 +548,13 @@
                         this.activeTab = 1;
                     }
                 }
-            });
-            
-        },
-        beforeUnmount() {
-            // Cancels previous Request
-            if (this.getOptionsValuesCancel != undefined)
-                this.getOptionsValuesCancel.cancel('Get options request canceled.');
-        },
-        methods: {
+            },
+            getOptionInputId(optionKey) {
+                if (!this.inputId)
+                    return undefined;
+
+                return this.inputId + '-option-' + optionKey;
+            },
             setActiveTab(index) {
                 this.activeTab = index;
                 this.fetchSelectedLabels();
@@ -565,6 +586,7 @@
                         this.isSelectedTermsLoading = true;
                         tainacanApi.get(`/taxonomy/${this.taxonomyId}/terms/?${qs.stringify({ hideempty: 0, include: selected})}`)
                             .then((res) => {
+                                rememberTerms(res.data);
                                 for (const term of res.data)
                                     this.saveSelectedTagName(
                                         term.id,
@@ -574,8 +596,8 @@
 
                                 this.isSelectedTermsLoading = false;
                             })
-                            .catch((error) => {
-                                this.$console.log(error);
+                            .catch(() => {
+                                
                                 this.isSelectedTermsLoading = false;
                             });
                     }
@@ -596,15 +618,15 @@
 
                             this.isSelectedTermsLoading = false;
                         })
-                        .catch((error) => {
-                            this.$console.log(error);
+                        .catch(() => {
+                            
                             this.isSelectedTermsLoading = false;
                         });
                 }
             },
             saveSelectedTagName(value, label, link){
                 if (!this.selectedTagsName[value])
-                    Object.assign( this.selectedTagsName, { [`${value}`]: (link ? ('<a href=' + link + ' target="_blank">' + label + '</a>') : label) });
+                    Object.assign( this.selectedTagsName, { [`${value}`]: (link ? ('<a href="' + link + '" target="_blank">' + label + '</a>') : label) });
             },
             previousPage() {
 
@@ -692,9 +714,7 @@
                         this.hasToDisplaySearchBar = !this.isSearching && (this.hasToDisplaySearchBar || res.headers['x-wp-totalpages'] > 1);
                     })
                     .catch(error => {
-                        if (isCancel(error))
-                            this.$console.log('Request canceled: ' + error.message);
-                        else
+                        if (!isCancel(error))
                             this.$console.error( error );
                     })
 
@@ -720,6 +740,7 @@
 
                     tainacanApi.get(route)
                         .then((res) => {
+                            rememberTerms(res.data.values);
                             this.searchResults = res.data.values;
                             this.isLoadingSearch = false;
 
@@ -727,9 +748,7 @@
                                 this.noMoreSearchPage = res.headers['x-wp-total'] <= this.checkboxListOffset + this.searchResults.length;
 
                         })
-                        .catch((error) => {
-                            this.$console.log(error);
-                        });
+                        .catch(() => undefined);
                 } else {
                     this.isLoadingSearch = true;
 
@@ -794,6 +813,7 @@
             },
             createColumn(res, column, label) {
                 let children = res.data.values;
+                rememberTerms(children);
 
                 this.totalRemaining = Object.assign({}, this.totalRemaining, {
                     [`${column == undefined ? 0 : column + 1}`]: {
@@ -862,6 +882,7 @@
                 }); 
             },
             appendMore(options, key, lastTerm) {
+                rememberTerms(options);
                 for (let option of options)
                     this.finderColumns[key].children.push(option);
                 
@@ -925,8 +946,8 @@
                             }
                         }
                     })
-                    .catch(error => {
-                        this.$console.log(error);
+                    .catch(() => {
+                        
 
                         this.isColumnLoading = false;
                     });
@@ -963,8 +984,8 @@
                             });
                             this.isColumnLoading = false;
                         })
-                        .catch(error => {
-                            this.$console.log(error);
+                        .catch(() => {
+                            
 
                             this.isColumnLoading = false;
                         });

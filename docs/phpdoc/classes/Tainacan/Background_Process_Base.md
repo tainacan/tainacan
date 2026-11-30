@@ -16,6 +16,19 @@ for long-running tasks like imports, exports, and bulk operations.
 ```mermaid
 classDiagram
     direction TB
+    class Async_Request {
+        #prefix : string
+        #action : string
+        #identifier : mixed
+        #data : array
+        +__construct()
+        +data(data)
+        +dispatch()
+        #get_query_args()
+        #get_query_url()
+        #get_post_args()
+        +maybe_handle()
+    }
     class Background_Process_Base {
         #action : string
         #start_time : int
@@ -23,6 +36,8 @@ classDiagram
         #cron_interval_identifier : mixed
         #cron_hook_check_identifier : string
         #process_lock_in_time : string
+        #is_cron_dispatch : bool
+        #stale_process_timeout : int
         #queue_lock_time : string
         #cron_interval : string
         +__construct()
@@ -46,23 +61,13 @@ classDiagram
         +schedule_cron_healthcheck(schedules)
         +handle_cron_healthcheck()
         +handle_cron_healthcheck_check()
+        #utc_now()
+        #detect_and_cleanup_stale_processes()
+        +record_heartbeat()
         #schedule_event()
         #clear_scheduled_event()
         +cancel_process()
         +debug(message)
-    }
-    class Async_Request {
-        #prefix : string
-        #action : string
-        #identifier : mixed
-        #data : array
-        +__construct()
-        +data(data)
-        +dispatch()
-        #get_query_args()
-        #get_query_url()
-        #get_post_args()
-        +maybe_handle()
     }
     Async_Request <|-- Background_Process_Base
 ```
@@ -125,6 +130,30 @@ process_lock_in_time
 
 ```php
 protected string $process_lock_in_time
+```
+
+***
+
+### is_cron_dispatch
+
+Whether the current request is being dispatched via WP-Cron internally.
+
+```php
+protected bool $is_cron_dispatch
+```
+
+When true, the nonce check in maybe_handle() is bypassed because cron
+dispatches are internal server-side requests that don't carry a nonce.
+
+***
+
+### stale_process_timeout
+
+Maximum time (in seconds) a process can remain in 'running' status
+without updating its processed_last timestamp before being considered stale.
+
+```php
+protected int $stale_process_timeout
 ```
 
 ***
@@ -428,6 +457,62 @@ If there is an open process, not running, and not scheduled. schedule it.
 
 ***
 
+### utc_now
+
+Current UTC time, in the format used by the DATETIME columns.
+
+```php
+protected utc_now(): string
+```
+
+Every timestamp written by a background process (queued_on, processed_last)
+and every comparison against those columns must go through this method.
+Before 1.5.0 record_heartbeat() used current_time( 'mysql' ), which returns
+the site's local time, while the watchdog compared it against gmdate().
+On any site west of UTC a heartbeat written right now was already older than
+the stale timeout, so the watchdog closed live processes and they were
+re-dispatched while the original worker kept running.
+
+**See Also:**
+
+* https://github.com/tainacan/tainacan/issues/1285
+
+***
+
+### detect_and_cleanup_stale_processes
+
+Detect and clean up stale processes.
+
+```php
+protected detect_and_cleanup_stale_processes(): void
+```
+
+A stale process is one whose status is 'running' in the database but
+whose processed_last timestamp has not been updated within the
+$stale_process_timeout window. This typically happens when a PHP
+process was killed by the server, hit a fatal error not caught by
+the shutdown handler, or the server crashed.
+
+This watchdog marks stale processes as 'errored' and releases the lock
+so that the cron healthcheck can re-dispatch queued work.
+
+***
+
+### record_heartbeat
+
+Record a heartbeat for the current running process.
+
+```php
+public record_heartbeat(): void
+```
+
+Updates the processed_last timestamp in the database to indicate
+that the process is still alive. This is called during task execution
+and on shutdown to help the watchdog distinguish live processes from
+stale ones.
+
+***
+
 ### schedule_event
 
 Schedule event
@@ -556,6 +641,22 @@ Get query URL
 protected get_query_url(): string
 ```
 
+The dispatch mechanism sends an HTTP request back to this site
+(admin-ajax.php) to trigger the background process asynchronously.
+In some environments — notably Docker-based development stacks where
+the public `siteurl`/`home` option points at a host port (e.g.
+`http://localhost:8080`) that is not reachable from inside the
+container — the loopback request fails silently and the process
+never starts until WP-Cron eventually fires.
+
+To fix this, define `TAINACAN_BG_PROCESS_LOOPBACK_URL` in
+`wp-config.php` with an internally-reachable base URL (e.g.
+`http://localhost` inside the container). When set, the dispatch
+request targets that URL instead of `admin_url()`, while the rest
+of WordPress (REST API, admin pages, etc.) keeps using the public
+`siteurl`. This makes background processes dispatch immediately,
+without waiting for the WP-Cron schedule.
+
 ***
 
 ### get_post_args
@@ -565,6 +666,18 @@ Get post args
 ```php
 protected get_post_args(): array
 ```
+
+The dispatch loopback request is sent to admin-ajax.php on this same
+server. Because maybe_handle() verifies a nonce via check_ajax_referer()
+— and WordPress nonces are tied to the logged-in user — the loopback
+request must carry the same user's authentication cookies as the
+request that queued the process. Without cookies, the loopback arrives
+as an unauthenticated (user 0) request and the nonce generated by the
+admin who queued the process fails validation, so the background
+process never starts until WP-Cron eventually fires.
+
+Forwarding the auth cookies makes the immediate dispatch work reliably
+in every environment (shared hosting, Docker, etc.).
 
 ***
 

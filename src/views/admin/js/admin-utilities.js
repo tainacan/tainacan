@@ -1,5 +1,5 @@
 import qs from 'qs';
-import axios from './axios';
+import axios, { isCancel } from './axios/axios';
 import CustomDialog from '../components/other/custom-dialog.vue'
 
 const tainacanSanitize = function(htmlString) {
@@ -8,7 +8,7 @@ const tainacanSanitize = function(htmlString) {
 
 // HTML SANITIZE PLUGIN - Helps sanitizing html string from javascript.
 export const HtmlSanitizerPlugin = {};
-HtmlSanitizerPlugin.install = function (app, options = {}) {
+HtmlSanitizerPlugin.install = function (app) {
     
     app.config.globalProperties.$htmlSanitizer = {
         sanitize(htmlString) {
@@ -32,6 +32,7 @@ ConsolePlugin.install = function (app, options = { visual: false }) {
                     queue: false
                 });
             } else {
+                // eslint-disable-next-line no-console -- ConsolePlugin is the sanctioned logger.
                 console.log(something);
             }
         },
@@ -44,7 +45,8 @@ ConsolePlugin.install = function (app, options = { visual: false }) {
                     duration: 5000,
                     queue: false
                 });
-            } else { 
+            } else {
+                // eslint-disable-next-line no-console -- ConsolePlugin is the sanctioned logger.
                 console.info(someInfo);
             }
         },
@@ -71,7 +73,7 @@ const i18nGet = function (key) {
 
 // I18N PLUGIN - Allows access to Wordpress translation file.
 export const I18NPlugin = {};
-I18NPlugin.install = function (app, options = {}) {
+I18NPlugin.install = function (app) {
     
     app.config.globalProperties.$i18n = {
         get(key) {
@@ -106,23 +108,20 @@ I18NPlugin.install = function (app, options = {}) {
          * An example: ('This sentence has %s letters', [nLetters]) 
          * or ('This one has %1$s letters and %2$s words', [nLetters, nWords]). 
          */
-        getWithVariables(key, variables) { // TRY WITH regex: \%((\d)\$)*s 
+        getWithVariables(key, variables) {
             let rawString = tainacan_plugin.i18n[key];
             if (rawString != undefined && rawString != null && rawString != '' ) {
-                // let splits = rawString.match(/\%((\d)\$)*s*/gm); // An array with all the %s, %1$s, %2$s, etc
-                // let parsedString = '';
-                // for (let i = 0; i < splits.length; i++) {
-                //     parsedString += rawString.split(splits[i]).join(variables[i]);
-                // }
-                // return parsedString;
-
-                const regex = /\%(\d\$)*s/m;
-                for (let variable of variables)
-                    rawString = rawString.replace(regex, variable);
-                
-                return rawString;
+                // Replaces every placeholder in a single pass so that numbered ones (%2$s)
+                // map to their position in `variables` regardless of the order in which they
+                // appear in the translated string, while bare %s consume variables in order.
+                // A function replacer also keeps "$&", "$1" etc. inside a variable literal.
+                let nextIndex = 0;
+                return rawString.replace(/%(?:(\d+)\$)?s/g, (match, position) => {
+                    const index = position !== undefined ? parseInt(position, 10) - 1 : nextIndex++;
+                    return variables[index] !== undefined ? variables[index] : match;
+                });
             } else {
-                "Invalid i18n key: " + tainacan_plugin.i18n[key];
+                return i18nGet(key);
             }
         },
         /**
@@ -138,13 +137,21 @@ I18NPlugin.install = function (app, options = {}) {
             }
             return i18nGet(`info_no_${entity}_found_with_status`);
         },
+        /**
+         * Tooltip for a status tab. entity: "items" | "collections" | "taxonomies".
+         * Unknown statuses have no sentence, so the tooltip stays empty instead of reporting a missing key.
+         */
+        getEntityStatusTabTooltip(entity, status) {
+            const string = tainacan_plugin.i18n[`info_${entity}_tab_${status}`];
+            return (string != undefined && string != null && string != '') ? string : '';
+        },
     }
 
 };
 
 // USER PREFERENCES - Used to save key-value information for user settings of plugin
 export const UserPrefsPlugin = {};
-UserPrefsPlugin.install = function (app, options = {}) {
+UserPrefsPlugin.install = function (app) {
 
     app.config.globalProperties.$userPrefs = {
         
@@ -169,40 +176,49 @@ UserPrefsPlugin.install = function (app, options = {}) {
         },
         init() {
             if (tainacan_user.prefs == undefined || tainacan_user.prefs == '') {
-                let data = {'meta': {'tainacan_prefs': JSON.stringify(this.tainacanPrefs)} };
+                this.savedPrefs = JSON.stringify(this.tainacanPrefs);
 
                 if (tainacan_user.nonce) {
-                    axios.wpApi.post('/users/me/', qs.stringify(data))
-                        .then( updatedRes => {
-                            let prefs = JSON.parse(updatedRes.data.meta['tainacan_prefs']);
-                            this.tainacanPrefs = prefs;
-                        })
-                        .catch( () => console.log("Request to /users/me failed. Maybe you're not logged in.") );
+                    this.flush();
                 }
             } else {
                 this.tainacanPrefs = tainacan_user.prefs ? JSON.parse(tainacan_user.prefs) : {};
+                this.savedPrefs = JSON.stringify(this.tainacanPrefs);
             }
         },
         get(key) {
             return this.tainacanPrefs[key] ? this.tainacanPrefs[key] : undefined;
         },
-        async set(key, value) {
+        set(key, value) {
             this.tainacanPrefs[key] = value;
 
-            let data = {'meta': {'tainacan_prefs': JSON.stringify(this.tainacanPrefs)} };
+            if (!this.pendingSave) {
+                this.pendingSave = Promise.resolve().then(() => this.flush());
+            }
 
-            if (tainacan_user.nonce) {
-                    try {
-                        const res = await axios.wpApi.post('/users/me/', qs.stringify(data));
-                        let prefs = JSON.parse(res.data.meta['tainacan_prefs']);
-                        this.tainacanPrefs[key] = prefs[key];
-                        return prefs[key];
-                    } catch (e) {
-                        console.log("Request to /users/me failed. Maybe you're not logged in.");
-                        return undefined;
-                    }
-            } else {
-                return value;
+            return this.pendingSave;
+        },
+        async flush() {
+            this.pendingSave = null;
+
+            const serialized = JSON.stringify(this.tainacanPrefs);
+            if (!tainacan_user.nonce || serialized === this.savedPrefs)
+                return this.tainacanPrefs;
+
+            const data = {'meta': {'tainacan_prefs': serialized} };
+
+            try {
+                const res = await axios.wpApi.post('/users/me/', qs.stringify(data));
+                const prefs = JSON.parse(res.data.meta['tainacan_prefs']);
+                this.savedPrefs = JSON.stringify(prefs);
+                if (JSON.stringify(this.tainacanPrefs) === serialized)
+                    this.tainacanPrefs = prefs;
+                else if (!this.pendingSave)
+                    this.pendingSave = Promise.resolve().then(() => this.flush());
+                return this.tainacanPrefs;
+            } catch {
+                console.warn("Request to /users/me failed. Maybe you're not logged in.");
+                return undefined;
             }
         },
         clean() {
@@ -216,7 +232,7 @@ UserPrefsPlugin.install = function (app, options = {}) {
 
 // ROUTER HELPER PLUGIN - Allows easy access to URL paths for entities
 export const RouterHelperPlugin = {};
-RouterHelperPlugin.install = function (app, options = {}) {
+RouterHelperPlugin.install = function (app) {
     
     app.config.globalProperties.$routerHelper = {
         updatePageTitle(title) {
@@ -394,7 +410,7 @@ RouterHelperPlugin.install = function (app, options = {}) {
         getTaxonomyEditPath(id, isRecent) {
             return isRecent != undefined ? '/taxonomies/' + id + '/edit?recent=true'  : '/taxonomies/' + id + '/edit';
         },
-        getTermEditPath(taxonomyId, termId) {
+        getTermEditPath(taxonomyId) {
             return '/taxonomies/' + taxonomyId + '/edit?tab=terms';
         },
         getImporterEditionPath(importerType) {
@@ -417,7 +433,7 @@ RouterHelperPlugin.install = function (app, options = {}) {
 
 // USER CAPABILITIES PLUGIN - Allows easy checking of user capabilities.
 export const UserCapabilitiesPlugin = {};
-UserCapabilitiesPlugin.install = function (app, options = {}) {
+UserCapabilitiesPlugin.install = function (app) {
     
     app.config.globalProperties.$userCaps = {
         hasCapability(key) {
@@ -426,14 +442,8 @@ UserCapabilitiesPlugin.install = function (app, options = {}) {
     }
 };
 
-/** Slugs excluded from collection total_items sums (trash + core non-content statuses). */
-const TOTAL_ITEMS_SUM_EXCLUDED_SLUGS = ['trash', 'inherit', 'auto-draft'];
-
 // STATUS ICONS PLUGIN - Sets icon for status option
-export const StatusHelperPlugin = {};
-StatusHelperPlugin.install = function (app, options = {}) {
-    
-    app.config.globalProperties.$statusHelper = {
+export const statusHelper = {
         statuses: [
             {
                 name: tainacan_plugin.i18n['status_publish'],
@@ -512,35 +522,75 @@ StatusHelperPlugin.install = function (app, options = {}) {
             return slug;
         },
         /**
-         * Sums per-status counts from API (e.g. collection.total_items). Excludes trash and core internal rows by default.
+         * Statuses Tainacan lists and counts. Comes from PHP so the items query uses the same list.
          */
-        sumTotalItemsByStatus(total_items, excludeSlugs) {
-            if (!excludeSlugs) {
-                excludeSlugs = TOTAL_ITEMS_SUM_EXCLUDED_SLUGS;
-            }
-            if (!total_items || typeof total_items !== 'object') {
+        getManagedItemStatuses() {
+            if (typeof tainacan_plugin !== 'undefined' && Array.isArray(tainacan_plugin.managed_item_statuses) && tainacan_plugin.managed_item_statuses.length)
+                return tainacan_plugin.managed_item_statuses.slice();
+
+            return ['publish', 'private', 'pending', 'draft'];
+        },
+        /**
+         * Statuses that stay out of the unrecognized-status warning: trash has its own tab,
+         * and inherit and auto-draft are WordPress internals.
+         */
+        getItemStatusesNotWarned() {
+            if (typeof tainacan_plugin !== 'undefined' && Array.isArray(tainacan_plugin.item_statuses_not_warned))
+                return tainacan_plugin.item_statuses_not_warned.slice();
+
+            return ['trash', 'inherit', 'auto-draft'];
+        },
+        getManagedItemStatusesQuery() {
+            return this.getManagedItemStatuses().join(',');
+        },
+        /**
+         * Statuses WordPress knows. `future` is one of them: hidden from the item
+         * totals unless the managed list includes it, and never treated as stray.
+         */
+        getRegisteredPostStatuses() {
+            if (typeof tainacan_plugin !== 'undefined' && Array.isArray(tainacan_plugin.registered_post_statuses) && tainacan_plugin.registered_post_statuses.length)
+                return tainacan_plugin.registered_post_statuses.slice();
+
+            return ['publish', 'private', 'pending', 'draft', 'future', 'trash', 'inherit', 'auto-draft'];
+        },
+        /**
+         * Counts for statuses that are not registered in WordPress.
+         * @returns {{slug: string, count: number}[]}
+         */
+        getUnmanagedItemStatuses(total_items) {
+            if (!total_items || typeof total_items !== 'object')
+                return [];
+
+            const known = this.getRegisteredPostStatuses()
+                .concat(this.getManagedItemStatuses(), this.getItemStatusesNotWarned());
+            return Object.entries(total_items)
+                .filter(([slug, count]) => !known.includes(slug) && Number(count) > 0)
+                .map(([slug, count]) => ({ slug: slug, count: Number(count) }));
+        },
+        getUnmanagedItemsCount(total_items) {
+            return this.getUnmanagedItemStatuses(total_items).reduce((sum, entry) => sum + entry.count, 0);
+        },
+        /**
+         * Sums the statuses Tainacan lists (publish, private, pending, draft).
+         */
+        sumTotalItemsByStatus(total_items) {
+            if (!total_items || typeof total_items !== 'object')
                 return 0;
-            }
-            return Object.entries(total_items).reduce((sum, [sl, val]) => {
-                if (excludeSlugs.includes(sl)) {
-                    return sum;
-                }
-                return sum + Number(val);
+
+            return this.getManagedItemStatuses().reduce((sum, slug) => {
+                return sum + Number(total_items[slug] || 0);
             }, 0);
         },
         /**
-         * HTML breakdown for tooltips: one line per status. Uses translated names from getStatuses() when available.
+         * HTML breakdown for tooltips: one line per status Tainacan lists.
          */
-        getTotalItemsDetailedHtml(total_items, excludeSlugs) {
-            if (!total_items) {
+        getTotalItemsDetailedHtml(total_items) {
+            if (!total_items)
                 return '';
-            }
-            if (!excludeSlugs) {
-                excludeSlugs = ['inherit', 'auto-draft'];
-            }
-            return Object.entries(total_items)
-                .filter(([sl]) => !excludeSlugs.includes(sl))
-                .map(([sl, count]) => `${this.getTotalItemsStatusLabel(sl)}: ${count}`)
+
+            return this.getManagedItemStatuses()
+                .filter((slug) => Object.prototype.hasOwnProperty.call(total_items, slug))
+                .map((slug) => `${this.getTotalItemsStatusLabel(slug)}: ${total_items[slug]}`)
                 .join('<br> ');
         },
         loadStatuses() {
@@ -573,6 +623,19 @@ StatusHelperPlugin.install = function (app, options = {}) {
                         name: tainacan_plugin.i18n['status_trash'],
                         slug: 'trash'
                     });
+
+                    // A status added to the managed list (for example `future`) gets a tab.
+                    const present = this.statuses.map((status) => status.slug);
+                    this.getManagedItemStatuses().forEach((slug) => {
+                        if (present.includes(slug))
+                            return;
+
+                        const loaded = loadedStatus[slug];
+                        this.statuses.push(loaded && loaded.slug ? loaded : {
+                            name: this.getTotalItemsStatusLabel(slug),
+                            slug: slug
+                        });
+                    });
                     
                     /**
                      * Filter the available status in Tainacan admin.
@@ -585,14 +648,18 @@ StatusHelperPlugin.install = function (app, options = {}) {
                     console.error( error );
                 });
         }
-    }
+};
 
+export const StatusHelperPlugin = {
+    install(app) {
+        app.config.globalProperties.$statusHelper = statusHelper;
+    }
 };
 
 
 // COMMENTS STATUS PLUGIN - 
 export const CommentsStatusHelperPlugin = {};
-CommentsStatusHelperPlugin.install = function (app, options = {}) {
+CommentsStatusHelperPlugin.install = function (app) {
     
     app.config.globalProperties.$commentsStatusHelper = {
         statuses: [
@@ -607,48 +674,103 @@ CommentsStatusHelperPlugin.install = function (app, options = {}) {
 };
 
 export const AxiosErrorHandlerPlugin = {};
-AxiosErrorHandlerPlugin.install = function (app, options = {}) {
-    
-    const tainacanVisualErrorHandler = function({ error, errorMessage, errorMessageDetail }) {
+AxiosErrorHandlerPlugin.install = function (app) {
 
-        if (errorMessage) {
-            app.config.globalProperties.$buefy.snackbar.open({
-                message: tainacanSanitize(errorMessage),
-                type: 'is-danger',
-                duration: 5000,
-                actionText: errorMessageDetail ? i18nGet('label_know_more') : null,
-                onAction: () => {
-                    app.config.globalProperties.$buefy.modal.open({
-                        component: CustomDialog,
-                        props: {
-                            title: i18nGet('label_error') + ' ' + error.response.status + '!',
-                            message: errorMessageDetail,
-                            hideCancel: true
-                        },
-                        ariaRole: 'alertdialog',
-                        ariaModal: true,
-                        customClass: 'tainacan-modal',
-                        canCancel: ['escape', 'outside']
-                    });
-                }
-            });
-        }
-    }
+    // Mark this failure as already visible, so the status snackbar does not open.
+    // Call only after the screen has rendered the failure itself.
+    const claimApiError = function (error) {
+        if (error && error.config)
+            error.config.handledError = true;
+    };
+
+    // Open one danger snackbar with the sentence this call site already decided to show.
+    // An empty message does nothing, and the status snackbar still runs.
+    const showApiError = function (error, message) {
+        if (typeof message !== 'string' || message === '')
+            return;
+
+        claimApiError(error);
+        app.config.globalProperties.$buefy.snackbar.open({
+            message: tainacanSanitize(message),
+            type: 'is-danger',
+            position: 'is-bottom-right',
+            duration: 5000,
+            pauseOnHover: true,
+            queue: false
+        });
+    };
+
+    app.config.globalProperties.$claimApiError = claimApiError;
+    app.config.globalProperties.$showApiError = showApiError;
+
+    const openStatusSnackbar = function ({ message, detail, title }) {
+        app.config.globalProperties.$buefy.snackbar.open({
+            message: tainacanSanitize(message),
+            type: 'is-danger',
+            duration: 5000,
+            actionText: detail ? i18nGet('label_know_more') : null,
+            onAction: () => {
+                app.config.globalProperties.$buefy.modal.open({
+                    component: CustomDialog,
+                    props: {
+                        title: title,
+                        message: detail,
+                        hideCancel: true
+                    },
+                    ariaRole: 'alertdialog',
+                    ariaModal: true,
+                    customClass: 'tainacan-modal',
+                    canCancel: ['escape', 'outside']
+                });
+            }
+        });
+    };
+
+    // Runs after the caller's catch, so claimApiError / showApiError can win.
+    const scheduleStatusSnackbar = function ({ error, errorMessage, errorMessageDetail }) {
+        if (!error || !error.config || isCancel(error))
+            return;
+
+        const axiosError = error;
+
+        setTimeout(() => {
+            if (axiosError.config.handledError)
+                return;
+
+            const hasResponse = !!(axiosError.response && axiosError.response.status);
+            let message = errorMessage;
+            let detail = errorMessageDetail;
+            let title = hasResponse
+                ? i18nGet('label_error') + ' ' + axiosError.response.status + '!'
+                : i18nGet('error_connectivity_label');
+
+            if (!hasResponse) {
+                if (!axiosError.request)
+                    return;
+
+                message = i18nGet('error_connectivity');
+                detail = i18nGet('error_connectivity_request_detail');
+            }
+
+            if (!message)
+                return;
+
+            openStatusSnackbar({ message, detail, title });
+        }, 0);
+    };
 
     axios.tainacanApi.interceptors.response.use(
         (response) => response,
         (error) => {
-            // Sends only necessary parts from error object, since we already used errorMessage
-            tainacanVisualErrorHandler(error)
+            scheduleStatusSnackbar(error);
             return Promise.reject(error.error ? error.error : error);
         }
     );
     axios.wpApi.interceptors.response.use(
         (response) => response,
-        (error) =>  {
-            tainacanVisualErrorHandler(error)
-            // Sends only necessary parts from error object, since we already used errorMessage
-            return Promise.reject(error.error ? error.error : error);  
+        (error) => {
+            scheduleStatusSnackbar(error);
+            return Promise.reject(error.error ? error.error : error);
         }
     );
 }
@@ -662,7 +784,7 @@ AdminOptionsHelperPlugin.install = function (app, options = {}) {
 
         let objectOptions = JSON.parse(options);
         for (let key in objectOptions) {
-            if (objectOptions.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(objectOptions, key)) {
                 if (objectOptions[key] === 'true')
                     objectOptions[key] = true;
                 if (objectOptions[key] === 'false' || objectOptions[key] == undefined || !objectOptions[key])
@@ -716,7 +838,7 @@ AdminOptionsHelperPlugin.install = function (app, options = {}) {
             app.config.globalProperties.$router.removeRoute('CollectionItemCreatePage');
         }
 
-    } catch(e) {
+    } catch {
         app.config.globalProperties.$adminOptions = {};
     }
 };

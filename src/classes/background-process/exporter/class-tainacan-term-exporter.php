@@ -34,6 +34,18 @@ class Term_Exporter extends Exporter {
         ]);
     }
 
+    public function validate_options() {
+        if ( $this->get_option('select_taxonomy') == '' ) {
+            return __('The source taxonomy is required.', 'tainacan');
+        }
+
+        if ( ! \Tainacan\Repositories\Taxonomies::get_instance()->fetch_by_db_identifier( $this->get_option('select_taxonomy') ) ) {
+            return __('The selected taxonomy was not found.', 'tainacan');
+        }
+
+        return true;
+    }
+
     /**
      * When exporter is finished, gets the final output
      */
@@ -60,14 +72,14 @@ class Term_Exporter extends Exporter {
 
     function str_putcsv($item, $delimiter = ',', $enclosure = '"') {
         // Open a memory "file" for read/write...
-        $fp = fopen('php://temp', 'r+');
+        $fp = fopen('php://temp', 'r+'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream so fputcsv() can format one row. There is no disk file.
 
         fputcsv($fp, $item, $delimiter, $enclosure);
         rewind($fp);
         //Getting detailed stats to check filesize:
         $fstats = fstat($fp);
-        $data = fread($fp, $fstats['size']);
-        fclose($fp);
+        $data = fread($fp, $fstats['size']); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Read the formatted row back from the in-memory stream.
+        fclose($fp); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the in-memory stream used to format one CSV row.
         return rtrim($data, "\n");
     }
 
@@ -127,7 +139,8 @@ class Term_Exporter extends Exporter {
             </label>
             <div class="control is-clearfix">
                 <div class="select">
-                    <select name="select_taxonomy" class="select_taxonomy">
+                    <select name="select_taxonomy" class="select_taxonomy" required>
+                        <option value="" selected><?php esc_html_e('Select a taxonomy', 'tainacan'); ?></option>
                         <?php
                         $Tainacan_Taxonomies  = \Tainacan\Repositories\Taxonomies::get_instance();
                         $taxonomies  = $Tainacan_Taxonomies->fetch( ['nopaging' => true], 'OBJECT' );
@@ -153,9 +166,6 @@ class Term_Exporter extends Exporter {
         return true;
     }
 
-    /**
-     *
-     */
     public function exporting_terms(){
 
         if ( $this->get_option('select_taxonomy') == '' ) {

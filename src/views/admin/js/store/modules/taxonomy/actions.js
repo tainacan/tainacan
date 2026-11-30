@@ -1,4 +1,4 @@
-import axios from '../../../axios'
+import axios from '../../../axios/axios'
 import qs from 'qs'
 
 // TAXONOMIES
@@ -16,7 +16,7 @@ export const createTaxonomy = ({commit}, taxonomy) => {
                 resolve( taxonomy );
             })
             .catch(error => {
-                reject( error.response );
+                reject(error);
             });
     });
 };
@@ -52,7 +52,7 @@ export const updateTaxonomy = ({ commit }, taxonomy) => {
                 resolve( taxonomy );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -200,7 +200,7 @@ export const fetchTerms = ({}, {taxonomyId, fetchOnly, search, all, order, offse
  * Dispatches `taxonomy/sendChildTerm`.
  * @returns {*} Action result.
  */
-export const sendChildTerm = ({ commit }, { taxonomyId, term, itemId, metadatumId }) => {
+export const sendChildTerm = ({}, { taxonomyId, term, itemId, metadatumId }) => {
     
     if ( itemId != undefined )
         term['item_id'] = itemId;
@@ -215,7 +215,7 @@ export const sendChildTerm = ({ commit }, { taxonomyId, term, itemId, metadatumI
                 resolve( newTerm );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -239,7 +239,7 @@ export const updateTerm = ({}, { taxonomyId, term, itemId, metadatumId }) => {
                resolve( updatedTerm );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -261,7 +261,7 @@ export const deleteTerm = ({}, { taxonomyId, termId, deleteChildTerms = false })
                 resolve( term );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -289,7 +289,7 @@ export const deleteTerms = ({}, { taxonomyId, terms, parent, deleteChildTerms = 
                 resolve( terms );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -314,7 +314,7 @@ export const changeTermsParent = ({}, { taxonomyId, newParentTerm, terms, parent
                 resolve( terms );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -324,14 +324,11 @@ export const changeTermsParent = ({}, { taxonomyId, newParentTerm, terms, parent
  * Dispatches `taxonomy/fetchPossibleParentTerms`.
  * @returns {*} Action result.
  */
-export const fetchPossibleParentTerms = ({ commit }, { taxonomyId, termId, search, offset } ) => {
+export const fetchPossibleParentTerms = ({}, { taxonomyId, termId, search, offset } ) => {
 
     const excludeTree = termId && termId != 'new' ? qs.stringify({ exclude_tree: termId }) : '';
 
-    let endpoint = '/taxonomy/' + taxonomyId + '/terms?searchterm=' + search + '&hierarchical=1&hideempty=0&offset=0&number=20&order=asc&' + excludeTree;
-
-    if (offset)
-        endpoint += '&offset=' + offset;
+    let endpoint = '/taxonomy/' + taxonomyId + '/terms?searchterm=' + search + '&hierarchical=1&hideempty=0&offset=' + (offset || 0) + '&number=12&order=asc&' + excludeTree;
 
     return new Promise((resolve, reject) => {
         axios.tainacanApi.get(endpoint)
@@ -356,7 +353,7 @@ export const fetchPossibleParentTerms = ({ commit }, { taxonomyId, termId, searc
  * Dispatches `taxonomy/fetchParentName`.
  * @returns {*} Action result.
  */
-export const fetchParentName = ({ commit }, { taxonomyId, parentId } ) => {
+export const fetchParentName = ({}, { taxonomyId, parentId } ) => {
     return new Promise((resolve, reject) => {
         axios.tainacanApi.get('/taxonomy/' + taxonomyId + '/terms/' + parentId + '?fetch_only=name')
         .then(res => {
@@ -382,12 +379,12 @@ export const multipleTermsInsertion = ({}, { taxonomyId, parent, termNames } ) =
     });
 
     return new Promise((resolve, reject) => {
-        axios.tainacanApi.post('/taxonomy/' + taxonomyId + '/terms/bulkinsert', terms )
+        axios.tainacanApi.post('/taxonomy/' + taxonomyId + '/terms/bulkinsert', terms)
         .then(res => {
             resolve( res.data );
         })
         .catch(error => {
-            reject(error['response']['data']);
+            reject(error);
         });
     });
 };

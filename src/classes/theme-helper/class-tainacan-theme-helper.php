@@ -26,6 +26,13 @@ class Theme_Helper {
 	private $registered_view_modes = [];
 	protected $default_placeholder_template = '';
 
+	/**
+	 * Per-request memo for navigation metadata checks, keyed by user and collection.
+	 *
+	 * @var array<string, bool>
+	 */
+	private $navigation_metadatum_memo = array();
+
 	private function init() {
 
 		// Add support for Tainacan templates, in case a theme does not support it
@@ -122,7 +129,10 @@ class Theme_Helper {
 		return $prefix == Entities\Collection::$db_identifier_prefix;
 	}
 
-	public function is_post_an_item(\WP_Post $post) {
+	public function is_post_an_item(?\WP_Post $post) {
+		if(!$post instanceof \WP_Post) {
+			return false;
+		}
 		$post_type = $post->post_type;
 		return $this->is_post_type_a_collection($post_type);
 	}
@@ -948,6 +958,19 @@ class Theme_Helper {
 			$props .= "data-term-id='" . $term->term_id . "' ";
 			$props .= "data-taxonomy='" . $term->taxonomy . "' ";
 		}
+
+		// Repository and term lists have no collection thumbnail setting.
+		if ( ! $collection && get_option( 'tainacan_option_repository_hide_items_thumbnail', false ) ) {
+			$args['hide-items-thumbnail'] = true;
+			$registered_view_modes = $this->get_registered_view_modes();
+			$enabled_view_modes = array_values( array_filter( $enabled_view_modes, function( $slug ) use ( $registered_view_modes ) {
+				return ! isset( $registered_view_modes[ $slug ] ) || empty( $registered_view_modes[ $slug ]['requires_thumbnail'] );
+			} ) );
+
+			if ( ! in_array( $default_view_mode, $enabled_view_modes, true ) ) {
+				$default_view_mode = in_array( 'table', $enabled_view_modes, true ) ? 'table' : ( isset( $enabled_view_modes[0] ) ? $enabled_view_modes[0] : 'table' );
+			}
+		}
 		
 		$props .= "data-default-view-mode='" . $default_view_mode . "' ";
 		$props .= "data-enabled-view-modes='" . implode(',', $enabled_view_modes) . "' ";
@@ -1391,27 +1414,33 @@ class Theme_Helper {
 					$meta_mappings = $metadatum->get_exposer_mapping();
 
 					if ( array_key_exists('dublin-core', $meta_mappings) && $item_metadatum->has_value() ) {
+						$normalized_mapping = \Tainacan\Mappers_Handler::get_instance()->normalize_mapping_value( $meta_mappings['dublin-core'], $metadatum_mapper );
+						if ( ! $normalized_mapping ) {
+							continue;
+						}
+						$dc_meta_name = str_replace( 'dc:', 'dc.', $normalized_mapping['slug'] );
+
 						$values = $item_metadatum->get_value();
 						$multiple_values = is_array($values) ? $values : [$values];
 
-						$multiple_values = array_map(function($single_value) use ($meta_mappings) {
+						$multiple_values = array_map(function($single_value) use ($dc_meta_name) {
 
 							// If the single value is still an array, we are in a multiple compound metadata
 							if ( is_array($single_value) ) {
 								foreach ($single_value as $child_value) {
 									if ( $child_value instanceof \Tainacan\Entities\Item_Metadata_Entity ) {
 										$child_value = $child_value->get_value_as_string();
-										echo '<meta name="' . esc_attr(str_replace('dc:' , 'dc.', $meta_mappings['dublin-core'])) . '" content="' . esc_attr($child_value) . '" />';
+										echo '<meta name="' . esc_attr($dc_meta_name) . '" content="' . esc_attr($child_value) . '" />';
 									} 
 								}
 							// But we might be in a single compound metadata
 							} else if ( $single_value instanceof \Tainacan\Entities\Item_Metadata_Entity ) {
 								$child_value = $single_value->get_value_as_string();
-								echo '<meta name="' . esc_attr(str_replace('dc:' , 'dc.', $meta_mappings['dublin-core'])) . '" content="' . esc_attr($child_value) . '" />';
+								echo '<meta name="' . esc_attr($dc_meta_name) . '" content="' . esc_attr($child_value) . '" />';
 							 
 							// Or a single, non-compound metadata
-						    } else {
-								echo '<meta name="' . esc_attr(str_replace('dc:' , 'dc.', $meta_mappings['dublin-core'])) . '" content="' . esc_attr($single_value) . '" />';
+						    } else if ( is_scalar( $single_value ) ) {
+								echo '<meta name="' . esc_attr($dc_meta_name) . '" content="' . esc_attr( (string) $single_value ) . '" />';
 							}
 							
 						}, $multiple_values);
@@ -1431,103 +1460,548 @@ class Theme_Helper {
 
 
 	/**
-	 * Get previous and next item according to current search query
-	 * 
-	 * @param integer $index the position of the item in the current list. This should be added to pagination.
-	 * 
-	 * @return array containing the next and previous item
+	 * Get previous and next item according to current search query.
+	 *
+	 * The query string is the list the visitor came from. Unless they may edit
+	 * other people's items in that collection (or manage Tainacan), filters on
+	 * a status, an author, or a metadatum or taxonomy they cannot read are
+	 * removed before the query runs. An unreadable row is skipped, and the
+	 * neighbor is the next item they can read, at that item's own index. The
+	 * neighbor URL is built from that same narrowed query, so a dropped status
+	 * or metakey is not forwarded either.
+	 *
+	 * @return array{next: array|null, previous: array|null}
 	 */
 	public function get_adjacent_items() {
 
-		// Array with the link results. If nothing goes well here we just don't have any link :(
-		$adjacent_items = [
-			'next' => null,
-			'previous' => null
-		];
+		$adjacent_items = array(
+			'next'     => null,
+			'previous' => null,
+		);
 
-		// Adjusts the args to obtain only on one item per request with the correct offset
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This function reads URL query parameters for navigation (read-only operation), similar to WordPress's get_adjacent_post(). Nonce verification is not needed for reading navigation parameters.
-		$args = $_GET;
-		
-		// Defines where are we getting items from
-		$entity = [];
-		if ( isset($args['source_list'] ) ) {
-
-			if ( $args['source_list'] == 'collection' ) { 
-				$collection_id = isset($args['source_entity_id']) && is_numeric($args['source_entity_id']) ? absint( $args['source_entity_id'] ) : tainacan_get_collection_id();
-				
-				if ( $collection_id )
-					$entity = \Tainacan\Repositories\Collections::get_instance()->fetch($collection_id);
-
-			} else if ( $args['source_list'] == 'term' ) {
-				$term_id = isset($args['source_entity_id']) && is_numeric($args['source_entity_id']) ? absint( $args['source_entity_id'] ) : false;
-				$term = $term_id ? tainacan_get_term(['term_id' => $term_id]) : tainacan_get_term();
-				
-				if ( $term ) {
-					$args['taxquery'] = [
-						[
-							'taxonomy' => $term->taxonomy,
-							'terms' => $term->term_id
-						]
-					];
-				}
-			}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only list query. Values that select items are narrowed below; the rest only rebuild a URL.
+		$request = wp_unslash( $_GET );
+		if ( ! is_array( $request ) || ! isset( $request['pos'] ) || ! is_scalar( $request['pos'] ) ) {
+			return $adjacent_items;
 		}
-		
-		unset($args['source_list']);
-		unset($args['source_entity_id']);
 
-		if (isset($args['pos'])) {
-
-			// Sets Page based on position
-			$args['perpage'] = '1';
-			$current_position = absint( $args['pos'] ) + 1;
-			unset($args['pos']);
-			global $tainacan_rest_items_controller;
-			$args = $tainacan_rest_items_controller->process_request_filters($args);
-
-			// Fetch Previous Item
-			if($current_position > 1) {
-				$args['paged'] = $current_position - 1;
-				$items = \Tainacan\Repositories\Items::get_instance()->fetch($args, $entity, 'WP_Query');
-				
-				if ($items->have_posts()) {
-					$items->the_post();
-					$item = new Entities\Item($items->post);
-
-					if (!empty($item)  && $item instanceof \Tainacan\Entities\Item) {
-						$adjacent_items['previous'] = [
-							// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Building navigation URL from original query parameters (read-only operation)
-							'url' => get_permalink( $item->get_id() ) . '?' . http_build_query(array_merge($_GET, ['pos'=> $current_position-2])),
-							'title' => $item->get_title(),
-							'thumbnail' => $item->get_thumbnail()
-						];
+		$entity     = array();
+		$collection = null;
+		$term_query = null;
+		if ( isset( $request['source_list'] ) ) {
+			if ( 'collection' === $request['source_list'] ) {
+				$collection_id = isset( $request['source_entity_id'] ) && is_numeric( $request['source_entity_id'] ) ? absint( $request['source_entity_id'] ) : tainacan_get_collection_id();
+				if ( $collection_id ) {
+					$fetched = \Tainacan\Repositories\Collections::get_instance()->fetch( $collection_id );
+					if ( $fetched instanceof Entities\Collection ) {
+						$entity     = $fetched;
+						$collection = $fetched;
 					}
-					\wp_reset_postdata();
 				}
-			}
-
-			// Fetch Next Item
-			$args['paged'] = $current_position + 1;
-			$items = \Tainacan\Repositories\Items::get_instance()->fetch($args, $entity, 'WP_Query');
-
-			if ($items->have_posts()) {
-				$items->the_post();
-				$item = new Entities\Item($items->post);
-
-				if (!empty($item) && $item instanceof \Tainacan\Entities\Item) {
-					$adjacent_items['next'] = [
-						// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Building navigation URL from original query parameters (read-only operation)
-						'url' => get_permalink( $item->get_id() ) . '?' . http_build_query(array_merge($_GET, ['pos'=> $current_position])),
-						'title' => $item->get_title(),
-						'thumbnail' => $item->get_thumbnail()
-					];
+			} elseif ( 'term' === $request['source_list'] ) {
+				$term_id = isset( $request['source_entity_id'] ) && is_numeric( $request['source_entity_id'] ) ? absint( $request['source_entity_id'] ) : false;
+				$term    = $term_id ? tainacan_get_term( array( 'term_id' => $term_id ) ) : tainacan_get_term();
+				if ( $term ) {
+					$term_query = array(
+						array(
+							'taxonomy' => $term->taxonomy,
+							'terms'    => $term->term_id,
+						),
+					);
 				}
-				\wp_reset_postdata();
 			}
 		}
+
+		$current_position = absint( $request['pos'] ) + 1;
+		$fetch_args       = $request;
+		unset( $fetch_args['source_list'], $fetch_args['source_entity_id'], $fetch_args['pos'] );
+
+		if ( ! $this->visitor_may_navigate_unfiltered( $collection ) ) {
+			$request    = $this->narrow_navigation_request( $request, $collection );
+			$fetch_args = $this->narrow_navigation_request( $fetch_args, $collection );
+		}
+		// The term list's own constraint is not a visitor filter. It stays even when that taxonomy would be dropped.
+		if ( null !== $term_query ) {
+			$fetch_args['taxquery'] = $term_query;
+		}
+
+		// The neighbor scan chooses its own page. perpage here would only shrink that page.
+		unset( $fetch_args['perpage'] );
+		global $tainacan_rest_items_controller;
+		$fetch_args = $tainacan_rest_items_controller->process_request_filters( $fetch_args );
+
+		if ( $current_position > 1 ) {
+			$adjacent_items['previous'] = $this->read_adjacent_item( $fetch_args, $entity, $current_position - 2, -1, $request );
+		}
+
+		$adjacent_items['next'] = $this->read_adjacent_item( $fetch_args, $entity, $current_position, 1, $request );
 
 		return $adjacent_items;
+	}
+
+	/**
+	 * Nearest item in one direction that the visitor may read.
+	 *
+	 * One unreadable row must not end the walk. With status=draft kept for
+	 * someone who can edit the collection, a single collection does not run
+	 * Items::_filter_where(), so the page still contains every draft. The
+	 * next row can be another author's draft, and the one after it this
+	 * author's. can_read() hides the title, then the scan continues.
+	 *
+	 * A posts_where of public statuses OR post_author = current user would
+	 * also skip that row. With status=any the author half includes that
+	 * user's trash and auto-drafts. can_read() does not.
+	 *
+	 * The scan stops after one REST page of rows. pos is an index in this
+	 * same list, including the rows that were skipped, so the next request
+	 * starts from the item the link opened.
+	 *
+	 * @param array                     $args   Mapped fetch arguments.
+	 * @param Entities\Collection|array $entity Collection the list belongs to, or an empty array.
+	 * @param int                       $start  Zero-based index of the first candidate.
+	 * @param int                       $step   1 toward the next item, -1 toward the previous.
+	 * @param array                     $query  List query that may be forwarded to the URL.
+	 * @return array|null
+	 */
+	private function read_adjacent_item( $args, $entity, $start, $step, array $query ) {
+		$start = (int) $start;
+		$step  = (int) $step;
+		if ( $start < 0 || ( 1 !== $step && -1 !== $step ) ) {
+			return null;
+		}
+
+		global $TAINACAN_API_MAX_ITEMS_PER_PAGE;
+		$limit = isset( $TAINACAN_API_MAX_ITEMS_PER_PAGE ) ? (int) $TAINACAN_API_MAX_ITEMS_PER_PAGE : 96;
+		if ( $limit < 1 ) {
+			$limit = 96;
+		}
+
+		if ( $step < 0 ) {
+			$from = max( 0, $start - $limit + 1 );
+			$take = $start - $from + 1;
+		} else {
+			$from = $start;
+			$take = $limit;
+		}
+
+		$page_args = $args;
+		// pos already addresses the row. A visitor offset or paged would shift it,
+		// and WP_Query gives offset precedence over paged, including offset 0.
+		unset( $page_args['paged'], $page_args['offset'] );
+		$page_args['offset']         = $from;
+		$page_args['posts_per_page'] = $take;
+
+		$items = \Tainacan\Repositories\Items::get_instance()->fetch( $page_args, $entity, 'WP_Query' );
+		if ( ! $items instanceof \WP_Query || empty( $items->posts ) ) {
+			return null;
+		}
+
+		$posts = $items->posts;
+		if ( $step < 0 ) {
+			$posts = array_reverse( $posts );
+		}
+
+		foreach ( $posts as $offset_in_page => $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			$index = $step > 0
+				? $from + $offset_in_page
+				: $from + count( $items->posts ) - 1 - $offset_in_page;
+
+			$item = new Entities\Item( $post );
+			if ( ! $item->can_read() ) {
+				continue;
+			}
+
+			return array(
+				'url'       => $this->get_adjacent_item_url( $item, $index, $query ),
+				'title'     => $item->get_title(),
+				'thumbnail' => $item->get_thumbnail(),
+			);
+		}
+
+		return null;
+	}
+
+	/**
+	 * Whether this visitor may navigate the list with every filter they sent.
+	 *
+	 * Managers may. So may someone who edits other people's items in the
+	 * collection the list comes from. A term or repository list spans
+	 * collections, so only a manager passes there. An anonymous visitor never does.
+	 *
+	 * @param Entities\Collection|null $collection List collection, when the list is one collection.
+	 * @return bool
+	 */
+	private function visitor_may_navigate_unfiltered( $collection ) {
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+		if ( current_user_can( 'manage_tainacan' ) ) {
+			return true;
+		}
+		if ( ! $collection instanceof Entities\Collection ) {
+			return false;
+		}
+		$caps = $collection->get_items_capabilities();
+		return ! empty( $caps->edit_others_posts ) && current_user_can( $caps->edit_others_posts );
+	}
+
+	/**
+	 * Whether this visitor may edit items of the list collection, including their own drafts.
+	 *
+	 * @param Entities\Collection|null $collection List collection.
+	 * @return bool
+	 */
+	private function visitor_may_edit_collection_items( $collection ) {
+		if ( $this->visitor_may_navigate_unfiltered( $collection ) ) {
+			return true;
+		}
+		if ( ! is_user_logged_in() || ! $collection instanceof Entities\Collection ) {
+			return false;
+		}
+		$caps = $collection->get_items_capabilities();
+		return ! empty( $caps->edit_posts ) && current_user_can( $caps->edit_posts );
+	}
+
+	/**
+	 * List arguments a visitor who does not see the whole list may keep.
+	 *
+	 * Status and author stay only for someone who edits this collection, so an
+	 * author can keep walking their own drafts. can_read() still skips a draft
+	 * they do not own. A metavalue left behind after its key is removed matches
+	 * every meta field, so the value and the compare go with the key. A sort
+	 * that names that key goes too, including orderby sent as an array.
+	 *
+	 * @param array                    $args       Raw list arguments.
+	 * @param Entities\Collection|null $collection List collection.
+	 * @return array
+	 */
+	private function narrow_navigation_request( array $args, $collection ) {
+		if ( ! $this->visitor_may_edit_collection_items( $collection ) ) {
+			unset( $args['status'], $args['post_status'], $args['author'], $args['author_name'], $args['authorid'], $args['authorname'] );
+		}
+
+		foreach ( array(
+			'metaquery' => 'meta',
+			'taxquery'  => 'tax',
+		) as $name => $kind ) {
+			if ( ! isset( $args[ $name ] ) ) {
+				continue;
+			}
+			$args[ $name ] = $this->narrow_navigation_clauses( $args[ $name ], $kind, $collection );
+			if ( ! $this->navigation_clauses_remain( $args[ $name ] ) ) {
+				unset( $args[ $name ] );
+			}
+		}
+
+		if ( ! isset( $args['metakey'] ) || ! $this->navigation_metadatum_is_queryable( $args['metakey'], $collection ) ) {
+			$rejected_key = isset( $args['metakey'] ) ? $args['metakey'] : '';
+			unset( $args['metakey'], $args['metavalue'], $args['metavaluenum'], $args['metacompare'] );
+			$args = $this->drop_rejected_metadata_orderby( $args, $rejected_key );
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Remove a sort that still names metadata this visitor may not query.
+	 *
+	 * The faceted search sends orderby as the string meta_value or
+	 * meta_value_num. orderby[meta_value_num]=ASC arrives as an array, and a
+	 * string comparison leaves it in place. parse_fetch_args() passes that
+	 * array to array_key_exists(), which throws on PHP 8, and the same array
+	 * would be copied onto the next URL. The key is already gone, so this
+	 * does not filter by the private field. It must not sort by it either.
+	 *
+	 * One column left over is written back as a string. Items::fetch() reads
+	 * the direction from `order`, and parse_fetch_args() cannot map an array.
+	 * Several columns are left untouched: that is the same array orderby this
+	 * helper already forwarded for a key the visitor may read.
+	 *
+	 * @param array $args         List arguments, after the rejected key was removed.
+	 * @param mixed $rejected_key Metakey that was removed, or an empty string.
+	 * @return array
+	 */
+	private function drop_rejected_metadata_orderby( array $args, $rejected_key ) {
+		if ( ! isset( $args['orderby'] ) ) {
+			return $args;
+		}
+
+		$blocked = array( 'meta_value', 'meta_value_num' );
+		if ( is_scalar( $rejected_key ) && '' !== (string) $rejected_key ) {
+			$blocked[] = (string) $rejected_key;
+		}
+
+		if ( is_string( $args['orderby'] ) ) {
+			if ( in_array( $args['orderby'], $blocked, true ) ) {
+				unset( $args['orderby'] );
+			}
+			return $args;
+		}
+
+		if ( ! is_array( $args['orderby'] ) ) {
+			unset( $args['orderby'] );
+			return $args;
+		}
+
+		foreach ( array_keys( $args['orderby'] ) as $column ) {
+			if ( in_array( (string) $column, $blocked, true ) ) {
+				unset( $args['orderby'][ $column ] );
+			}
+		}
+
+		if ( array() === $args['orderby'] ) {
+			unset( $args['orderby'] );
+			return $args;
+		}
+
+		if ( 1 === count( $args['orderby'] ) ) {
+			foreach ( $args['orderby'] as $column => $direction ) {
+				$args['orderby'] = (string) $column;
+				if ( is_string( $direction ) && in_array( strtoupper( $direction ), array( 'ASC', 'DESC' ), true ) ) {
+					$args['order'] = strtoupper( $direction );
+				}
+				break;
+			}
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Whether a clause group still contains a clause.
+	 *
+	 * @param mixed $clauses Clauses.
+	 * @return bool
+	 */
+	private function navigation_clauses_remain( $clauses ) {
+		return is_array( $clauses ) && (bool) array_diff_key( $clauses, array( 'relation' => true ) );
+	}
+
+	/**
+	 * Meta or taxonomy clauses limited to fields the visitor may read.
+	 * Rebuilt from the known fields, so compare_key never gets through, and a
+	 * meta clause with no key is dropped.
+	 *
+	 * @param mixed                    $query      metaquery or taxquery.
+	 * @param string                   $kind       'meta' or 'tax'.
+	 * @param Entities\Collection|null $collection List collection.
+	 * @return array
+	 */
+	private function narrow_navigation_clauses( $query, $kind, $collection ) {
+		$fields = 'meta' === $kind
+			? array( 'key', 'value', 'compare', 'type', 'metadatumtype' )
+			: array( 'taxonomy', 'terms', 'field', 'metadatum', 'operator', 'include_children' );
+		$out = array();
+
+		foreach ( is_array( $query ) ? $query : array() as $index => $clause ) {
+			if ( 'relation' === $index ) {
+				$out[ $index ] = $clause;
+				continue;
+			}
+			if ( ! is_array( $clause ) ) {
+				continue;
+			}
+			$is_clause = 'meta' === $kind
+				? isset( $clause['key'] ) || isset( $clause['value'] ) || isset( $clause['compare'] ) || isset( $clause['type'] ) || isset( $clause['metadatumtype'] ) || isset( $clause['compare_key'] ) || isset( $clause['type_key'] )
+				: isset( $clause['taxonomy'] ) || isset( $clause['terms'] ) || isset( $clause['metadatum'] );
+			if ( $is_clause ) {
+				$allowed = 'meta' === $kind
+					? isset( $clause['key'] ) && $this->navigation_metadatum_is_queryable( $clause['key'], $collection )
+					: isset( $clause['taxonomy'] ) && $this->navigation_taxonomy_is_queryable( $clause['taxonomy'] );
+				if ( $allowed ) {
+					$out[ $index ] = array_intersect_key( $clause, array_flip( $fields ) );
+				}
+				continue;
+			}
+			$group = $this->narrow_navigation_clauses( $clause, $kind, $collection );
+			if ( $this->navigation_clauses_remain( $group ) ) {
+				$out[ $index ] = $group;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Whether the visitor may filter or sort by this metadata key.
+	 *
+	 * @param mixed                    $key        Meta key.
+	 * @param Entities\Collection|null $collection List collection.
+	 * @return bool
+	 */
+	private function navigation_metadatum_is_queryable( $key, $collection ) {
+		if ( ! is_scalar( $key ) ) {
+			return false;
+		}
+		$key = (string) $key;
+		if ( 'tainacan_core_title' === $key || 'tainacan_core_description' === $key ) {
+			return $this->navigation_core_key_is_queryable( $key, $collection );
+		}
+		if ( ! ctype_digit( $key ) ) {
+			return false;
+		}
+
+		$collection_key = $collection instanceof Entities\Collection ? (string) $collection->get_id() : '*';
+		$memo_key       = get_current_user_id() . '|' . $collection_key . '|' . $key;
+		if ( array_key_exists( $memo_key, $this->navigation_metadatum_memo ) ) {
+			return $this->navigation_metadatum_memo[ $memo_key ];
+		}
+		$this->navigation_metadatum_memo[ $memo_key ] = false;
+
+		$metadatum = Entities\Metadatum::get_post_type() === get_post_type( (int) $key )
+			? \Tainacan\Repositories\Metadata::get_instance()->fetch( (int) $key )
+			: null;
+		$ok = $metadatum instanceof Entities\Metadatum && $metadatum->can_read();
+
+		if ( $ok ) {
+			$section_ids = array_map( 'intval', array_filter( (array) $metadatum->get_metadata_section_id(), 'is_numeric' ) );
+			_prime_post_caches( $section_ids, false, false );
+			foreach ( $section_ids as $section_id ) {
+				$section = \Tainacan\Repositories\Metadata_Sections::get_instance()->fetch( $section_id );
+				if ( ! $section instanceof Entities\Metadata_Section ) {
+					continue;
+				}
+				if ( $collection instanceof Entities\Collection && (int) $section->get_collection_id() !== (int) $collection->get_id() ) {
+					continue;
+				}
+				if ( ! $section->can_read() ) {
+					$ok = false;
+					break;
+				}
+			}
+		}
+		if ( $ok && (int) $metadatum->get_parent() > 0 ) {
+			$ok = $this->navigation_metadatum_is_queryable( (int) $metadatum->get_parent(), $collection );
+		}
+
+		$this->navigation_metadatum_memo[ $memo_key ] = $ok;
+		return $ok;
+	}
+
+	/**
+	 * Whether tainacan_core_title or tainacan_core_description stands for metadata the visitor may read.
+	 * Items::fetch() rewrites the alias afterwards, one collection at a time.
+	 *
+	 * @param string                   $key        Core alias.
+	 * @param Entities\Collection|null $collection List collection. Every collection, when the list has none.
+	 * @return bool
+	 */
+	private function navigation_core_key_is_queryable( $key, $collection ) {
+		$collection_key = $collection instanceof Entities\Collection ? (string) $collection->get_id() : '*';
+		$memo_key       = 'core|' . get_current_user_id() . '|' . $collection_key . '|' . $key;
+		if ( isset( $this->navigation_metadatum_memo[ $memo_key ] ) ) {
+			return $this->navigation_metadatum_memo[ $memo_key ];
+		}
+
+		$collections = $collection instanceof Entities\Collection ? array( $collection ) : array();
+		if ( ! $collections ) {
+			$repository = \Tainacan\Repositories\Collections::get_instance();
+			$ids        = array();
+			foreach ( get_post_types() as $post_type ) {
+				if ( 0 === strpos( $post_type, Entities\Collection::$db_identifier_prefix ) ) {
+					$ids[] = (int) $repository->get_id_by_db_identifier( $post_type );
+				}
+			}
+			$ids = array_filter( $ids );
+			_prime_post_caches( $ids, false, false );
+			foreach ( $ids as $id ) {
+				$collections[] = $repository->fetch( $id );
+			}
+		}
+
+		$ok = true;
+		foreach ( $collections as $entity ) {
+			if ( ! $entity instanceof Entities\Collection ) {
+				continue;
+			}
+			$metadatum = 'tainacan_core_title' === $key ? $entity->get_core_title_metadatum() : $entity->get_core_description_metadatum();
+			if ( $metadatum instanceof Entities\Metadatum && ! $this->navigation_metadatum_is_queryable( $metadatum->get_id(), $collection ) ) {
+				$ok = false;
+				break;
+			}
+		}
+
+		$this->navigation_metadatum_memo[ $memo_key ] = $ok;
+		return $ok;
+	}
+
+	/**
+	 * Whether the visitor may filter by this taxonomy.
+	 *
+	 * @param mixed $taxonomy Taxonomy slug.
+	 * @return bool
+	 */
+	private function navigation_taxonomy_is_queryable( $taxonomy ) {
+		if ( ! is_string( $taxonomy ) || 1 !== preg_match( '/^tnc_tax_(\d+)$/', $taxonomy, $match ) ) {
+			return false;
+		}
+		if ( Entities\Taxonomy::get_post_type() !== get_post_type( (int) $match[1] ) ) {
+			return false;
+		}
+		$entity = \Tainacan\Repositories\Taxonomies::get_instance()->fetch( (int) $match[1] );
+		return $entity instanceof Entities\Taxonomy && $entity->can_read();
+	}
+
+	/**
+	 * URL of a neighboring item, with the list arguments added as their own parameters.
+	 *
+	 * The neighbor permalink already names that item. Query vars that name the
+	 * current item (plain permalinks) or a draft (`p`, `post_type`) are removed
+	 * first, along with vars that name the page hosting the list (`page_id`,
+	 * `tainacan_repository_archive`). `name` is kept: it is the public title
+	 * filter, and WordPress only copies a permalink into the internal `name`
+	 * query var inside parse_request, never into $_GET. add_query_arg() then
+	 * joins the list arguments with "?" or "&", so the URL keeps a single query
+	 * string. Values are encoded up front because add_query_arg() does not
+	 * encode the arguments it is given, including the nested metaquery arrays
+	 * the lists send. $query is the list query already narrowed for this visitor.
+	 *
+	 * @param Entities\Item $item     Neighbor item.
+	 * @param int           $position Zero-based position of that item in the list.
+	 * @param array         $query    List arguments to carry on the URL.
+	 * @return string
+	 */
+	private function get_adjacent_item_url( Entities\Item $item, $position, array $query ) {
+
+		unset(
+			$query['p'],
+			$query['page_id'],
+			$query['pagename'],
+			$query['post_type'],
+			$query['preview'],
+			$query['preview_id'],
+			$query['preview_nonce'],
+			$query['tainacan_repository_archive']
+		);
+
+		$post_ids = array( (int) $item->get_id(), (int) get_queried_object_id() );
+		foreach ( $post_ids as $post_id ) {
+			if ( $post_id <= 0 ) {
+				continue;
+			}
+			$type = get_post_type_object( (string) get_post_type( $post_id ) );
+			if ( $type && is_string( $type->query_var ) && '' !== $type->query_var ) {
+				unset( $query[ $type->query_var ] );
+			}
+		}
+
+		foreach ( array_keys( $query ) as $key ) {
+			if ( is_string( $key ) && $this->is_post_type_a_collection( $key ) ) {
+				unset( $query[ $key ] );
+			}
+		}
+
+		$query['pos'] = $position;
+
+		$permalink = get_permalink( $item->get_id() );
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return '';
+		}
+
+		return add_query_arg( urlencode_deep( $query ), $permalink );
 	}
 	
 	/**
@@ -1774,6 +2248,7 @@ class Theme_Helper {
 	 * @param array $args {
 		 *     Optional. Array of arguments.
 		 *     @type string  $itemId                            The Item ID
+		 *     @type array   $relatedCollectionIds              Collection IDs to include. Empty lists every related collection.
 		 *     @type string  $itemsListLayout                   The type of list to be rendered. Accepts 'grid', 'list', 'mosaic', 'carousel', 'gallery' and 'tainacan-view-mode. 
 		 * 	   @type string  $order                             Sorting direction to the related items query. Either 'desc' or 'asc'. 
 		 * 	   @type string  $orderby                           Sortby metadata. By now we're accepting only 'title' and 'date'.
@@ -1838,12 +2313,23 @@ class Theme_Helper {
 		if (!count($related_items))
 			return;
 
+		$allowed_related_collection_ids = $this->parse_id_list( isset( $args['relatedCollectionIds'] ) ? $args['relatedCollectionIds'] : [] );
+
 		// Always pass the default class. We force passing the wp-block-tainacan-carousel-related-items because themes might have used it to style before the other layouts exist;
 		$output = '<div data-module="related-items-list" class="' .  esc_attr($args['className']) . ' wp-block-tainacan-carousel-related-items wp-block-tainacan-related-items' . '">';
+		$has_visible_related_group = false;
 		
 		foreach($related_items as $collection_id => $related_group) {
 			
+			if ( ! empty( $allowed_related_collection_ids ) ) {
+				$related_group_collection_id = isset( $related_group['collection_id'] ) ? (int) $related_group['collection_id'] : 0;
+				if ( ! in_array( $related_group_collection_id, $allowed_related_collection_ids, true ) ) {
+					continue;
+				}
+			}
+
 			if ( isset($related_group['items']) && isset($related_group['total_items']) && $related_group['total_items'] ) {
+				$has_visible_related_group = true;
 				// Adds a heading with the collection name
 				$collection_heading = '';
 				if ( $args['hideCollectionHeading'] !== true && isset($related_group['collection_name']) ) {
@@ -1967,6 +2453,10 @@ class Theme_Helper {
 		
 		$output .= '</div>';
 
+		if ( ! $has_visible_related_group ) {
+			return;
+		}
+
 		return $output;
 	}
 
@@ -1995,6 +2485,7 @@ class Theme_Helper {
 		* 	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption
 		* 	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description
 		* 	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name
+		* 	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.
 		* 	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption
 		* 	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description
 		* 	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name
@@ -2002,10 +2493,13 @@ class Theme_Helper {
 		* 	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description
 		* 	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item
 		*	   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider
+		*	   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).
 		*	   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox 
 		*	   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon
+		*	   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'
 		*	   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'
 		*	   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.
+		*	   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.
 		* }		
 		* @return string  The HTML div to be used for rendering the item galery component
 	 */
@@ -2024,6 +2518,7 @@ class Theme_Helper {
 			'hideFileCaptionMain' => 			false,
 			'hideFileDescriptionMain' =>		true,
 			'hideFileNameThumbnails' => 		true, 
+			'hideImageThumbnails' => 			false,
 			'hideFileCaptionThumbnails' => 		true,
 			'hideFileDescriptionThumbnails' =>  true,
 			'hideFileNameLightbox' =>	 		false, 
@@ -2031,10 +2526,13 @@ class Theme_Helper {
 			'hideFileDescriptionLightbox' =>	false,
 			'openLightboxOnClick' => 			true,
 			'showDownloadButtonMain' =>			true,
+			'coverMimeTypesMain' =>				array(),
 			'lightboxHasLightBackground' => 	false,
 			'showArrowsAsSVG' =>				true,
+			'mainImagesSize' =>					'large',
 			'thumbnailsSize' =>					'tainacan-medium',
-			'thumbsHaveFixedHeight'	=>			false	
+			'thumbsHaveFixedHeight'	=>			false,
+			'thumbsLayout' =>					'carousel'
 		);
 		$args = wp_parse_args($args, $defaults);
 		
@@ -2045,6 +2543,14 @@ class Theme_Helper {
 
 		$item_id = $item->get_id();
 
+		/**
+		 * Filters the arguments passed to get_tainacan_item_gallery().
+		 *
+		 * @param array                    $args The arguments passed to the function.
+		 * @param \Tainacan\Entities\Item $item The current item.
+		 */
+		$args = apply_filters( 'tainacan-get-item-gallery-filter-args', $args, $item );
+
 		// Gets options from block attributes
 		$block_id = $args['blockId'];
 		$layout_elements = $args['layoutElements'];
@@ -2053,6 +2559,7 @@ class Theme_Helper {
 		$hide_file_caption_main = $args['hideFileCaptionMain'];
 		$hide_file_description_main = $args['hideFileDescriptionMain'];
 		$hide_file_name_thumbnails = $args['hideFileNameThumbnails'];
+		$hide_image_thumbnails = $args['hideImageThumbnails'];
 		$hide_file_caption_thumbnails = $args['hideFileCaptionThumbnails'];
 		$hide_file_description_thumbnails = $args['hideFileDescriptionThumbnails'];
 		$hide_file_name_lightbox = $args['hideFileNameLightbox'];
@@ -2062,8 +2569,13 @@ class Theme_Helper {
 		$show_download_button_main = $args['showDownloadButtonMain'];
 		$lightbox_has_light_background = $args['lightboxHasLightBackground'];
 		$show_arrows_as_svg = $args['showArrowsAsSVG'];
+		$main_images_size = $args['mainImagesSize'];
 		$thumbnails_size = $args['thumbnailsSize'];
 		$thumbs_have_fixed_height = $args['thumbsHaveFixedHeight'];
+		$thumbs_layout = tainacan_sanitize_media_thumbs_layout( $args['thumbsLayout'] );
+
+		$media = Media::get_instance();
+		$cover_mime_types_main = $media->normalize_mime_types( $args['coverMimeTypesMain'] );
 
 		// Prefils arrays with proper values to avoid messsy IFs
 		$layout_elements = array(
@@ -2093,9 +2605,11 @@ class Theme_Helper {
 				$class_slide_metadata .= ' hide-caption';
 
 			// Checks if there is at least one image alongside the media sources
-			// to decide if loading the lighbox is worthy on the main slider
+			// to decide if loading the lighbox is worthy on the main slider.
+			// Cover MIME types also count, so a PDF-only gallery can still open PhotoSwipe.
 			if ($open_lightbox_on_click) {
 				$media_includes_images = false;
+				$media_includes_covers = false;
 
 				if ( $media_sources['document'] && !empty(tainacan_get_the_document($item_id)) ) {
 					$document_type = tainacan_get_the_document_type($item_id);
@@ -2103,7 +2617,12 @@ class Theme_Helper {
 					if ($document_type === 'attachment')  {
 						// Uses this moment to also see if we have an image
 						$attachment = get_post(tainacan_get_the_document_raw($item_id));
-						$media_includes_images = wp_attachment_is('image', $attachment->ID);
+						if ( $attachment instanceof \WP_Post ) {
+							$media_includes_images = wp_attachment_is('image', $attachment->ID);
+							if ( in_array( $attachment->post_mime_type, $cover_mime_types_main, true ) ) {
+								$media_includes_covers = true;
+							}
+						}
 					} else if ($document_type === 'url') {
 						$document_options = $item->get_document_options();
 						$media_includes_images = isset($document_options['is_image']) && $document_options['is_image'];
@@ -2116,15 +2635,24 @@ class Theme_Helper {
 
 						if ($is_attachment_an_image)
 							$media_includes_images = true; // Do not asign directly as we want to check if at least one is true
+
+						if ( in_array( $attachment->post_mime_type, $cover_mime_types_main, true ) ) {
+							$media_includes_covers = true;
+						}
 					}
 				}
 
-				if (!$media_includes_images)
+				if ( ! $media_includes_images && ! $media_includes_covers )
 					$open_lightbox_on_click = false;
 			}
 
 			if ( $media_sources['document'] && !empty(tainacan_get_the_document($item_id)) ) {
 				$document_type = tainacan_get_the_document_type($item_id);
+				$document_mimetype = tainacan_get_the_document_mimetype($item_id);
+				$document_uses_cover = ( $document_type === 'attachment' && in_array( $document_mimetype, $cover_mime_types_main, true ) );
+				$document_media_content = tainacan_get_the_document($item_id, $main_images_size);
+				$document_description = '';
+				$class_slide_content = '';
 				
 				// Document description is a bit more tricky
 				if ($document_type === 'attachment')  {
@@ -2132,11 +2660,23 @@ class Theme_Helper {
 					$document_description = ($attachment instanceof \WP_Post) ? $attachment->post_content : '';
 				}
 
+				if ( $document_uses_cover ) {
+					$document_media_content = $media->get_attachment_cover_html( tainacan_get_the_document_raw($item_id), $main_images_size, true );
+					$class_slide_content = 'has-cover';
+				}
+
 				$document_download_link = tainacan_get_the_item_document_download_link($item_id);
 				$media_items_main[] =
 					tainacan_get_the_media_component_slide(array(
-						'after_slide_metadata' => ( $show_download_button_main && $document_download_link != '' ) ? $document_download_link : '',
-						'media_content' => tainacan_get_the_document($item_id),
+						'after_slide_metadata' => tainacan_get_the_media_item_actions( array(
+							'expand_html' => $open_lightbox_on_click ? tainacan_get_the_media_item_expand_control() : '',
+							'download_html' => ( $show_download_button_main && $document_download_link != '' ) ? $document_download_link : '',
+							'item_id' => $item_id,
+							'attachment_id' => ( $document_type === 'attachment' ) ? tainacan_get_the_document_raw( $item_id ) : 0,
+							'media_source' => 'document',
+							'media_type' => $document_mimetype,
+						) ),
+						'media_content' => $document_media_content,
 						'media_content_full' => $open_lightbox_on_click ?
 												(
 													$document_type === 'attachment' ?
@@ -2146,8 +2686,9 @@ class Theme_Helper {
 						'media_title' => $document_type === 'attachment' ? get_the_title(tainacan_get_the_document_raw($item_id)) : '',
 						'media_description' => $document_type === 'attachment' ? $document_description : '',
 						'media_caption' => $document_type === 'attachment' ? wp_get_attachment_caption(tainacan_get_the_document_raw($item_id)) : '',
-						'media_type' => tainacan_get_the_document_mimetype($item_id),
+						'media_type' => $document_mimetype,
 						'media_source' => 'document',
+						'class_slide_content' => $class_slide_content,
 						'class_slide_metadata' => $class_slide_metadata
 					));
 			}
@@ -2155,12 +2696,27 @@ class Theme_Helper {
 			if ( $media_sources['attachments'] ) {
 				foreach ( $attachments as $attachment ) {
 					$is_attachment_an_image = wp_attachment_is('image', $attachment->ID);
+					$attachment_uses_cover = in_array( $attachment->post_mime_type, $cover_mime_types_main, true );
+					$attachment_media_content = tainacan_get_attachment_as_html($attachment->ID, $item_id, $main_images_size);
+					$class_slide_content = '';
+
+					if ( $attachment_uses_cover ) {
+						$attachment_media_content = $media->get_attachment_cover_html( $attachment->ID, $main_images_size, true );
+						$class_slide_content = 'has-cover';
+					}
 
 					$attachment_download_link = tainacan_get_the_item_attachment_download_link($attachment->ID);
 					$media_items_main[] =
 						tainacan_get_the_media_component_slide(array(
-							'after_slide_metadata' => ( $show_download_button_main && $attachment_download_link != '' ) ? $attachment_download_link : '',
-							'media_content' => tainacan_get_attachment_as_html($attachment->ID, $item_id),
+							'after_slide_metadata' => tainacan_get_the_media_item_actions( array(
+								'expand_html' => $open_lightbox_on_click ? tainacan_get_the_media_item_expand_control() : '',
+								'download_html' => ( $show_download_button_main && $attachment_download_link != '' ) ? $attachment_download_link : '',
+								'item_id' => $item_id,
+								'attachment_id' => $attachment->ID,
+								'media_source' => 'attachment',
+								'media_type' => $attachment->post_mime_type,
+							) ),
+							'media_content' => $attachment_media_content,
 							'media_content_full' => $open_lightbox_on_click ?
 													( 
 														$is_attachment_an_image ?
@@ -2172,6 +2728,7 @@ class Theme_Helper {
 							'media_caption' => $attachment->post_excerpt,
 							'media_type' => $attachment->post_mime_type,
 							'media_source' => 'attachment',
+							'class_slide_content' => $class_slide_content,
 							'class_slide_metadata' => $class_slide_metadata
 						));
 				}
@@ -2186,7 +2743,7 @@ class Theme_Helper {
 		if ( $layout_elements['thumbnails'] ) {
 
 			$class_slide_metadata = '';
-			if ($hide_file_name_thumbnails)
+			if ($hide_file_name_thumbnails && $thumbs_layout !== 'list')
 				$class_slide_metadata .= ' hide-name';
 			if ($hide_file_description_thumbnails)
 				$class_slide_metadata .= ' hide-description';
@@ -2211,10 +2768,9 @@ class Theme_Helper {
 
 			if ( $media_sources['attachments'] ) {
 				foreach ( $attachments as $attachment ) {
-					$attachment_thumbnail = get_the_post_thumbnail($attachment->ID, $thumbnails_size);
 					$media_items_thumbnails[] = 
 						tainacan_get_the_media_component_slide(array(
-							'media_content' => $attachment_thumbnail ? $attachment_thumbnail : wp_get_attachment_image( $attachment->ID, $thumbnails_size, false ),
+							'media_content' => $media->get_attachment_cover_html( $attachment->ID, $thumbnails_size ),
 							'media_content_full' => ( $open_lightbox_on_click && !$layout_elements['main'] ) ? ( wp_attachment_is('image', $attachment->ID) ? wp_get_attachment_image( $attachment->ID, 'full', false) : sprintf('<div class="attachment-without-image tainacan-embed-container"><iframe id="tainacan-attachment-iframe--%s" src="%s"></iframe></div>', $block_id, tainacan_get_attachment_html_url($attachment->ID)) ) : '',
 							'media_title' => $attachment->post_title,
 							'media_description' => $attachment->post_content,
@@ -2325,13 +2881,14 @@ class Theme_Helper {
 			array(
 				'wrapper_attributes' => $wrapper_attributes,
 				'class_main_div' => '',
-				'class_thumbs_div' => '',
+				'class_thumbs_div' => ( $thumbs_layout === 'list' && $hide_image_thumbnails ) ? 'tainacan-media-thumbs--hide-image' : '',
 				'class_thumbs_li' => $thumbs_have_fixed_height ? 'has-fixed-height' : '',
 				'swiper_main_options' => $swiper_main_options,
 				'swiper_thumbs_options' => $swiper_thumbs_options,
 				'swiper_arrows_as_svg' => $show_arrows_as_svg,
 				'disable_main_carousel' => !is_array($media_items_main) || count($media_items_main) <= 1,
-				'disable_thumbs_carousel' => !is_array($media_items_thumbnails) || count($media_items_thumbnails) <= 1,
+				'disable_thumbs_carousel' => !is_array($media_items_thumbnails) || count($media_items_thumbnails) <= 1 || $thumbs_layout !== 'carousel',
+				'thumbs_layout' => $thumbs_layout,
 				'disable_lightbox' => !$open_lightbox_on_click,
 				'hide_media_name' => $hide_file_name_lightbox,
 				'hide_media_caption' => $hide_file_caption_lightbox,
@@ -2374,14 +2931,18 @@ class Theme_Helper {
 		* 	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link
 		* 	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description
 		* 	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title
+		* 	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.
 		* 	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title
 		* 	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link
 		* 	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description
 		* 	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item
+		*	  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).
 		*	  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox 
 		*	  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon
+		*	  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'
 		*	  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'
 		*	  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.
+		*	  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.
 		* }		
 		* @return string  The HTML div to be used for rendering the items galery component
 	 */
@@ -2405,16 +2966,27 @@ class Theme_Helper {
 			'hideItemLinkMain' => 				false,
 			'hideItemDescriptionMain' =>		true,
 			'hideItemTitleThumbnails' => 		true, 
+			'hideImageThumbnails' => 			false,
 			'hideItemTitleLightbox' =>	 		false, 
 			'hideItemLinkLightbox' => 			false,
 			'hideItemDescriptionLightbox' =>	false,
 			'openLightboxOnClick' => 			true,
+			'coverMimeTypesMain' =>				array(),
 			'lightboxHasLightBackground' => 	false,
 			'showArrowsAsSVG' =>				true,
+			'mainImagesSize' =>					'large',
 			'thumbnailsSize' =>					'tainacan-medium',
-			'thumbsHaveFixedHeight'	=>			false	
+			'thumbsHaveFixedHeight'	=>			false,
+			'thumbsLayout' =>					'carousel'
 		);
 		$args = wp_parse_args($args, $defaults);
+
+		/**
+		 * Filters the arguments passed to get_tainacan_items_gallery().
+		 *
+		 * @param array $args The arguments passed to the function.
+		 */
+		$args = apply_filters( 'tainacan-get-items-gallery-filter-args', $args );
 
 		// Gets options from block attributes
 		$block_id = $args['blockId'];
@@ -2429,14 +3001,17 @@ class Theme_Helper {
 		$hide_item_link_main = $args['hideItemLinkMain'];
 		$hide_item_description_main = $args['hideItemDescriptionMain'];
 		$hide_item_title_thumbnails = $args['hideItemTitleThumbnails'];
+		$hide_image_thumbnails = $args['hideImageThumbnails'];
 		$hide_item_title_lightbox = $args['hideItemTitleLightbox'];
 		$hide_item_link_lightbox = $args['hideItemLinkLightbox'];
 		$hide_item_description_lightbox = $args['hideItemDescriptionLightbox'];
 		$open_lightbox_on_click = $args['openLightboxOnClick'];
 		$lightbox_has_light_background = $args['lightboxHasLightBackground'];
 		$show_arrows_as_svg = $args['showArrowsAsSVG'];
+		$main_images_size = $args['mainImagesSize'];
 		$thumbnails_size = $args['thumbnailsSize'];
 		$thumbs_have_fixed_height = $args['thumbsHaveFixedHeight'];
+		$thumbs_layout = tainacan_sanitize_media_thumbs_layout( $args['thumbsLayout'] );
 
 		// Prefils arrays with proper values to avoid messsy IFs
 		$layout_elements = array(
@@ -2466,6 +3041,9 @@ class Theme_Helper {
 			$items_ids = array_map(function($item) { return $item['id']; }, $selected_items);
 		}
 
+		$media = Media::get_instance();
+		$cover_mime_types_main = $media->normalize_mime_types( $args['coverMimeTypesMain'] );
+
 		// Prepares the main slider
 		if ( $layout_elements['main'] ) {
 
@@ -2478,9 +3056,11 @@ class Theme_Helper {
 				$class_slide_metadata .= ' hide-caption';
 
 			// Checks if there is at least one image alongside the media sources
-			// to decide if loading the lighbox is worthy on the main slider
+			// to decide if loading the lighbox is worthy on the main slider.
+			// Cover MIME types also count, so a PDF-only gallery can still open PhotoSwipe.
 			if ($open_lightbox_on_click) {
 				$media_includes_images = false;
+				$media_includes_covers = false;
 
 				foreach( $items_ids as $item_id ) {
 
@@ -2490,28 +3070,50 @@ class Theme_Helper {
 						if ($document_type === 'attachment')  {
 							// Uses this moment to also see if we have an image
 							$attachment = get_post(tainacan_get_the_document_raw($item_id));
-							$media_includes_images = wp_attachment_is('image', $attachment->ID);
+							if ( $attachment instanceof \WP_Post ) {
+								$media_includes_images = wp_attachment_is('image', $attachment->ID);
+								if ( in_array( $attachment->post_mime_type, $cover_mime_types_main, true ) ) {
+									$media_includes_covers = true;
+								}
+							}
 						} else if ($document_type === 'url') {
 							$item = tainacan_get_item($item_id);
-							$document_options = $item->get_document_options();
+							$document_options = $item ? $item->get_document_options() : [];
 							$media_includes_images = isset($document_options['is_image']) && $document_options['is_image'];
 						}
-						if ( $media_includes_images )
+						if ( $media_includes_images || $media_includes_covers )
 							break;
 					}
 				}
 				
-				if ( !$media_includes_images )
+				if ( ! $media_includes_images && ! $media_includes_covers )
 					$open_lightbox_on_click = false;
 			}
 
 			// Adds Item's documents as main slider content
 			foreach( $items_ids as $item_id ) {
 				$item = tainacan_get_item($item_id);
+				$document_type = tainacan_get_the_document_type($item_id);
+				$document_mimetype = tainacan_get_the_document_mimetype($item_id);
+				$document_uses_cover = ( $document_type === 'attachment' && in_array( $document_mimetype, $cover_mime_types_main, true ) );
+				$document_media_content = tainacan_get_the_document($item_id, $main_images_size);
+				$class_slide_content = '';
+
+				if ( $document_uses_cover ) {
+					$document_media_content = $media->get_item_document_cover_html( $item_id, $main_images_size, true );
+					$class_slide_content = 'has-cover';
+				}
 
 				$media_items_main[] = 
 					tainacan_get_the_media_component_slide(array(
-						'media_content' => tainacan_get_the_document($item_id),
+						'after_slide_metadata' => tainacan_get_the_media_item_actions( array(
+							'expand_html' => $open_lightbox_on_click ? tainacan_get_the_media_item_expand_control() : '',
+							'item_id' => $item_id,
+							'attachment_id' => ( $document_type === 'attachment' ) ? tainacan_get_the_document_raw( $item_id ) : 0,
+							'media_source' => 'document',
+							'media_type' => $document_mimetype,
+						) ),
+						'media_content' => $document_media_content,
 						'media_content_full' => $open_lightbox_on_click ?
 												(
 													$document_type === 'attachment' ?
@@ -2521,8 +3123,9 @@ class Theme_Helper {
 						'media_title' => $item ? $item->get_title() : '',
 						'media_description' =>  $item ? $item->get_description() : '',
 						'media_caption' => '<a href="' . esc_url(get_permalink($item_id)) . '" target="_blank" rel="noopener noreferrer">' . __( 'Visit the page', 'tainacan' ) . '</a>',
-						'media_type' => tainacan_get_the_document_mimetype($item_id),
+						'media_type' => $document_mimetype,
 						'media_source' => 'document',
+						'class_slide_content' => $class_slide_content,
 						'class_slide_metadata' => $class_slide_metadata
 					));
 			
@@ -2538,7 +3141,7 @@ class Theme_Helper {
 		if ( $layout_elements['thumbnails'] ) {
 
 			$class_slide_metadata = ' hide-caption hide-description';
-			if ($hide_item_title_thumbnails)
+			if ($hide_item_title_thumbnails && $thumbs_layout !== 'list')
 				$class_slide_metadata .= ' hide-name';
 
 			// Adds the items thumbnails as carousel
@@ -2658,13 +3261,14 @@ class Theme_Helper {
 			array(
 				'wrapper_attributes' => $wrapper_attributes,
 				'class_main_div' => '',
-				'class_thumbs_div' => '',
+				'class_thumbs_div' => ( $thumbs_layout === 'list' && $hide_image_thumbnails ) ? 'tainacan-media-thumbs--hide-image' : '',
 				'class_thumbs_li' => $thumbs_have_fixed_height ? 'has-fixed-height' : '',
 				'swiper_main_options' => $swiper_main_options,
 				'swiper_thumbs_options' => $swiper_thumbs_options,
 				'swiper_arrows_as_svg' => $show_arrows_as_svg,
 				'disable_main_carousel' => !is_array($media_items_main) || count($media_items_main) <= 1,
-				'disable_thumbs_carousel' => !is_array($media_items_thumbnails) || count($media_items_thumbnails) <= 1,
+				'disable_thumbs_carousel' => !is_array($media_items_thumbnails) || count($media_items_thumbnails) <= 1 || $thumbs_layout !== 'carousel',
+				'thumbs_layout' => $thumbs_layout,
 				'disable_lightbox' => !$open_lightbox_on_click,
 				'hide_media_name' => $hide_item_title_lightbox,
 				'hide_media_caption' => $hide_item_link_lightbox,
@@ -2832,9 +3436,9 @@ class Theme_Helper {
 		 *     @type string      $after_title               String to be added after each metadata title
 		 *                                                  Default '</h3>'
 		 *     @type string      $before_value              String to be added before each metadata value
-		 *                                                  Default '<p>'
+		 *                                                  Default '<div class="metadata-value">'
 		 *     @type string      $after_value               String to be added after each metadata value
-		 *                                                  Default '</p>'
+		 *                                                  Default '</div>'
 		 * }
 	 * 
 	 * @param int|string $item_id       (Optional) The item ID to retrive the metadatum as a HTML string to be used as output. Default is the global $post
@@ -2870,8 +3474,8 @@ class Theme_Helper {
 			'after' 				=> '</div>',
 			'before_title' 			=> '<h3>',
 			'after_title' 			=> '</h3>',
-			'before_value' 			=> '<p>',
-			'after_value' 			=> '</p>'
+			'before_value' 			=> '<div class="metadata-value">',
+			'after_value' 			=> '</div>',
 		);
 		$args = wp_parse_args($args, $defaults);
 
@@ -2909,7 +3513,7 @@ class Theme_Helper {
 			$metadatum_title_before = apply_filters( 'tainacan-get-item-metadatum-as-html-before-title', $metadatum_title_before, $item_metadatum );
 			$metadatum_title_after = $args['after_title'];
 			$metadatum_title_after = apply_filters( 'tainacan-get-item-metadatum-as-html-after-title', $metadatum_title_after, $item_metadatum );
-			$return .= $metadatum_title_before . $metadatum->get_name() . $metadatum_title_after;
+			$return .= $metadatum_title_before . get_the_title( $metadatum->get_id() ) . $metadatum_title_after;
 			
 			// Renders the metadatum value
 			$metadatum_value_before = $args['before_value'];
@@ -3131,8 +3735,11 @@ class Theme_Helper {
 					$after_name = apply_filters( 'tainacan-get-metadata-section-as-html-after-name--index-' . $section_index, $after_name, $metadata_section );	
 				}
 
-				// Renders the metadata section name
-				$return .= $before_name . $metadata_section->get_name() . $after_name;
+				// Real sections are posts. The default section is not, so it keeps its stored name.
+				$section_name = is_numeric( $metadata_section->get_id() )
+					? get_the_title( $metadata_section->get_id() )
+					: $metadata_section->get_name();
+				$return .= $before_name . $section_name . $after_name;
 			}
 
 			// Adds section description
@@ -3145,16 +3752,15 @@ class Theme_Helper {
 			$before_metadata_list = str_replace('$id', $section_id, $before_metadata_list);
 			$before_metadata_list = str_replace('$slug', $section_slug, $before_metadata_list);
 
-			// Let theme authors tweak the metadata list wrapper
-			$before_description = isset($args['before_description']) ? $args['before_description'] : '';
-			$before_description = apply_filters( 'tainacan-get-metadata-section-as-html-before-metadata-list', $before_description, $metadata_section );
-			$before_description = apply_filters( 'tainacan-get-metadata-section-as-html-before-metadata-list--id-' . $section_id, $before_description, $metadata_section );
+			// Themes append to this opener, so added markup stays inside the list.
+			$before_metadata_list = apply_filters( 'tainacan-get-metadata-section-as-html-before-metadata-list', $before_metadata_list, $metadata_section );
+			$before_metadata_list = apply_filters( 'tainacan-get-metadata-section-as-html-before-metadata-list--id-' . $section_id, $before_metadata_list, $metadata_section );
 			if ( is_numeric($section_index) && $section_index >= 0 ) {
-				$before_description = apply_filters( 'tainacan-get-metadata-section-as-html-before-metadata-list--index-' . $section_index, $before_description, $metadata_section );	
+				$before_metadata_list = apply_filters( 'tainacan-get-metadata-section-as-html-before-metadata-list--index-' . $section_index, $before_metadata_list, $metadata_section );	
 			}
 
 			// Renders the section metadata list wrapper
-			$return .= $before_metadata_list . $before_description;
+			$return .= $before_metadata_list;
 
 			// Renders the section metadata list, using get_tainacan_item_metadata_template
 			if ($has_metadata_list) {
@@ -3174,19 +3780,17 @@ class Theme_Helper {
 			} else {
 				$return .= $args['empty_metadata_list_message'];
 			}
-			// Gets the wrapper closer
+			// Gets the wrapper closer. Callbacks prepend to this string to insert markup
+			// before the list is closed.
 			$after_metadata_list = $args['after_metadata_list'];
-
-			// Let theme authors tweak the metadata list closer
-			$after_description = isset($args['after_description']) ? $args['after_description'] : '';
-			$after_description = apply_filters( 'tainacan-get-metadata-section-as-html-after-metadata-list', $after_description, $metadata_section );
-			$after_description = apply_filters( 'tainacan-get-metadata-section-as-html-after-metadata-list--id-' . $section_id, $after_description, $metadata_section );
+			$after_metadata_list = apply_filters( 'tainacan-get-metadata-section-as-html-after-metadata-list', $after_metadata_list, $metadata_section );
+			$after_metadata_list = apply_filters( 'tainacan-get-metadata-section-as-html-after-metadata-list--id-' . $section_id, $after_metadata_list, $metadata_section );
 			if ( is_numeric($section_index) && $section_index >= 0 ) {
-				$after_description = apply_filters( 'tainacan-get-metadata-section-as-html-after-metadata-list--index-' . $section_index, $after_description, $metadata_section );	
+				$after_metadata_list = apply_filters( 'tainacan-get-metadata-section-as-html-after-metadata-list--index-' . $section_index, $after_metadata_list, $metadata_section );	
 			}
 			
 			// Renders the section metadata list wrapper
-			$return .= $after_description . $after_metadata_list;
+			$return .= $after_metadata_list;
 
 			// Gets the wrapper closer
 			$after = $args['after'];
@@ -3221,6 +3825,7 @@ class Theme_Helper {
 		* 	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption
 		* 	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description
 		* 	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name
+		* 	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.
 		* 	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption
 		* 	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description
 		* 	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name
@@ -3228,10 +3833,13 @@ class Theme_Helper {
 		* 	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description
 		* 	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item
 		*	   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider
+		*	   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).
 		*	   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox 
 		*	   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon
+		*	   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'
 		*	   @type string  $thumbnailsSize	 		      Media size for the thumbnail images. Defaults to 'tainacan-medium'
 		*	   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.
+		*	   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.
 		* @return string  The HTML div to be used for rendering the item galery component
 	 */
 	public function get_tainacan_item_gallery_template($args = []) {
@@ -3249,6 +3857,7 @@ class Theme_Helper {
 			'hideFileCaptionMain' => 			false,
 			'hideFileDescriptionMain' =>		true,
 			'hideFileNameThumbnails' => 		true, 
+			'hideImageThumbnails' => 			false,
 			'hideFileCaptionThumbnails' => 		true,
 			'hideFileDescriptionThumbnails' =>  true,
 			'hideFileNameLightbox' =>	 		false, 
@@ -3256,10 +3865,13 @@ class Theme_Helper {
 			'hideFileDescriptionLightbox' =>	false,
 			'openLightboxOnClick' => 			true,
 			'showDownloadButtonMain' =>			true,
+			'coverMimeTypesMain' =>				array(),
 			'lightboxHasLightBackground' => 	false,
 			'showArrowsAsSVG' =>				true,
+			'mainImagesSize' =>					'large',
 			'thumbnailsSize' =>					'tainacan-medium',
-			'thumbsHaveFixedHeight' =>			false
+			'thumbsHaveFixedHeight' =>			false,
+			'thumbsLayout' =>					'carousel'
 		);
 		$args = wp_parse_args($args, $defaults);
 
@@ -3271,6 +3883,7 @@ class Theme_Helper {
 		$hide_file_caption_main = $args['hideFileCaptionMain'];
 		$hide_file_description_main = $args['hideFileDescriptionMain'];
 		$hide_file_name_thumbnails = $args['hideFileNameThumbnails'];
+		$hide_image_thumbnails = $args['hideImageThumbnails'];
 		$hide_file_caption_thumbnails = $args['hideFileCaptionThumbnails'];
 		$hide_file_description_thumbnails = $args['hideFileDescriptionThumbnails'];
 		$hide_file_name_lightbox = $args['hideFileNameLightbox'];
@@ -3282,6 +3895,7 @@ class Theme_Helper {
 		$show_arrows_as_svg = $args['showArrowsAsSVG'];
 		$thumbnails_size = $args['thumbnailsSize'];
 		$thumbs_have_fixed_height = $args['thumbsHaveFixedHeight'];
+		$thumbs_layout = tainacan_sanitize_media_thumbs_layout( $args['thumbsLayout'] );
 
 		// Prefils arrays with proper values to avoid messsy IFs
 		$layout_elements = array(
@@ -3338,38 +3952,79 @@ class Theme_Helper {
 		if ($layout_elements['main'])
 			$placeholder_content .= '<div class="tainacan-gallery-main-placeholder wp-block-post-featured-image wp-block-post-featured-image"><div class="wp-block-post-featured-image__placeholder"><svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none" class="components-placeholder__illustration" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M60 60 0 0"></path></svg></div></div>';
 		
-		if ($layout_elements['thumbnails'])
-			$placeholder_content .= '<ul class="tainacan-gallery-thumbnails-placeholder">
-				<li class="wp-block-post-featured-image wp-block-post-featured-image">
+		if ($layout_elements['thumbnails']) {
+			$placeholder_thumbs_class = 'tainacan-gallery-thumbnails-placeholder tainacan-media-thumbs--layout-' . esc_attr( $thumbs_layout );
+			if ( $thumbs_layout === 'list' && $hide_image_thumbnails ) {
+				$placeholder_thumbs_class .= ' tainacan-media-thumbs--hide-image';
+			}
+			$placeholder_content .= '<ul class="' . esc_attr( $placeholder_thumbs_class ) . '">
+				<li class="tainacan-media-item wp-block-post-featured-image">
 					<div class="wp-block-post-featured-image__placeholder"><svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none" class="components-placeholder__illustration" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M60 60 0 0"></path></svg></div>
 				</li>
-				<li class="wp-block-post-featured-image wp-block-post-featured-image">
+				<li class="tainacan-media-item wp-block-post-featured-image">
 					<div class="wp-block-post-featured-image__placeholder"><svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none" class="components-placeholder__illustration" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M60 60 0 0"></path></svg></div>
 				</li>
-				<li class="wp-block-post-featured-image wp-block-post-featured-image">
+				<li class="tainacan-media-item wp-block-post-featured-image">
 					<div class="wp-block-post-featured-image__placeholder"><svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none" class="components-placeholder__illustration" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M60 60 0 0"></path></svg></div>
 				</li>
-				<li class="wp-block-post-featured-image wp-block-post-featured-image">
+				<li class="tainacan-media-item wp-block-post-featured-image">
 					<div class="wp-block-post-featured-image__placeholder"><svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none" class="components-placeholder__illustration" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M60 60 0 0"></path></svg></div>
 				</li>
-				<li class="wp-block-post-featured-image wp-block-post-featured-image">
+				<li class="tainacan-media-item wp-block-post-featured-image">
 					<div class="wp-block-post-featured-image__placeholder"><svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none" class="components-placeholder__illustration" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M60 60 0 0"></path></svg></div>
 				</li>
 			</ul>';
+		}
 
 		return '<div ' . $wrapper_attributes . '>' . $placeholder_content . '</div>';
 	}
 
 
+	/**
+	 * Query arguments for the taxonomy terms list.
+	 *
+	 * termspaged and termsparent are public query vars. A non-numeric
+	 * termspaged reaches subtraction in the terms template and throws a
+	 * TypeError on PHP 8. perpage is not a public query var; a value below 1
+	 * still reaches the pagination division, so it falls back to the default.
+	 * An array, as in ?termspaged[]=2, is the same fallback: absint() would
+	 * warn on PHP 8 because intval() casts that array to a string.
+	 *
+	 * @return array
+	 */
 	function get_taxonomies_query_args() {
+		$filtered_perpage = apply_filters( 'tainacan-default-taxonomy-terms-perpage', 12 );
+		$default_perpage  = $this->taxonomy_terms_int( $filtered_perpage, 12, 1 );
+
 		return array(
-			'order' => get_query_var( 'order', apply_filters('tainacan-default-taxonomy-terms-order', 'ASC') ),
-			'orderby' => get_query_var( 'orderby', apply_filters('tainacan-default-taxonomy-terms-orderby', 'name') ),
-			'termspaged' => get_query_var( 'termspaged', 1 ),
-			'perpage' => get_query_var( 'perpage', apply_filters('tainacan-default-taxonomy-terms-perpage', 12) ),
-			'search' => get_query_var( 'search', '' ),
-			'termsparent' => get_query_var( 'termsparent', '0' )
+			'order'       => get_query_var( 'order', apply_filters( 'tainacan-default-taxonomy-terms-order', 'ASC' ) ),
+			'orderby'     => get_query_var( 'orderby', apply_filters( 'tainacan-default-taxonomy-terms-orderby', 'name' ) ),
+			'termspaged'  => $this->taxonomy_terms_int( get_query_var( 'termspaged', 1 ), 1, 1 ),
+			'perpage'     => $this->taxonomy_terms_int( get_query_var( 'perpage', $default_perpage ), $default_perpage, 1 ),
+			'search'      => get_query_var( 'search', '' ),
+			'termsparent' => $this->taxonomy_terms_int( get_query_var( 'termsparent', 0 ), 0, 0 ),
 		);
+	}
+
+	/**
+	 * An integer query value, or the fallback when it cannot be used.
+	 *
+	 * @param mixed $value    Raw query var or filter value.
+	 * @param int   $fallback Value used for a non-scalar or a number below $minimum.
+	 * @param int   $minimum  Smallest accepted integer. The parent allows 0.
+	 * @return int
+	 */
+	private function taxonomy_terms_int( $value, $fallback, $minimum ) {
+		if ( ! is_scalar( $value ) ) {
+			return (int) $fallback;
+		}
+
+		$number = absint( $value );
+		if ( $number < $minimum ) {
+			return (int) $fallback;
+		}
+
+		return $number;
 	}
 
 	/**
@@ -3579,6 +4234,35 @@ class Theme_Helper {
 				}) .
 			'</ul>'
 		]);
+	}
+
+	/**
+	 * Parses a list of IDs from an array or a JSON string.
+	 *
+	 * Non-numeric values and IDs below 1 are dropped.
+	 *
+	 * @param mixed $ids
+	 * @return int[]
+	 */
+	private function parse_id_list( $ids ) {
+		if ( is_string( $ids ) ) {
+			$decoded = json_decode( $ids, true );
+			$ids = is_array( $decoded ) ? $decoded : [];
+		}
+
+		if ( ! is_array( $ids ) ) {
+			return [];
+		}
+
+		$parsed_ids = [];
+
+		foreach ( $ids as $id ) {
+			if ( is_numeric( $id ) && (int) $id > 0 ) {
+				$parsed_ids[] = (int) $id;
+			}
+		}
+
+		return array_values( array_unique( $parsed_ids ) );
 	}
 
 	/**

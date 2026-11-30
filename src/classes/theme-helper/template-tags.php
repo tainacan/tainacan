@@ -46,9 +46,9 @@ use \Tainacan\Repositories;
 	 *     @type string      $after_title               String to be added after each metadata title
 	 *                                                  Default '</h3>'
 	 *     @type string      $before_value              String to be added before each metadata value
-	 *                                                  Default '<p>'
+	 *                                                  Default '<div class="metadata-value">'
 	 *     @type string      $after_value               String to be added after each metadata value
-	 *                                                  Default '</p>'
+	 *                                                  Default '</div>'
 	 * }
  * 
  * @param int|string $item_id       (Optional) The item ID to retrive the metadatum as a HTML string to be used as output. Default is the global $post
@@ -101,7 +101,7 @@ function tainacan_get_the_document($item_id = 0, $img_size = 'large') {
 		return '';
 	}
 
-	return apply_filters('tainacan-get-the-document', $item->get_document_as_html($item_id, $img_size), $item);
+	return apply_filters('tainacan-get-the-document', $item->get_document_as_html($img_size), $item);
 }
 
 /**
@@ -206,11 +206,13 @@ function tainacan_get_the_item_document_download_link($item_id = 0) {
 	$html = '';
 
 	if ( $link && $item->get_document_type() != 'text' && $item->get_document_type() != 'url' ) {
+		$label = __( 'Download', 'tainacan' );
 		$html = sprintf(
-			'<span class="tainacan-item-file-download"><a download="%1$s" href="%1$s" target="_blank" aria-label="%2$s"><span class="tainacan-item-file-download__label">%3$s</span></a></span>',
+			'<span class="tainacan-item-file-download"><a download="%1$s" href="%1$s" target="_blank" aria-label="%2$s" title="%3$s"><span class="tainacan-item-file-download__label">%4$s</span></a></span>',
 			esc_url( $link ),
 			esc_attr( __( 'Download the item document', 'tainacan' ) ),
-			esc_html( __( 'Download', 'tainacan' ) )
+			esc_attr( $label ),
+			esc_html( $label )
 		);
 	}
 
@@ -262,11 +264,13 @@ function tainacan_get_the_item_attachment_download_link($attachment_id) {
 	$html = '';
 
 	if ( $link ) {
+		$label = __( 'Download', 'tainacan' );
 		$html = sprintf(
-			'<span class="tainacan-item-file-download"><a download="%1$s" href="%1$s" aria-label="%2$s"><span class="tainacan-item-file-download__label">%3$s</span></a></span>',
+			'<span class="tainacan-item-file-download"><a download="%1$s" href="%1$s" aria-label="%2$s" title="%3$s"><span class="tainacan-item-file-download__label">%4$s</span></a></span>',
 			esc_url( $link ),
 			esc_attr( __( 'Download the item attachment', 'tainacan' ) ),
-			esc_html( __( 'Download', 'tainacan' ) )
+			esc_attr( $label ),
+			esc_html( $label )
 		);
 	}
 
@@ -293,6 +297,93 @@ function tainacan_get_the_item_attachment_download_link($attachment_id) {
  */
 function tainacan_the_item_attachment_download_link($attachment_id) {
 	return tainacan_get_the_item_attachment_download_link($attachment_id);
+}
+
+/**
+ * Return the item gallery Expand control as HTML.
+ *
+ * Opens PhotoSwipe at the current slide. Markup matches the Download control: a
+ * `.tainacan-media-item-expand` wrapper around a plain link so themes that style
+ * `a` (and `.tainacan-item-file-download`) can restyle both the same way.
+ *
+ * @return string The HTML expand control.
+ */
+function tainacan_get_the_media_item_expand_control() {
+	/* translators: Opens this media in the large gallery viewer. */
+	$label = __( 'Expand', 'tainacan' );
+	$html = sprintf(
+		'<span class="tainacan-media-item-expand"><a href="#" title="%1$s"><span class="tainacan-media-item-expand__label">%2$s</span></a></span>',
+		esc_attr( $label ),
+		esc_html( $label )
+	);
+
+	/**
+	 * Filters the item gallery Expand control HTML.
+	 *
+	 * @param string $html The HTML expand control.
+	 */
+	return apply_filters( 'tainacan_get_the_media_item_expand_control', $html );
+}
+
+/**
+ * Return a slide actions wrapper around Expand, Download, and similar controls.
+ *
+ * @param array $args {
+ *     Optional. Array of arguments.
+ *     @type string $expand_html    Expand control HTML, or empty. Default ''.
+ *     @type string $download_html  Download control HTML, or empty. Default ''.
+ *     @type int    $item_id        The item ID this slide belongs to. Default 0.
+ *     @type int    $attachment_id WP attachment ID when the slide is an attachment (item document or extra file). Default 0.
+ *     @type string $media_source   'document' or 'attachment'. Default ''.
+ *     @type string $media_type     MIME type or media type string. Default ''.
+ * }
+ * @return string The actions wrapper HTML, or empty string if there is nothing to show.
+ */
+function tainacan_get_the_media_item_actions( $args = array() ) {
+	$args = wp_parse_args(
+		$args,
+		array(
+			'expand_html'    => '',
+			'download_html'  => '',
+			'item_id'        => 0,
+			'attachment_id' => 0,
+			'media_source'   => '',
+			'media_type'     => '',
+		)
+	);
+
+	$inner = '';
+	if ( ! empty( $args['expand_html'] ) ) {
+		$inner .= $args['expand_html'];
+	}
+	if ( ! empty( $args['download_html'] ) ) {
+		$inner .= $args['download_html'];
+	}
+
+	/**
+	 * Filters the HTML inside the slide actions row.
+	 *
+	 * Runs even when Expand and Download are empty, so extra controls can still
+	 * create the row. The wrapper `.tainacan-media-item-actions` is added after
+	 * this filter if the result is not empty.
+	 *
+	 * @param string $html The inner actions HTML, or empty.
+	 * @param array  $args {
+	 *     @type string $expand_html    Expand control HTML, or empty.
+	 *     @type string $download_html  Download control HTML, or empty.
+	 *     @type int    $item_id        The item ID this slide belongs to.
+	 *     @type int    $attachment_id WP attachment ID, or 0.
+	 *     @type string $media_source   'document' or 'attachment'.
+	 *     @type string $media_type     MIME type or media type string.
+	 * }
+	 */
+	$inner = apply_filters( 'tainacan_get_the_media_item_actions', $inner, $args );
+
+	if ( $inner === '' ) {
+		return '';
+	}
+
+	return '<div class="tainacan-media-item-actions">' . $inner . '</div>';
 }
 
 /**
@@ -440,7 +531,7 @@ function tainacan_get_the_collection_description() {
 	 * Reuses the Trait Formatter_Text method that is used in the Textarea metadata type class
 	 * to generate links. Might be a good idea to move this to a helper function in the future.
 	 */
-	$description = nl2br(\Tainacan\Metadata_Types\Textarea::make_clickable_links($collection->get_description()));
+	$description = wpautop(\Tainacan\Metadata_Types\Textarea::make_clickable_links($collection->get_description()));
 	return apply_filters('tainacan-get-collection-description', wp_kses_post( $description ), $collection);
 }
 
@@ -455,6 +546,27 @@ function tainacan_the_collection_description() {
 	 */
 	/* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */
 	echo tainacan_get_the_collection_description();
+}
+
+/**
+ * Sanitize a thumbnails layout slug for the media gallery.
+ *
+ * Core layouts are 'carousel', 'grid' and 'list'. Other class-safe slugs are
+ * kept so themes and plugins can add a layout, style
+ * `.tainacan-media-thumbs--layout-{slug}`, and handle it in
+ * tainacan_get_the_media_component(). Empty or invalid values fall back to
+ * 'carousel'.
+ *
+ * @param mixed $layout Layout name.
+ * @return string
+ */
+function tainacan_sanitize_media_thumbs_layout( $layout ) {
+	if ( ! is_string( $layout ) || $layout === '' ) {
+		return 'carousel';
+	}
+
+	$layout = sanitize_html_class( $layout );
+	return $layout !== '' ? $layout : 'carousel';
 }
 
 /**
@@ -511,6 +623,7 @@ function tainacan_the_media_component($media_id, $media_items_thumbs, $media_ite
  *     @type string      swiper_arrow_prev_custom_svg 	Custom SVG icon to render previous navigation arrow
  *     @type bool 		 disable_main_carousel			Disable the main carousel, removing swiper classes and wrappers
  *     @type bool 		 disable_thumbs_carousel		Disable the thumbs carousel, removing swiper classes and wrappers
+ *     @type string		 thumbs_layout					Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through. Non-carousel layouts also disable the thumbs Swiper.
  *     @type bool 		 disable_lightbox				Do not open photoswipe layer on click
  *     @type bool        show_share_button        		Shows share button on lightbox
  *	   @type bool	 	 lightbox_has_light_background  Show a light background instead of dark in the lightbox 
@@ -554,6 +667,7 @@ function tainacan_get_the_media_component(
 		'swiper_arrow_prev_custom_svg' => '',
 		'disable_main_carousel' => false,
 		'disable_thumbs_carousel' => false,
+		'thumbs_layout' => 'carousel',
 		'disable_lightbox' => false,
 		'show_share_button' => false,
 		'lightbox_has_light_background' => false
@@ -565,6 +679,12 @@ function tainacan_get_the_media_component(
 	$args['media_thumbs_id'] = $media_id . '-thumbs';
 	$args['media_id'] = $media_id;
 
+	$args['thumbs_layout'] = tainacan_sanitize_media_thumbs_layout( $args['thumbs_layout'] );
+	if ( $args['thumbs_layout'] !== 'carousel' ) {
+		$args['disable_thumbs_carousel'] = true;
+	}
+	$args['class_thumbs_div'] = trim( $args['class_thumbs_div'] . ' tainacan-media-thumbs--layout-' . $args['thumbs_layout'] );
+
 	$media_component_js_config = [
 		'media_main_id' => $args['media_main_id'],
 		'media_thumbs_id' => $args['media_thumbs_id'],
@@ -575,6 +695,7 @@ function tainacan_get_the_media_component(
 		'swiper_thumbs_options' => $args['swiper_thumbs_options'],
 		'disable_main_carousel' => $args['disable_main_carousel'],
 		'disable_thumbs_carousel' => $args['disable_thumbs_carousel'],
+		'thumbs_layout' => $args['thumbs_layout'],
 		'disable_lightbox' => $args['disable_lightbox'],
 		'lightbox_has_light_background' => $args['lightbox_has_light_background'],
 		'hide_media_name' => isset($args['hide_media_name']) ? (bool) $args['hide_media_name'] : false,
@@ -805,12 +926,15 @@ function tainacan_get_the_media_component_slide( $args = array() ) {
 		'media_source' => ''
 	), $args);
 
+	$slide_content_classes = trim( 'tainacan-media-item-content swiper-slide-content ' . $args['class_slide_content'] );
+	$slide_metadata_classes = trim( 'tainacan-media-item-metadata swiper-slide-metadata ' . ( ! empty( $args['media_title'] ) ? 'has-name ' : '' ) . ( ! empty( $args['media_caption'] ) ? 'has-caption ' : '' ) . ( ! empty( $args['media_description'] ) ? 'has-description ' : '' ) . $args['class_slide_metadata'] );
+
 	ob_start();
 
 ?>
 	<?php echo wp_kses_post($args['before_slide_content']) ?>
 
-	<div class="swiper-slide-content <?php echo esc_attr($args['class_slide_content']) ?>"<?php
+	<div class="<?php echo esc_attr($slide_content_classes) ?>"<?php
 		echo ! empty( $args['media_type'] ) ? ' data-media-type="' . esc_attr( $args['media_type'] ) . '"' : '';
 		echo ! empty( $args['media_source'] ) ? ' data-media-source="' . esc_attr( $args['media_source'] ) . '"' : '';
 	?>>
@@ -824,23 +948,27 @@ function tainacan_get_the_media_component_slide( $args = array() ) {
 		<?php echo wp_kses_post($args['before_slide_metadata']); ?>
 
 		<?php if ( !empty($args['media_title']) || !empty($args['description']) || !empty($args['media_caption']) ) : ?>
-			<div class="swiper-slide-metadata <?php echo !empty($args['media_title']) ? 'has-name ' : ''; echo !empty($args['media_caption']) ? 'has-caption ' : ''; echo !empty($args['media_description']) ? 'has-description ' : ''; ?> <?php echo wp_kses_post($args['class_slide_metadata']); ?>">
+			<div class="<?php echo esc_attr( $slide_metadata_classes ); ?>">
 				<?php if ( !empty($args['media_caption']) ) :?>
-					<span class="swiper-slide-metadata__caption">
+					<span class="tainacan-media-item-metadata__caption swiper-slide-metadata__caption">
 						<?php echo wp_kses_post($args['media_caption']); ?>
 					</span>
 				<?php endif; ?>	
 				<?php if ( !empty($args['media_title']) ) :?>
-					<span class="swiper-slide-metadata__name">
+					<span class="tainacan-media-item-metadata__name swiper-slide-metadata__name">
 						<?php echo wp_kses_post($args['media_title']); ?>
 					</span>
 				<?php endif; ?>
 				<?php if ( !empty($args['media_description']) ) :?>
-					<span class="swiper-slide-metadata__description">
+					<span class="tainacan-media-item-metadata__description swiper-slide-metadata__description">
 						<?php echo wp_kses_post($args['media_description']); ?>
 					</span>
 				<?php endif; ?>
 			</div>
+		<?php endif; ?>
+
+		<?php if ( ! empty( $args['after_slide_metadata'] ) ) : ?>
+			<?php echo wp_kses( $args['after_slide_metadata'], wp_kses_allowed_html( 'tainacan_media_slide' ) ); ?>
 		<?php endif; ?>
 
 		<?php if ( !empty($args['media_content_full']) ) : ?>
@@ -848,8 +976,6 @@ function tainacan_get_the_media_component_slide( $args = array() ) {
 				<?php echo wp_kses($args['media_content_full'], wp_kses_allowed_html('tainacan_content')) ?>
 			</div>
 		<?php endif; ?>
-
-		<?php echo wp_kses_post($args['after_slide_metadata']) ?>
 
 	</div>
 
@@ -1044,7 +1170,7 @@ function tainacan_get_the_term_description() {
 	 * Reuses the Trait Formatter_Text method that is used in the Textarea metadata type class
 	 * to generate links. Might be a good idea to move this to a helper function in the future.
 	 */
-	$description = nl2br(\Tainacan\Metadata_Types\Textarea::make_clickable_links($term->description));
+	$description = wpautop(\Tainacan\Metadata_Types\Textarea::make_clickable_links($term->description));
 	return apply_filters('tainacan-get-term-description', wp_kses_post( $description ), $term);
 }
 
@@ -1481,18 +1607,22 @@ function tainacan_has_related_items($item_id = false) {
 	* 	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name
 	* 	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption
 	* 	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description
-	* 	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name
-	* 	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption
+		* 	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name
+		* 	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.
+		* 	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption
 	* 	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description
 	* 	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name
 	* 	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption
 	* 	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description
 	* 	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item
 	*	   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider
+	*	   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).
 	*	   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox 
 	*	   @type bool    $showArrowsAsSVG			      Decides if the swiper carousel arrows will be an SVG icon or font icon
+	*	   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'
 	*	   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'
 	*	   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.
+	*	   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.
 	* }		
 	* @return void
  */
@@ -1696,8 +1826,8 @@ function tainacan_get_single_taxonomy_content($post, $args = []) {
 		'after_term_hierarchy_path' => '</em></span>',
 		'before_term_name' => '<h2 class="term-name wp-block-post-title">',
 		'after_term_name' => '</h2>',
-		'before_term_description' => '<div class="term-description wp-block-post-excerpt"><p class="wp-block-post-excerpt__excerpt">',
-		'after_term_description' => '</p></div>',
+		'before_term_description' => '<div class="term-description wp-block-post-excerpt"><div class="wp-block-post-excerpt__excerpt">',
+		'after_term_description' => '</div></div>',
 		'before_term_links' => '',
 		'after_term_links' => '',
 		'before_term_children_link' => '<span class="term-children-link">',
@@ -2059,8 +2189,8 @@ function tainacan_get_taxonomies_pagination($total_terms, $args = []) {
 		
 	$paginate_links_args = array_merge(array(
 		'format' => '?termspaged=%#%',
-		'total' => ceil( $total_terms / $current_args['perpage'] ),
-		'current' => max( 1, get_query_var('termspaged') ),
+		'total' => (int) ceil( $total_terms / $current_args['perpage'] ),
+		'current' => $current_args['termspaged'],
 		'add_args' => array(
 			'order' => $current_args['order'],
 			'orderby' => $current_args['orderby'],

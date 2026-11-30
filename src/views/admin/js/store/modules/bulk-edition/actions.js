@@ -1,4 +1,26 @@
-import axios from '../../../axios';
+import axios from '../../../axios/axios';
+
+/**
+ * Builds a REST path from a template. Each inserted value must be hexadecimal.
+ * Collection ids and sequence indexes are decimal, which is a subset of that.
+ * Group and sequence ids are the hexadecimal ids those routes accept.
+ * The value is encoded before it is joined to the path. Returns null when one is not.
+ * @param {TemplateStringsArray} strings
+ * @param {...unknown} values
+ * @returns {string|null}
+ */
+function hexPath(strings, ...values) {
+    let path = strings[0];
+
+    for (let index = 0; index < values.length; index++) {
+        const id = String(values[index] == null ? '' : values[index]);
+        if (!/^[0-9a-f]+$/.test(id))
+            return null;
+        path += encodeURIComponent(id) + strings[index + 1];
+    }
+
+    return path;
+}
 
 /**
  * Dispatches `bulkedition/createEditGroup`.
@@ -54,13 +76,18 @@ export const createEditGroup = ({commit}, parameters) => {
 export const fetchGroup = ({commit}, { collectionId, groupId }) => {
 
     return new Promise ((resolve, reject) => {
-        axios.tainacanApi.get(`/collection/${collectionId}/bulk-edit/${groupId}`)
+        const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}`;
+        if (endpoint == null) {
+            reject(new Error('Invalid group id.'));
+            return;
+        }
+
+        axios.tainacanApi.get(endpoint)
             .then(response => {
                 commit('setGroup', response.data);
                 resolve(response.data);
             })
             .catch(error => {
-                console.log(error);
                 reject(error);
             });
     });
@@ -76,13 +103,18 @@ export const fetchGroup = ({commit}, { collectionId, groupId }) => {
 export const fetchSequenceGroup = ({commit}, { collectionId, groupId }) => {
 
     return new Promise ((resolve, reject) => {
-        axios.tainacanApi.get(`/collection/${collectionId}/sequence-edit/${groupId}`)
+        const endpoint = hexPath`/collection/${collectionId}/sequence-edit/${groupId}`;
+        if (endpoint == null) {
+            reject(new Error('Invalid sequence id.'));
+            return;
+        }
+
+        axios.tainacanApi.get(endpoint)
             .then(response => {
                 commit('setGroup', response.data);
                 resolve(response.data);
             })
             .catch(error => {
-                console.log(error);
                 reject(error);
             });
     });
@@ -101,13 +133,14 @@ export const setValueInBulk = ({commit}, parameters) => {
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/set`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/set`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -119,17 +152,18 @@ export const setValueInBulk = ({commit}, parameters) => {
  * @param {*} parameters.bodyParams - Request body payload for the operation.
  * @returns {*} Action result.
  */
-export const addValueInBulk = ({commit}, parameters) => {
+export const addValueInBulk = ({}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/add`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/add`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -141,15 +175,16 @@ export const addValueInBulk = ({commit}, parameters) => {
  * @param {*} parameters.bodyParams - Request body payload for the operation.
  * @returns {*} Action result.
  */
-export const removeValueInBulk = ({commit}, parameters) => {
+export const removeValueInBulk = ({}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/remove`, bodyParams)
-        .catch(error => {
-            console.error(error);
-        });
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/remove`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams);
 };
 
 /**
@@ -160,15 +195,16 @@ export const removeValueInBulk = ({commit}, parameters) => {
  * @param {*} parameters.bodyParams - Request body payload for the operation.
  * @returns {*} Action result.
  */
-export const clearValuesInBulk = ({commit}, parameters) => {
+export const clearValuesInBulk = ({}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/clear`, bodyParams)
-        .catch(error => {
-            console.error(error);
-        });
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/clear`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams);
 };
 
 /**
@@ -179,17 +215,18 @@ export const clearValuesInBulk = ({commit}, parameters) => {
  * @param {*} parameters.bodyParams - Request body payload for the operation.
  * @returns {*} Action result.
  */
-export const replaceValueInBulk = ({commit}, parameters) => {
+export const replaceValueInBulk = ({}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/replace`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/replace`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -206,13 +243,14 @@ export const setStatusInBulk = ({commit}, parameters) => {
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/set_status`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/set_status`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -229,13 +267,14 @@ export const setCommentStatusInBulk = ({commit}, parameters) => {
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/set_comment_status`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/set_comment_status`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -252,13 +291,14 @@ export const setAuthorIdInBulk = ({commit}, parameters) => {
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/set_author_id`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/set_author_id`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -273,13 +313,14 @@ export const trashItemsInBulk = ({commit}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/trash`)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/trash`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.log(error);
         });
 };
 
@@ -290,16 +331,17 @@ export const trashItemsInBulk = ({commit}, parameters) => {
  * @param {*} parameters.groupId - Bulk edit group identifier.
  * @returns {*} Action result.
  */
-export const untrashItemsInBulk = ({commit}, parameters) => {
+export const untrashItemsInBulk = ({}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/untrash`)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/untrash`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint)
         .then(response => {
             return response;
-        })
-        .catch(error => {
-            console.log(error);
         });
 };
 
@@ -314,13 +356,14 @@ export const deleteItemsInBulk = ({commit}, parameters) => {
     let groupId = parameters.groupId;
     let collectionId = parameters.collectionId;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/delete_items`)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/delete_items`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.log(error);
         });
 };
 
@@ -338,13 +381,14 @@ export const copyValuesInBulk = ({commit}, parameters) => {
     let collectionId = parameters.collectionId;
     let bodyParams = parameters.bodyParams;
 
-    return axios.tainacanApi.post(`/collection/${collectionId}/bulk-edit/${groupId}/copy_value`, bodyParams)
+    const endpoint = hexPath`/collection/${collectionId}/bulk-edit/${groupId}/copy_value`;
+    if (endpoint == null)
+        return Promise.reject(new Error('Invalid group id.'));
+
+    return axios.tainacanApi.post(endpoint, bodyParams)
         .then(response => {
             commit('setLastUpdated');
             return response;
-        })
-        .catch(error => {
-            console.error(error);
         });
 };
 
@@ -360,13 +404,18 @@ export const copyValuesInBulk = ({commit}, parameters) => {
 export const fetchItemIdInSequence = ({commit}, { collectionId, sequenceId, itemPosition }) => {
 
     return new Promise ((resolve, reject) => {
-        axios.tainacanApi.get(`/collection/${collectionId}/sequence-edit/${sequenceId}/${itemPosition}`)
+        const endpoint = hexPath`/collection/${collectionId}/sequence-edit/${sequenceId}/${itemPosition}`;
+        if (endpoint == null) {
+            reject(new Error('Invalid sequence id.'));
+            return;
+        }
+
+        axios.tainacanApi.get(endpoint)
             .then(response => {
                 commit('setItemIdInSequence', response.data);
                 resolve(response.data);
             })
             .catch(error => {
-                console.log(error);
                 reject(error);
             });
     });

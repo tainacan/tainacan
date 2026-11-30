@@ -187,7 +187,7 @@ abstract class Metadata_Type  {
      */
     public function set_options( $options ) {
         $options = $options ?? '';
-        $this->options = ( is_array( $options ) ) ? $options : (!is_array(unserialize( $options )) ? [] : unserialize( $options ));
+        $this->options = tainacan_maybe_unserialize_array( $options );
     }
     
     public function set_default_options(Array $options) {
@@ -302,6 +302,15 @@ abstract class Metadata_Type  {
     public function set_manage_multiple_input( $manage_multiple_input ) {
         $this->manage_multiple_input = (bool) $manage_multiple_input;
     }
+
+	/**
+	 * Whether stored values and queries for this type may keep anchor tags.
+	 *
+	 * @return bool
+	 */
+	public function allows_links() {
+		return false;
+	}
 	
 	/**
 	* Gets a slug based on the class name to represent the metadata type

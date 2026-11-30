@@ -6,16 +6,39 @@ defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 
 trait Exporter_Handler_Cell {
 
+	function validate_options() {
+		if ( empty( $this->get_collections() ) ) {
+			return __('The source collection is required.', 'tainacan');
+		}
+
+		if ( strlen( $this->get_option('delimiter') ) !== 1 ) {
+			if ( $this instanceof \Tainacan\Exporter\XLSX_Exporter ) {
+				return __('The compound children delimiter must be a single character.', 'tainacan');
+			}
+			return __('The CSV delimiter must be a single character.', 'tainacan');
+		}
+
+		if ( strlen( $this->get_option('enclosure') ) !== 1 ) {
+			return __('The enclosure must be a single character.', 'tainacan');
+		}
+
+		if ( $this->get_option('delimiter') === $this->get_option('enclosure') ) {
+			return __('The delimiter and the enclosure must be different characters.', 'tainacan');
+		}
+
+		return true;
+	}
+
 	function str_putcsv($input, $delimiter = ',', $enclosure = '"') {
 		// Open a memory "file" for read/write...
-		$fp = fopen('php://temp', 'r+');
+		$fp = fopen('php://temp', 'r+'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream so fputcsv() can format one row. There is no disk file.
 		
 		fputcsv($fp, $input, $delimiter, $enclosure);
 		rewind($fp);
 		//Getting detailed stats to check filesize:
 		$fstats = fstat($fp);
-		$data = fread($fp, $fstats['size']);
-		fclose($fp);
+		$data = fread($fp, $fstats['size']); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Read the formatted row back from the in-memory stream.
+		fclose($fp); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the in-memory stream used to format one CSV row.
 		return rtrim($data, "\n");
 	}
 

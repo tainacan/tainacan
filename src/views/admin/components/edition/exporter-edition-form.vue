@@ -23,7 +23,10 @@
                 <div 
                         v-if="exporterSession.options_form"
                         class="column is-gapless">
-                    <form id="exporterOptionsForm">
+                    <form
+                            id="exporterOptionsForm"
+                            @input="checkOptionsForm"
+                            @change="checkOptionsForm">
                         <div v-html="exporterSession.options_form" />
                     </form>
                 </div>
@@ -34,20 +37,29 @@
                             :label="$i18n.get('label_source_collection')">
                         <span class="required-metadatum-asterisk">*</span>
                         <br>
-                        <b-select
-                                v-model="selectedCollection"
-                                expanded
-                                :loading="isFetchingCollections"
+                        <b-autocomplete
+                                id="tainacan-select-source-collection"
+                                v-model="collectionSearch"
+                                v-a11y-autocomplete="{ appendToBody: true }"
                                 :placeholder="$i18n.get('instruction_select_a_collection')"
-                                :required="true"
-                                @update:model-value="formErrorMessage = null">
-                            <option
-                                    v-for="collection in collections"
-                                    :key="collection.id"
-                                    :value="collection.id">
-                                {{ collection.name }}
-                            </option>
-                        </b-select>
+                                :data="collections"
+                                field="name"
+                                clearable
+                                icon-right="menu-down"
+                                :loading="isFetchingCollections"
+                                :append-to-body="true"
+                                open-on-focus
+                                expanded
+                                check-infinite-scroll
+                                @select="onSelectCollection"
+                                @focus="browseCollections"
+                                @active="onCollectionSuggestionsActive"
+                                @typing="fetchCollections"
+                                @infinite-scroll="fetchMoreCollections">
+                            <template #empty>
+                                {{ $i18n.get('info_no_options_found') }}
+                            </template>
+                        </b-autocomplete>
                     </b-field>
 
                     <transition name="filter-item">
@@ -128,7 +140,7 @@
 <script>
 
     import { mapActions } from 'vuex';
-
+    import { tainacanApi, CancelToken, isCancel } from '../../js/axios/axios';
     export default {
         name: "ExporterEditionForm",
         data() {
@@ -137,13 +149,26 @@
                 exporterName: '',
                 collections: [],
                 isFetchingCollections: false,
+                collectionSearch: '',
+                committedCollectionName: '',
+                collectionSearchQuery: '',
+                collectionSearchCancel: null,
+                collectionsPage: 1,
+                totalCollectionPages: 0,
                 selectedMapping: undefined,
                 selectedCollection: undefined,
                 sendEmail: '0',
                 runButtonLoading: false,
                 exporterSession: {},
+                optionsFormIsValid: true,
                 formErrorMessage: '',
                 isLoading: false
+            }
+        },
+        watch: {
+            collectionSearch(name) {
+                if (!name)
+                    this.onSelectCollection(null);
             }
         },
         created() {
@@ -158,20 +183,15 @@
                     this.selectedMapping = this.exporterSession.mapping_selected;
                     
                     this.isLoading = false;
-                });
-
-            this.isFetchingCollections = true;
-
-            this.fetchCollections({ page: 1, collectionsPerPage: -1})
-                .then(response => {
-                    this.collections = response.collections;
-                    this.isFetchingCollections = false;
+                    this.$nextTick(this.checkOptionsForm);
                 })
-                .catch(error => {
-                    this.isFetchingCollections = false;
-                    this.$console.error(error);
+                .catch((error) => {
+                    this.applyApiFormError(error);
+                    this.isLoading = false;
                 });
 
+            if (this.selectedCollection != undefined)
+                this.fetchSelectedCollection(this.selectedCollection);
 
             // Set exporter's name
             this.fetchAvailableExporters().then((exporterTypes) => {
@@ -191,7 +211,10 @@
                         }
                     }
                 );
-            });
+            }).catch(() => {});
+        },
+        beforeUnmount() {
+            this.cancelCollectionSearch();
         },
         methods: {
             ...mapActions('exporter', [
@@ -200,9 +223,122 @@
                 'updateExporterSession',
                 'runExporterSession'
             ]),
-            ...mapActions('collection', [
-                'fetchCollections'
-            ]),
+            applyApiFormError(error) {
+                const data = error && error.response && error.response.data;
+                const message = data && typeof data.error_message === 'string' ? data.error_message : '';
+                if (message)
+                    this.$claimApiError(error);
+                this.formErrorMessage = message;
+            },
+            fetchSelectedCollection(id) {
+                return tainacanApi.get('/collections/' + id + '?fetch_only=name,id')
+                    .then(res => {
+                        const name = res.data && res.data.name ? res.data.name : String(id);
+                        this.committedCollectionName = name;
+                        this.collectionSearch = name;
+                    })
+                    .catch(error => {
+                        this.$console.error(error);
+                        this.committedCollectionName = String(id);
+                        this.collectionSearch = String(id);
+                    });
+            },
+            onCollectionSuggestionsActive(isOpen) {
+                if (isOpen)
+                    return;
+
+                if (this.selectedCollection && this.committedCollectionName && this.collectionSearch !== this.committedCollectionName)
+                    this.collectionSearch = this.committedCollectionName;
+            },
+            cancelCollectionSearch() {
+                if (this.collectionSearchCancel) {
+                    this.collectionSearchCancel.cancel('Collection search canceled.');
+                    this.collectionSearchCancel = null;
+                }
+            },
+            beginCollectionSearch() {
+                this.cancelCollectionSearch();
+                this.collectionSearchCancel = CancelToken.source();
+            },
+            browseCollections() {
+                this.collectionSearchQuery = '';
+                this.collectionsPage = 1;
+                this.totalCollectionPages = 0;
+                this.beginCollectionSearch();
+                this.isFetchingCollections = true;
+                this.loadCollectionPage('');
+            },
+            fetchCollections: _.debounce(function(search) {
+                const query = search || '';
+
+                if (this.committedCollectionName && query === this.committedCollectionName)
+                    return;
+
+                if (query !== this.collectionSearchQuery) {
+                    this.collectionSearchQuery = query;
+                    this.collectionsPage = 1;
+                    this.totalCollectionPages = 0;
+                }
+
+                if (this.totalCollectionPages > 0 && this.collectionsPage > this.totalCollectionPages)
+                    return;
+
+                this.beginCollectionSearch();
+                this.isFetchingCollections = true;
+                this.loadCollectionPage(query);
+            }, 500),
+            fetchMoreCollections: _.debounce(function() {
+                this.fetchCollections(this.collectionSearchQuery);
+            }, 250),
+            loadCollectionPage(query) {
+                const source = this.collectionSearchCancel;
+                let endpoint = '/collections?paged=' + this.collectionsPage + '&perpage=12&fetch_only=name,id&order=asc&orderby=title';
+                if (query)
+                    endpoint += '&search=' + encodeURIComponent(query);
+
+                return tainacanApi.get(endpoint, { cancelToken: source.token })
+                    .then(res => {
+                        if (this.collectionSearchCancel !== source)
+                            return;
+
+                        const pageCollections = Array.isArray(res.data) ? res.data : [];
+
+                        if (this.collectionsPage === 1)
+                            this.collections = pageCollections;
+                        else {
+                            for (let collection of pageCollections)
+                                this.collections.push(collection);
+                        }
+
+                        this.totalCollectionPages = res.headers['x-wp-totalpages'] ? Number(res.headers['x-wp-totalpages']) : 0;
+                        this.collectionsPage++;
+
+                        this.isFetchingCollections = false;
+                    })
+                    .catch(error => {
+                        if (isCancel(error) || this.collectionSearchCancel !== source)
+                            return;
+
+                        this.$console.error(error);
+                        this.isFetchingCollections = false;
+                    });
+            },
+            onSelectCollection(collection) {
+                this.formErrorMessage = null;
+
+                if (!collection || !collection.id) {
+                    if (this.collectionSearch || (this.selectedCollection == undefined && !this.committedCollectionName))
+                        return;
+
+                    this.committedCollectionName = '';
+                    this.selectedCollection = undefined;
+                    return;
+                }
+
+                this.committedCollectionName = collection.name || '';
+                this.collectionSearch = this.committedCollectionName;
+                this.selectedCollection = collection.id;
+            },
             runExporter(){
                 this.runButtonLoading = true;
 
@@ -239,19 +375,29 @@
                                     this.$router.push(this.$routerHelper.getProcessesPath(bgp.bg_process_id));
                                 })
                                 .catch((error) => {
-                                    this.formErrorMessage = error.error_message;
+                                    this.applyApiFormError(error);
                                     this.runButtonLoading = false;
                                 });
                         }
 
                     })
                     .catch((error) => {
-                        this.formErrorMessage = error.error_message;
+                        this.applyApiFormError(error);
                         this.runButtonLoading = false;
                     }); 
             },
+            checkOptionsForm() {
+                const formElement = document.getElementById('exporterOptionsForm');
+                if (!formElement) {
+                    this.optionsFormIsValid = !this.exporterSession.options_form;
+                    return;
+                }
+                const controls = formElement.querySelectorAll('input, select, textarea');
+                this.optionsFormIsValid = Array.from(controls).every((control) => control.checkValidity());
+            },
             formIsValid(){
                 return (
+                    this.optionsFormIsValid &&
                     ((this.exporterSession.manual_collection && this.selectedCollection) || !this.exporterSession.manual_collection) &&
                     ((!this.exporterSession.accept_no_mapping && this.selectedMapping) ||
                         this.exporterSession.accept_no_mapping) &&

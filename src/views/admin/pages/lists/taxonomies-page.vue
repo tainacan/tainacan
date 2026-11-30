@@ -199,7 +199,8 @@
                         <a
                                 :id="'taxonomies-status-tab-' + statusOption.slug"
                                 v-tooltip="{
-                                    content: $i18n.getWithVariables('info_%s_tab_' + statusOption.slug,[$i18n.get('taxonomies')]),
+                                    content: $i18n.getEntityStatusTabTooltip('taxonomies', statusOption.slug),
+                                    disabled: $i18n.getEntityStatusTabTooltip('taxonomies', statusOption.slug) === '',
                                     autoHide: true,
                                     placement: 'auto',
                                     popperClass: ['tainacan-tooltip', 'tooltip', 'tainacan-repository-tooltip']
@@ -428,16 +429,12 @@
                     .then((newOrder) => {
                         this.order = newOrder;
                     })
-                    .catch(() => {
-                        this.$console.log("Error settings user prefs for taxonomies order")
-                    });
+                    .catch(() => undefined);
                 this.$userPrefs.set('taxonomies_order_by', newOrderBy)
                     .then((newOrderBy) => {
                         this.orderBy = newOrderBy;
                     })
-                    .catch(() => {
-                        this.$console.log("Error settings user prefs for taxonomies orderby")
-                    });
+                    .catch(() => undefined);
                 this.page = 1;
                 this.order = newOrder;
                 this.orderBy = newOrderBy;
@@ -450,9 +447,7 @@
                         .then((newValue) => {
                             this.taxonomiesPerPage = newValue;
                         })
-                        .catch(() => {
-                            this.$console.log("Error settings user prefs for taxonomies per page")
-                        });
+                        .catch(() => undefined);
                     this.page = 1;
                     this.taxonomiesPerPage = value;
                     this.load();

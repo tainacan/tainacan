@@ -29,7 +29,7 @@ classDiagram
         +get_name()
         +insert(obj)
         +insert_metadata(obj, prop, diffs)
-        +maybe_add_slashes(value)
+        +maybe_add_slashes(value, remove_links)
         +fetch_output(WP_Query, output)
         +parse_fetch_args(args)
         +get_default_properties(map)
@@ -50,7 +50,7 @@ classDiagram
         -insert_thumbnail(obj, diffs)
         +get_descendants_ids(id, depth)
         +get_capabilities()
-        #sanitize_value(content)
+        #sanitize_value(content, remove_links)
     }
     class Filters {
         +entities_type : mixed
@@ -71,6 +71,7 @@ classDiagram
         +order_result(result, collection, include_disabled)
         +hook_delete_when_metadata_deleted(metadatum, permanent)
         +hook_update_when_metadata_saved_as_private(metadatum)
+        +fetch_by_collections(args, collection_ids)
     }
     Repository ..> Filters
     Repository ..> Repository
@@ -455,6 +456,33 @@ public hook_update_when_metadata_saved_as_private(mixed $metadatum): mixed
 
 ***
 
+### fetch_by_collections
+
+Fetch filters across collections.
+
+```php
+public fetch_by_collections(array $args = [], array $collection_ids = []): array
+```
+
+Repository filters are not included. Only filters with
+display_in_repository_level_lists other than "no" are returned. Each
+readable collection is loaded with an unpaginated query, then its filters
+— including inherited ones — are ordered with fetch_by_collection().
+The collection paired with each list is the one whose order was applied.
+
+**Parameters:**
+
+| Parameter         | Type      | Description                                           |
+|-------------------|-----------|-------------------------------------------------------|
+| `$args`           | **array** | Args forwarded to fetch_by_collection().              |
+| `$collection_ids` | **array** | Limit the scan to these collections. Empty means all. |
+
+**Return Value:**
+
+List of [ 'filters' => Entities\Filter[], 'collection' => Entities\Collection ].
+
+***
+
 ## Inherited methods
 
 ### disable_logs
@@ -609,14 +637,15 @@ on error
 ### maybe_add_slashes
 
 ```php
-public maybe_add_slashes(mixed $value): mixed
+public maybe_add_slashes(mixed $value, mixed $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type      | Description |
-|-----------|-----------|-------------|
-| `$value`  | **mixed** |             |
+| Parameter       | Type      | Description |
+|-----------------|-----------|-------------|
+| `$value`        | **mixed** |             |
+| `$remove_links` | **mixed** |             |
 
 ***
 
@@ -1031,15 +1060,18 @@ Object with all the capabilities as member variables.
 
 ### sanitize_value
 
+Sanitize post HTML, optionally removing anchor tags while keeping their text.
+
 ```php
-protected sanitize_value(mixed $content): mixed
+protected sanitize_value(mixed $content, bool $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter  | Type      | Description |
-|------------|-----------|-------------|
-| `$content` | **mixed** |             |
+| Parameter       | Type      | Description                          |
+|-----------------|-----------|--------------------------------------|
+| `$content`      | **mixed** | Value to sanitize.                   |
+| `$remove_links` | **bool**  | Whether anchor tags must be removed. |
 
 ***
 

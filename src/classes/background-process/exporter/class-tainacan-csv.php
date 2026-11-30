@@ -71,9 +71,9 @@ class CSV extends Exporter {
 				if (is_object($metadatum)) {
 					$fto = $metadatum->get_metadata_type_object();
 					if (is_object($fto)) {
-						if ( method_exists($fto, 'get_value_as_html') ) {
+						if ( method_exists($fto, 'get_value_as_string') ) {
 							$fto->output_date_format = 'Y-m-d';
-							$date_value = $fto->get_value_as_html($meta);
+							$date_value = $fto->get_value_as_string($meta);
 						}
 					}
 				} 
@@ -112,8 +112,8 @@ class CSV extends Exporter {
 		
 		$line = [];
 		if ($mapper) {
-			foreach ($mapper->metadata as $meta_slug => $meta) {
-				$line[] = $meta['field'] ?? $meta_slug;
+			foreach ( $this->get_mapped_metadata_slugs() as $meta_slug ) {
+				$line[] = $mapper->metadata[ $meta_slug ]['field'] ?? $meta_slug;
 			}
 		} else {
 			$line = ['special_item_id'];
@@ -206,7 +206,7 @@ class CSV extends Exporter {
 				</span>
 			</label>
 			<div class="control is-clearfix">
-				<input class="input" type="text" name="delimiter" maxlength="1" value="<?php echo esc_attr($this->get_option('delimiter')); ?>">
+				<input class="input" type="text" name="delimiter" maxlength="1" required value="<?php echo esc_attr($this->get_option('delimiter')); ?>">
 			</div>
 		</div>
 
@@ -228,7 +228,7 @@ class CSV extends Exporter {
 					</div>
 			</span>
 			<div class="control is-clearfix">
-				<input class="input" type="text" name="enclosure" value="<?php echo esc_attr($this->get_option('enclosure')); ?>">
+				<input class="input" type="text" name="enclosure" maxlength="1" required value="<?php echo esc_attr($this->get_option('enclosure')); ?>">
 			</div>
 		</div>
 

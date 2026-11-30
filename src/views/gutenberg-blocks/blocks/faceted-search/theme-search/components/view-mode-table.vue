@@ -115,7 +115,7 @@
                                     v-if="column.display"
                                     class="column-default-width"
                                     :class="{
-                                        'metadata-type-textarea': column.metadata_type_object != undefined && column.metadata_type_object.component == 'tainacan-textarea',
+                                        'metadata-type-textarea': column.metadata_type_object != undefined && column.metadata_type_object.component === 'tainacan-textarea',
                                         'thumbnail-cell': column.metadatum == 'row_thumbnail',
                                         'column-main-content' : column.metadata_type_object != undefined ? (column.metadata_type_object.related_mapped_prop == 'title') : false,
                                         'column-needed-width column-align-right' : column.metadata_type_object != undefined ? (column.metadata_type_object.primitive_type == 'float' || 
@@ -147,7 +147,7 @@
                                             }"
                                             :aria-label="column.name + ': ' + (item.title != undefined && item.title != '' ? item.title : $i18n.get('label_value_not_provided'))"
                                             v-html="`<span class='sr-only'>` + column.name + ': </span>' + (item.title != undefined && item.title != '' ? item.title : `<span class='has-text-grey is-italic'>` + $i18n.get('label_value_not_provided') + `</span>`)" />
-                                    <p
+                                    <div
                                             v-if="!collectionId &&
                                                 column.metadata_type_object != undefined && 
                                                 column.metadata_type_object.related_mapped_prop == 'description'"
@@ -162,8 +162,9 @@
                                                 placement: 'auto-start',
                                                 popperClass: ['tainacan-tooltip', 'tooltip']
                                             }"
+                                            class="metadata-value"
                                             v-html="`<span class='sr-only'>` + column.name + ': </span>' + (item.description != undefined && item.description != '' ? item.description : `<span class='has-text-grey is-italic'>` + $i18n.get('label_value_not_provided') + `</span>`)" />
-                                    <p
+                                    <div
                                             v-if="item.metadata != undefined &&
                                                 column.metadatum !== 'row_thumbnail' &&
                                                 column.metadatum !== 'row_actions' &&
@@ -176,19 +177,21 @@
                                                     show: 500,
                                                     hide: 300,
                                                 },
-                                                popperClass: [ 'tainacan-tooltip', 'tooltip', column.metadata_type_object != undefined && column.metadata_type_object.component == 'tainacan-textarea' ? 'metadata-type-textarea' : '' ],
+                                                popperClass: [ 'tainacan-tooltip', 'tooltip', column.metadata_type_object != undefined && column.metadata_type_object.component === 'tainacan-textarea' ? 'metadata-type-textarea' : '' ],
                                                 content: renderMetadataWithLabel(item.metadata, column) != '' ? renderMetadataWithLabel(item.metadata, column) : `<span class='has-text-grey is-italic'>` + $i18n.get('label_value_not_provided') + `</span>`,
                                                 html: true,
                                                 autoHide: false,
                                                 placement: 'auto-start'
                                             }"
+                                            class="metadata-value"
                                             v-html="renderMetadataWithLabel(item.metadata, column) != '' ? renderMetadataWithLabel(item.metadata, column) : `<span class='has-text-grey is-italic'>` + $i18n.get('label_value_not_provided') + `</span>`" />
 
                                     <span v-if="column.metadatum == 'row_thumbnail'">
                                         <img 
                                                 :alt="item.thumbnail_alt ? item.thumbnail_alt : ''"
                                                 class="table-thumb" 
-                                                :src="$thumbHelper.getSrc(item['thumbnail'], 'tainacan-small', item.document_mimetype)">
+                                                :src="$thumbHelper.getSrc(item['thumbnail'], 'tainacan-small', item.document_mimetype)"
+                                                :srcset="$thumbHelper.getSrcSet(item['thumbnail'], 'tainacan-small', item.document_mimetype)">
                                         <div class="skeleton" />
                                     </span> 
                                 </a>

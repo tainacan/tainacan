@@ -83,14 +83,13 @@
                     <a 
                             :id="isNaN(item.id) ? item.id : 'item-id-' + item.id"
                             :href="item.url">
-                        <blur-hash-image
+                        <tainacan-progressive-image
                                 :height="$thumbHelper.getHeight(item['thumbnail'], imageSize)"
                                 :width="$thumbHelper.getWidth(item['thumbnail'], imageSize)"
                                 :src="$thumbHelper.getSrc(item['thumbnail'], imageSize, item['document_mimetype'])"
                                 :srcset="$thumbHelper.getSrcSet(item['thumbnail'], imageSize, item['document_mimetype'])"
                                 :hash="$thumbHelper.getBlurhashString(item['thumbnail'], imageSize)"
-                                :alt="item.thumbnail_alt ? item.thumbnail_alt : (item && item.title ? item.title : '')"
-                                :transition-duration="500" />
+                                :alt="item.thumbnail_alt ? item.thumbnail_alt : (item && item.title ? item.title : '')" />
                         <span 
                                 v-if="!hideTitle"
                                 :style="variableItemsWidth ? ('max-width: ' + $thumbHelper.getWidth(item['thumbnail'], imageSize) + 'px') : ''">
@@ -176,7 +175,11 @@ export default {
         collectionBackgroundColor: String,
         collectionTextColor: String,
         tainacanApiRoot: String,
-        variableItemsWidth: Boolean
+        variableItemsWidth: Boolean,
+        order: String,
+        orderBy: String,
+        orderByMetaKey: String,
+        randomOrder: Boolean
     },
     data() {
         return {
@@ -289,10 +292,25 @@ export default {
                 else
                     this.paged = 1;
 
+                // Random mode only changes the request, leaving the chosen sort intact.
+                if (this.randomOrder) {
+                    queryObject.orderby = 'rand';
+                    delete queryObject.order;
+                    delete queryObject.metakey;
+                } else {
+                    // Older carousel markup keeps its sort in the search URL.
+                    const orderBy = this.orderBy || queryObject.orderby;
+                    queryObject.orderby = orderBy && orderBy != 'rand' ? orderBy : 'date';
+                    if (typeof this.order === 'string' && this.order !== '')
+                        queryObject.order = this.order;
+                    if (typeof this.orderByMetaKey === 'string' && this.orderByMetaKey !== '')
+                        queryObject.metakey = this.orderByMetaKey;
+                }
+
                 // Remove unecessary queries
                 delete queryObject.admin_view_mode;
                 delete queryObject.fetch_only_meta;
-                
+
                 endpoint = endpoint.split('?')[0] + '?' + qs.stringify(queryObject) + '&fetch_only=title,url,thumbnail';
                 
                 this.tainacanAxios.get(endpoint, { cancelToken: this.itemsRequestSource.token })

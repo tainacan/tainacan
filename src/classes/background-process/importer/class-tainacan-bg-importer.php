@@ -33,6 +33,47 @@ class Background_Importer extends Background_Process {
 	private function set_finish_status( $status ){
 		$this->finish_status = $status;
 	}
+
+	public function close( $key, $status = 'finished' ) {
+
+		// A process that errored but still has retries left is re-queued by the
+		// parent, and the next attempt needs the source file to run. Deleting it
+		// here makes every retry fail on a missing source file (see issue #1249),
+		// so only delete it once the process is really going to end.
+		if ( ! $this->get_retry_state( $key, $status ) ) {
+
+			$batch = $this->get_batch_by_key( $key );
+			$data = $batch->data;
+
+			if (
+				! empty( $data['tmp_file_id'] ) &&
+				! empty( $data['class_name'] ) &&
+				class_exists( $data['class_name'] )
+			) {
+				$class_name = $data['class_name'];
+				$importer = new $class_name( $data );
+
+				if (
+					method_exists( $importer, 'delete_source_file' ) &&
+					! $importer->delete_source_file()
+				) {
+					$this->write_error_log(
+						$key,
+						[[
+							'datetime' => gmdate( 'Y-m-d H:i:s' ),
+							'message'  => 'Failed to delete importer source file.'
+						]]
+					);
+
+					if ( $status === 'finished' ) {
+						$status = 'finished-errors';
+					}
+				}
+			}
+		}
+
+		return parent::close( $key, $status );
+	}
 	
 	function task($batch) {
 
@@ -67,7 +108,6 @@ class Background_Importer extends Background_Process {
 			return $batch;
 		}
 		return false;
-		
 		
 	}
 

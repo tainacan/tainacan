@@ -195,7 +195,7 @@ class REST_Reports_Controller extends REST_Controller {
 				'schema' => array($this, 'get_activities_schema'),
 			)
 		);
-		register_rest_route($this->namespace, $this->rest_base . '/collection/(?P<collection_id>[\d]+)/metadata/(?P<metadata_id>[\d]+)',
+		register_rest_route($this->namespace, $this->rest_base . '/collection/(?P<collection_id>[\d]+)/metadata/(?P<metadatum_id>[\d]+)',
 			array(
 				array(
 					'methods'             => \WP_REST_Server::READABLE,
@@ -212,7 +212,7 @@ class REST_Reports_Controller extends REST_Controller {
 								'type'				=> 'string',
 								'required' 			=> true,
 							],
-							'metadata_id' => [
+							'metadatum_id' => [
 								'description'       => __('Metadatum ID.', 'tainacan'),
 								'type'				=> 'string',
 								'required' 			=> true,
@@ -226,8 +226,35 @@ class REST_Reports_Controller extends REST_Controller {
 		);
 	}
 
+	/**
+	 * Repository reports match the Reports screen (manage_tainacan).
+	 * Collection reports require management of that collection. manage_tainacan and
+	 * manage_tainacan_collection_all are not expanded into manage_tainacan_collection_{id},
+	 * so each one is checked on its own.
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return bool
+	 */
 	public function reports_permissions_check($request) {
-		return \is_user_logged_in() && current_user_can('read');
+		$collection_id = isset( $request['collection_id'] ) ? absint( $request['collection_id'] ) : 0;
+
+		if ( $collection_id ) {
+			return $this->current_user_can_read_collection_reports( $collection_id );
+		}
+
+		return current_user_can( 'manage_tainacan' );
+	}
+
+	/**
+	 * @param int $collection_id
+	 * @return bool
+	 */
+	private function current_user_can_read_collection_reports( $collection_id ) {
+		$collection_id = absint( $collection_id );
+
+		return current_user_can( 'manage_tainacan' )
+			|| current_user_can( 'manage_tainacan_collection_all' )
+			|| current_user_can( 'manage_tainacan_collection_' . $collection_id );
 	}
 
 	public function get_collections($request) {
@@ -285,11 +312,17 @@ class REST_Reports_Controller extends REST_Controller {
 		if(isset($request['collection_id'])) {
 			$collection_id = $request['collection_id'];
 			
+			// Check existence before the cache: a report cached for a week must not
+			// keep answering 200 after the collection is deleted.
+			$collection = $this->collections_repository->fetch($collection_id);
+			if ( ! $collection instanceof Entities\Collection ) {
+				return $this->not_found( __('A collection with this ID was not found', 'tainacan'), 'collection_id', $collection_id );
+			}
+
 			$key_cache_object = 'summary_' . $collection_id;
 			$cached_object = $this->get_cache_object($key_cache_object, $request);
 			if($cached_object !== false ) return new \WP_REST_Response($cached_object, 200);
-			
-			$collection = $this->collections_repository->fetch($collection_id);
+
 			$total_items = wp_count_posts( $collection->get_db_identifier(), 'readable' );
 			if (isset($total_items->publish) ||
 				isset($total_items->private) ||
@@ -423,6 +456,9 @@ class REST_Reports_Controller extends REST_Controller {
 		);
 		$taxonomy_id = $request['taxonomy_id'];
 		$taxonomy = $this->taxonomy_repository->fetch($taxonomy_id);
+		if ( ! $taxonomy instanceof Entities\Taxonomy ) {
+			return $this->not_found( __('A taxonomy with this ID was not found', 'tainacan'), 'taxonomy_id', $taxonomy_id );
+		}
 		$taxonomy_identifier = $taxonomy->get_db_identifier();
 		$taxonomy_total_terms = wp_count_terms(array('taxonomy' => $taxonomy_identifier, 'hide_empty' => false) );
 		$limit = 100;
@@ -461,17 +497,28 @@ class REST_Reports_Controller extends REST_Controller {
 			'list' => array()
 		);
 		$collection_id = $request['collection_id'];
-		$taxonomy_metadata_id = $request['metadata_id'];
+		$taxonomy_metadata_id = $request['metadatum_id'];
 		$parent_id = 0;
 		if ( isset($request['parent']) ) {
 			$parent_id = (int) $request['parent'];
 		}
 		
+		// Check existence before the cache: a report cached for a week must not
+		// keep answering 200 after the collection or the metadatum is deleted.
+		$collection = $this->collections_repository->fetch($collection_id);
+		if ( ! $collection instanceof Entities\Collection ) {
+			return $this->not_found( __('A collection with this ID was not found', 'tainacan'), 'collection_id', $collection_id );
+		}
+
+		$metadatum = $this->metadatum_repository->fetch($taxonomy_metadata_id);
+		if ( ! $metadatum instanceof Entities\Metadatum ) {
+			return $this->not_found( __('A metadatum with this ID was not found', 'tainacan'), 'metadatum_id', $taxonomy_metadata_id );
+		}
+
 		$key_cache_object = "facet_taxonomy_$taxonomy_metadata_id-$collection_id-$parent_id";
 		$cached_object = $this->get_cache_object($key_cache_object, $request);
 		if($cached_object !== false ) return new \WP_REST_Response($cached_object, 200);
 
-		$metadatum = $this->metadatum_repository->fetch($taxonomy_metadata_id);
 		$metadatum_type = $metadatum->get_metadata_type();
 		if($metadatum_type != 'Tainacan\Metadata_Types\Taxonomy') {
 			return new \WP_REST_Response([
@@ -519,11 +566,17 @@ class REST_Reports_Controller extends REST_Controller {
 		if(isset($request['collection_id'])) {
 			$collection_id = $request['collection_id'];
 
+			// Check existence before the cache: a report cached for a week must not
+			// keep answering 200 after the collection is deleted.
+			$collection = $this->collections_repository->fetch( $collection_id );
+			if ( ! $collection instanceof Entities\Collection ) {
+				return $this->not_found( __('A collection with this ID was not found', 'tainacan'), 'collection_id', $collection_id );
+			}
+
 			$key_cache_object = 'stats_collection_metadata_' . $collection_id;
 			$cached_object = $this->get_cache_object($key_cache_object, $request);
 			if($cached_object !== false ) return new \WP_REST_Response($cached_object, 200);
 
-			$collection = new Entities\Collection( $collection_id );
 			$result_metadatum = $this->metadatum_repository->fetch_by_collection( $collection, [] );
 			$response['totals']['metadata']['total'] = count($result_metadatum);
 			$meta_ids=[];
@@ -614,11 +667,12 @@ class REST_Reports_Controller extends REST_Controller {
 
 		$collection_post_type = sanitize_key( $collection_post_type );
 		$meta_placeholders    = implode( ', ', array_fill( 0, count( $meta_ids ), '%d' ) );
-		$params               = array_merge( $meta_ids, [ $collection_post_type ], $meta_ids, [ $collection_post_type ], $meta_ids );
+		// Placeholder order: item total, then each IN() list of meta IDs followed by its post type.
+		$params               = array_merge( [ (int) $total_items ], $meta_ids, [ $collection_post_type ], $meta_ids, [ $collection_post_type ], $meta_ids );
 
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.NotPrepared
-		$sql_statement = $wpdb->prepare(
-			"SELECT p.post_title AS 'name', pp.post_title AS 'parent_name', p.id AS id, IFNULL(((m.total/$total_items) * 100), 0) as fill_percentage
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $params supplies the item total, one value for each generated %d, and the two %s post type placeholders.
+		$res = $wpdb->get_results( $wpdb->prepare(
+			"SELECT p.post_title AS 'name', pp.post_title AS 'parent_name', p.id AS id, IFNULL(((m.total/%d) * 100), 0) as fill_percentage
 			FROM
 				$wpdb->posts p 
 				LEFT JOIN $wpdb->posts pp ON (p.post_parent = pp.id)
@@ -626,7 +680,9 @@ class REST_Reports_Controller extends REST_Controller {
 				(
 					SELECT meta_key, count(DISTINCT post_id) AS total
 					FROM $wpdb->postmeta 
-					WHERE $wpdb->postmeta.meta_key IN ($meta_placeholders)
+					WHERE $wpdb->postmeta.meta_key IN ("
+					. $meta_placeholders // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $meta_placeholders is a generated list of %d tokens.
+					. ")
 						AND $wpdb->postmeta.post_id IN ( 
 							SELECT id
 							FROM $wpdb->posts
@@ -642,7 +698,9 @@ class REST_Reports_Controller extends REST_Controller {
 							FROM $wpdb->postmeta
 							WHERE meta_key='_option_taxonomy_id'
 						) mt ON tt.taxonomy = mt.tax_id
-					WHERE mt.meta_key IN ($meta_placeholders)
+					WHERE mt.meta_key IN ("
+					. $meta_placeholders // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $meta_placeholders is a generated list of %d tokens.
+					. ")
 						AND tr.object_id IN (
 							SELECT id
 							FROM $wpdb->posts
@@ -651,11 +709,11 @@ class REST_Reports_Controller extends REST_Controller {
 					GROUP BY mt.meta_key
 				) m
 				ON (p.id = m.meta_key)
-				WHERE p.id IN($meta_placeholders)",
+				WHERE p.id IN ("
+				. $meta_placeholders // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $meta_placeholders is a generated list of %d tokens.
+				. ")",
 			...$params
-		);
-		$res = $wpdb->get_results($sql_statement);
-		//return ['t' => $res, 's' => $sql_statement];
+		) );
 		return $res;
 	}
 
@@ -695,11 +753,12 @@ class REST_Reports_Controller extends REST_Controller {
 		if(isset($request['collection_id'])) { 
 			$collection_id = $request['collection_id'];
 		}
+		$collection_key = ( false === $collection_id ) ? '' : '_' . $collection_id;
 
 		if( isset($request['start']) ) {
 			$start = new \DateTime($request['start']);
 
-			$key_cache_object = 'activities_' . $start->format('Y-m-d') . '_' . $collection_id;
+			$key_cache_object = 'activities_' . $start->format('Y-m-d') . $collection_key;
 			$cached_object = $this->get_cache_object($key_cache_object, $request);
 			if($cached_object !== false ) return new \WP_REST_Response($cached_object, 200);
 
@@ -712,7 +771,7 @@ class REST_Reports_Controller extends REST_Controller {
 				'end' => $end->format('Y-m-d H:i:s')
 			];
 		} else {
-			$key_cache_object = 'activities_' . $collection_id;
+			$key_cache_object = 'activities' . $collection_key;
 			$cached_object = $this->get_cache_object($key_cache_object, $request);
 			if($cached_object !== false ) return new \WP_REST_Response($cached_object, 200);
 			$end = (new \DateTime())->add(new \DateInterval('P1D'))->setTime(0,0,0);
@@ -747,41 +806,18 @@ class REST_Reports_Controller extends REST_Controller {
 		
 		$start = $interval['start'];
 		$end = $interval['end'];
-		/**
-		 * Temporary fallback for sites that cannot run the WP-CLI log migration command.
-		 * The TAINACAN_USE_DEPRECATED_LOGS constant must be manually defined in wp-config.php to enable this behavior.
-		 * This block will be removed in future versions once legacy support is discontinued.
-		 * 
-		 */ 
-		if (!defined('TAINACAN_USE_DEPRECATED_LOGS') || TAINACAN_USE_DEPRECATED_LOGS !== false) {
-			$collection_from = "";
-			if($collection_id !== false) {
-				$collection_from = "INNER JOIN $wpdb->postmeta pm ON p.id = pm.post_id AND (pm.meta_key = %s AND pm.meta_value = %s)";
-				$collection_from = $wpdb->prepare($collection_from, 'collection_id', sanitize_text_field( (string) $collection_id ));
-			}
-			$sql_statement = $wpdb->prepare(
-				"SELECT count(*) as total, DATE(p.post_date) as date
-				FROM $wpdb->posts p $collection_from
-				WHERE p.post_type='tainacan-log' AND p.post_date BETWEEN %s AND %s
-				GROUP BY DATE(p.post_date)
-				ORDER BY DATE(p.post_date)",
-				$start,
-				$end
-			);
-			return $wpdb->get_results($sql_statement);
-		}
-
 		$tainacan_log_table = Repositories\Logs::get_instance()->get_table_name();
 		[ $collection_where, $collection_params ] = $this->build_logs_collection_where( $collection_id );
-		$sql_statement = $wpdb->prepare(
-			"SELECT count(*) as total, DATE(p.date) as date
-			FROM $tainacan_log_table p
-			WHERE p.date BETWEEN %s AND %s AND ($collection_where)
-			GROUP BY DATE(p.date)
-			ORDER BY DATE(p.date)",
-			...array_merge( [ $start, $end ], $collection_params )
-		);
-		return $wpdb->get_results($sql_statement);
+		// Date range placeholders come first. $collection_where adds collection_id = %s only when a collection is set.
+		$params = array_merge( [ $start, $end ], $collection_params );
+		return $wpdb->get_results( $wpdb->prepare( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- The table name comes from Logs::get_table_name(). $collection_where is 1=1 or collection_id = %s, bound after the date range.
+			"SELECT count(*) as total, DATE(p.date) as date FROM "
+			. $tainacan_log_table // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $tainacan_log_table comes from Logs::get_table_name(), $wpdb->prefix . 'tainacan_logs'.
+			. " p WHERE p.date BETWEEN %s AND %s AND ("
+			. $collection_where // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $collection_where is 1=1 or collection_id = %s from build_logs_collection_where().
+			. ") GROUP BY DATE(p.date) ORDER BY DATE(p.date)",
+			...$params
+		) );
 	}
 
 	private function get_activities_general_by_user($collection_id = false, $interval = false) {
@@ -796,37 +832,18 @@ class REST_Reports_Controller extends REST_Controller {
 		
 		$start = $interval['start'];
 		$end = $interval['end'];
-		$sql_statement = "";
-		if (!defined('TAINACAN_USE_DEPRECATED_LOGS') || TAINACAN_USE_DEPRECATED_LOGS !== false) {
-			$collection_from = "";
-			if($collection_id !== false) {
-				$collection_from = "INNER JOIN $wpdb->postmeta pm ON p.id = pm.post_id AND (pm.meta_key = %s AND pm.meta_value = %s)";
-				$collection_from = $wpdb->prepare($collection_from, 'collection_id', sanitize_text_field( (string) $collection_id ));
-			}
-			$sql_statement = $wpdb->prepare(
-				"SELECT p.post_author  as user_id, count(*) as total, DATE(p.post_date) as date
-				FROM $wpdb->posts p $collection_from
-				WHERE p.post_type='tainacan-log' AND p.post_date BETWEEN %s AND %s
-				GROUP BY p.post_author, DATE(p.post_date)
-				ORDER BY DATE(p.post_date)",
-				$start,
-				$end
-			);
-		} else {
-			$tainacan_log_table = Repositories\Logs::get_instance()->get_table_name();
-			[ $collection_where, $collection_params ] = $this->build_logs_collection_where( $collection_id );
-			$sql_statement = $wpdb->prepare(
-				"SELECT p.user_id, count(*) as total, DATE(p.date) as date
-				FROM $tainacan_log_table p
-				WHERE p.date BETWEEN %s AND %s AND ($collection_where)
-				GROUP BY p.user_id, DATE(p.date)
-				ORDER BY DATE(p.date)",
-				...array_merge( [ $start, $end ], $collection_params )
-			);
-		}
-
-		
-		$data =$wpdb->get_results($sql_statement);
+		$tainacan_log_table = Repositories\Logs::get_instance()->get_table_name();
+		[ $collection_where, $collection_params ] = $this->build_logs_collection_where( $collection_id );
+		// Date range placeholders come first. $collection_where adds collection_id = %s only when a collection is set.
+		$params = array_merge( [ $start, $end ], $collection_params );
+		$data = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- The table name comes from Logs::get_table_name(). $collection_where is 1=1 or collection_id = %s, bound after the date range.
+			"SELECT p.user_id, count(*) as total, DATE(p.date) as date FROM "
+			. $tainacan_log_table // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $tainacan_log_table comes from Logs::get_table_name(), $wpdb->prefix . 'tainacan_logs'.
+			. " p WHERE p.date BETWEEN %s AND %s AND ("
+			. $collection_where // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $collection_where is 1=1 or collection_id = %s from build_logs_collection_where().
+			. ") GROUP BY p.user_id, DATE(p.date) ORDER BY DATE(p.date)",
+			...$params
+		) );
 		$arr = array();
 		$avatar_sizes = rest_get_avatar_sizes();
 		foreach ($data as $item) {
@@ -839,11 +856,7 @@ class REST_Reports_Controller extends REST_Controller {
 				$arr[$item->user_id] = [
 					'user' => !$user_data ? [] : [
 						'id' => $user_data->ID,
-						'username' => $user_data->user_login,
 						'name' => $user_data->display_name,
-						'first_name' => $user_data->first_name,
-						'last_name' => $user_data->last_name,
-						'email' => $user_data->user_email,
 						'avatar_urls' => $urls,
 					],
 					'user_id' => $item->user_id,
@@ -859,35 +872,21 @@ class REST_Reports_Controller extends REST_Controller {
 
 	private function get_activities_users($collection_id = false) {
 		global $wpdb;
-		$sql_statement = "";
-		if (!defined('TAINACAN_USE_DEPRECATED_LOGS') || TAINACAN_USE_DEPRECATED_LOGS !== false) {
-			$collection_from = "";
-			if($collection_id !== false) {
-				$collection_from = "INNER JOIN {$wpdb->postmeta} pm_col ON p.id = pm_col.post_id AND (pm_col.meta_key = %s AND pm_col.meta_value = %s)";
-				$collection_from = $wpdb->prepare($collection_from, 'collection_id', sanitize_text_field( (string) $collection_id ));
-			}
-			$sql_statement =
-				"SELECT	count(*) as total, p.post_author as user, pm.meta_value as action
-				FROM $wpdb->posts p 
-				INNER JOIN $wpdb->postmeta pm ON p.id = pm.post_id AND pm.meta_key = 'action'
-				$collection_from
-				WHERE p.post_type='tainacan-log'
-				GROUP BY p.post_author, pm.meta_value 
-				ORDER BY total DESC";
-		} else {
-			$tainacan_log_table = Repositories\Logs::get_instance()->get_table_name();
-			[ $collection_where, $collection_params ] = $this->build_logs_collection_where( $collection_id );
-			$sql_statement = $wpdb->prepare(
-				"SELECT	count(*) as total, p.user_id as user, p.action as action
-				FROM $tainacan_log_table p
-				WHERE $collection_where
-				GROUP BY p.user_id, p.action
-				ORDER BY total DESC",
+		$tainacan_log_table = Repositories\Logs::get_instance()->get_table_name();
+		[ $collection_where, $collection_params ] = $this->build_logs_collection_where( $collection_id );
+		$activities_by_user_sql = "SELECT count(*) as total, p.user_id as user, p.action as action FROM "
+			. $tainacan_log_table
+			. " p WHERE "
+			. $collection_where
+			. " GROUP BY p.user_id, p.action ORDER BY total DESC";
+		if ( ! empty( $collection_params ) ) {
+			$results = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $activities_by_user_sql uses Logs::get_table_name() and collection_id = %s from build_logs_collection_where().
+				$activities_by_user_sql, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $activities_by_user_sql uses Logs::get_table_name() and collection_id = %s from build_logs_collection_where().
 				...$collection_params
-			);
+			) );
+		} else {
+			$results = $wpdb->get_results( $activities_by_user_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- No collection filter, so $collection_where is 1=1 and the query has no placeholders.
 		}
-		
-		$results = $wpdb->get_results($sql_statement);
 		$response = [];
 		$avatar_sizes = rest_get_avatar_sizes();
 		foreach($results as $key => $result) {
@@ -903,11 +902,7 @@ class REST_Reports_Controller extends REST_Controller {
 				$response[$user] = [
 					'user' => !$user_data ? [] : [
 						'id' => $user_data->ID,
-						'username' => $user_data->user_login,
 						'name' => $user_data->display_name,
-						'first_name' => $user_data->first_name,
-						'last_name' => $user_data->last_name,
-						'email' => $user_data->user_email,
 						'avatar_urls' => $urls,
 					],
 					'user_id' => $user,
@@ -921,7 +916,23 @@ class REST_Reports_Controller extends REST_Controller {
 		return array_values($response);
 	}
 
-	private $prefix_transient_cahce = 'reports_tnc_';
+	/**
+	 * Previous reports were cached under reports_tnc_ and included staff account fields.
+	 * New keys are not read from that prefix, so those transients expire unused.
+	 *
+	 * @var string
+	 */
+	private $prefix_transient_cahce = 'reports_tnc_v2_';
+
+	/**
+	 * Builds the 404 payload used when a requested entity does not exist.
+	 */
+	private function not_found( $message, $key, $id ) {
+		return new \WP_REST_Response([
+			'error_message' => $message,
+			$key            => $id
+		], 404);
+	}
 
 	private function get_cache_object($key, $request) {
 		if ( !isset($request['force']) || $request['force'] == 'no' ) {

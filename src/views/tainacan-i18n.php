@@ -92,7 +92,7 @@ return apply_filters( 'tainacan-i18n', [
 	'finish'                                         => __( 'Finish', 'tainacan' ),
 	'select_to_create'                               => __( 'select to create', 'tainacan' ),
 	'new_bulk_edit_criterion'                     	 => __( 'New bulk edit criterion', 'tainacan' ),
-	'add_bulk_edit_criterion_to_process_queue'       => __( 'Add bulk edit criterion to the process queue', 'tainacan' ),
+	'add_bulk_edit_criterion_to_process_queue'       => __( 'Add bulk edit criterion to the queue', 'tainacan' ),
 	'undo'                                           => __( 'Undo', 'tainacan' ),
 	'delete'                                    	 => __( 'Delete', 'tainacan' ),
 	'skip'	                                    	 => __( 'Skip', 'tainacan' ),
@@ -268,6 +268,7 @@ return apply_filters( 'tainacan-i18n', [
 	'label_disabled'                                 => __( 'Disabled', 'tainacan' ),
 	'label_creation'                                 => __( 'Creation', 'tainacan' ),
 	'label_creation_date'                            => __( 'Creation date', 'tainacan' ),
+	'label_relevance'                                => __( 'Relevance', 'tainacan' ),
 	'label_modification_date'                        => __( 'Modification date', 'tainacan' ),
 	'label_collection_items'                         => __( 'Collection Items', 'tainacan' ),
 	'label_collection_metadata'                      => __( 'Collection Metadata', 'tainacan' ),
@@ -450,6 +451,10 @@ return apply_filters( 'tainacan-i18n', [
 	'label_stop_process'                             => __( 'Stop process', 'tainacan' ),
 	'label_delete_process'                           => __( 'Delete process', 'tainacan' ),
 	'label_process_failed'                           => __( 'Process failed', 'tainacan' ),
+	'label_process_running'                           => __( 'Process running', 'tainacan' ),
+	'label_process_type'                              => __( 'Process type', 'tainacan' ),
+	'label_view_details'                              => __( 'View details', 'tainacan' ),
+	'label_logs'                                      => __( 'Logs', 'tainacan' ),
 	'label_max_options_to_show'                      => __( 'Max options to show', 'tainacan' ),
 	'label_unnamed_process'                          => __( 'Unnamed process', 'tainacan' ),
 	'loading_processes'				 				 => __( 'Loading processes', 'tainacan' ),
@@ -521,6 +526,10 @@ return apply_filters( 'tainacan-i18n', [
 	'label_term_page_on_website'                 => __( 'Term page on website', 'tainacan' ),
 	'label_copy_link_url'		                 	 => __( 'Copy link URL', 'tainacan' ),
 	'label_open_externally'		                 	 => __( 'Open externally', 'tainacan' ),
+	'label_no_log_info'			                     => __( 'No log file', 'tainacan' ),
+	'label_process_log_files'                        => __( 'Log files', 'tainacan' ),
+	'label_process_summary'                          => __( 'Summary', 'tainacan' ),
+	'label_no_process_summary'                       => __( 'No process summary yet', 'tainacan' ),
 	'label_no_output_info'			                 => __( 'No output info', 'tainacan' ),
 	'label_output'			                 	 	 => __( 'Output', 'tainacan' ),
 	'label_no_mapping'			                 	 => __( 'No mapping', 'tainacan' ),
@@ -862,6 +871,8 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_click_to_see_%s_child_term'	 	 => __( 'Click to see %s child term', 'tainacan'),
 	'instruction_click_to_load_filter'				 => __( 'Click to load the filter', 'tainacan' ),
 	'instruction_collection_description'			 => __( 'Enter the collection description here...', 'tainacan' ),
+	'instruction_rich_text_editor_toolbar_shortcut'		 => __( 'Keyboard: press Alt+F10 (Option+F10) to access the editor toolbar.', 'tainacan' ),
+	'instruction_rich_text_editor_toolbar_shortcut_screen_reader' => __( 'Formatted text editor keyboard instructions: press Alt+F10 (Option+F10) to access the toolbar. Use arrow keys to move between toolbar controls and Tab to move between toolbar groups.', 'tainacan' ),
 	'instruction_collection_name'					 => __( 'Enter the collection name here...', 'tainacan' ),
 	'instruction_click_to_easily_see'				 => __( 'Click to easily see', 'tainacan' ),
 	'instruction_create_item_select_status'		 	 => __( 'Select a status for the item visiblity on the site. Remember, whichever you select will still be restricted by the collection status as well.', 'tainacan' ),
@@ -1072,6 +1083,7 @@ return apply_filters( 'tainacan-i18n', [
 	'info_unfinished_processes'                      => __( 'unfinished processes', 'tainacan' ),
 	'info_no_process'                                => __( 'There are no processes executing.', 'tainacan' ),
 	'info_unknown_date'                              => __( 'Unknown date.', 'tainacan' ),
+	'info_not_processed_yet'                         => __( 'Not processed yet.', 'tainacan' ),
 	'info_there_are_no_metadata_to_search'           => __( 'There are no metadata to search', 'tainacan' ),
 	'info_there_are_no_metadata_in_repository_level' => __( 'There are no metadata in repository level', 'tainacan' ),
 	'info_import_collection'                         => __( 'Import from external sources.', 'tainacan' ),
@@ -1080,6 +1092,12 @@ return apply_filters( 'tainacan-i18n', [
 	'info_editing_items_in_bulk'                     => __( 'Bulk edit items', 'tainacan' ),
 	'info_by_inner'                                  => __( 'by', 'tainacan' ),
 	'info_bulk_edit_process_added'				 	 => __( 'Bulk edit added to process queue.', 'tainacan' ),
+	/* translators: %s is the unrecognized status, for example `empty` */
+	'info_unmanaged_item_status_one_%s'              => __( '1 item in this collection is in a status Tainacan does not recognize (%s).', 'tainacan' ),
+	/* translators: 1: number of items, 2: unrecognized statuses, for example `empty` */
+	'info_unmanaged_item_status_%1$s_%2$s'           => __( '%1$s items in this collection are in a status Tainacan does not recognize (%2$s).', 'tainacan' ),
+	'label_move_unmanaged_items_to_draft'            => __( 'Move to draft', 'tainacan' ),
+	'info_confirm_move_unmanaged_items_to_draft'     => __( 'These items will be moved to draft so you can review them.', 'tainacan' ),
 	'info_no_parent_term_found'                      => __( 'No valid parent term was found with this name.', 'tainacan' ),
 	'info_warning_changing_parent_term'              => __( 'Warning! Changing parent term will reload the terms list, thus unchecking any selection.', 'tainacan' ),
 	'info_warning_selected_items_remove_from_trash'  => __( 'Do you really want to remove from trash the selected items?', 'tainacan' ),
@@ -1234,6 +1252,9 @@ return apply_filters( 'tainacan-i18n', [
 	'info_thumbnail_alt_ai_decorative'               => __( 'The image was identified as decorative. Alternative text was cleared.', 'tainacan' ),
 	/* translators: %s: maximum document content size in kilobytes */
 	'info_document_content_index_truncated_%s'    => __( 'The document content exceeded the maximum size (%s characters) and was truncated.', 'tainacan' ),
+	'info_collection_key_disabled_by_multiple'       => __( 'Cannot be enabled when multiple values are allowed.', 'tainacan' ),
+	'info_multiple_disabled_by_collection_key'       => __( 'Cannot be enabled when unique value across items is enabled.', 'tainacan' ),
+	'info_collection_key_and_multiple_error'         => __( 'Metadata cannot have unique value and allow multiple values at the same time', 'tainacan' ),
 	
 	/* Activity actions */
 	'action_update-metadata-value'	=> __( 'Item Metadata Value Updates', 'tainacan'),
@@ -1287,36 +1308,110 @@ return apply_filters( 'tainacan-i18n', [
 	'error_connectivity_label' => __('Connectivity issue', 'tainacan'),
 	'error_connectivity' => __('It is possible that you are disconnected or the server is not working properly.', 'tainacan'),
 	'error_permalinks_label' => __('Permalinks issue', 'tainacan'),
-	'error_400'	  => __('Some request went wrong due to invalid syntax.', 'tainacan'),
+	'error_400'	  => __('The server refused this request.', 'tainacan'),
 	'error_401'	  => __('You must authenticate to access this information. Try logging in again on the WordPress Admin panel.', 'tainacan'),
 	'error_403'	  => __('It seems that you are not allowed to access this content.', 'tainacan'),
-	'error_404'	  => __('A wrong request was made or this information does not exist.', 'tainacan'),
+	'error_404'	  => __('This information was not found.', 'tainacan'),
 	'error_408'	  => __('This request exceeded the server expected timeout.', 'tainacan'),
-	'error_413'	  => __('This request size exceeded the server size limit', 'tainacan'),
+	'error_413'	  => __('This request size exceeded the server size limit.', 'tainacan'),
 	'error_500'	  => __('An internal server error occurred. Try contacting the administrator.', 'tainacan'),
 	'error_502'	  => __('A communication between servers went wrong. Try contacting the administrator.', 'tainacan'),
 	'error_503'	  => __('Some service is not available now. Try again later and if it persists, contact the administrator.', 'tainacan'),
 	'error_504'	  => __('The server communication exceeded the expected timeout. Try contacting the administrator.', 'tainacan'),
-	'error_511'	  => __('You must authenticate to get access this information. Try logging in again on the WordPress Admin panel.', 'tainacan'),
+	'error_511'	  => __('A network login is required to reach the server.', 'tainacan'),
 	'error_other' => __('Something went wrong here. You may want to try again or contact the Administrator.', 'tainacan'),
-	'error_connectivity_detail' => __('The WordPress Heartbit API sends requests periodically to the server to update some information. The latest request failed for some reason. It can be the case of a lost connection or bad communication between the browser and the server.', 'tainacan'),
+	'error_connectivity_detail' => __('The WordPress Heartbeat API sends requests periodically to the server to update some information. The latest request failed for some reason. It can be the case of a lost connection or bad communication between the browser and the server.', 'tainacan'),
+	'error_connectivity_request_detail' => __('The request did not reach the server, so the last change may not have been saved. Try again once the connection is back.', 'tainacan'),
 	/* translators: %s is the link to the permalink settings page */
 	'error_permalinks_detail' => __( 'Tainacan requires your Permalink settings to be configured. Please visit <a href="%s" target="_blank">Permalink settings</a> and define it to an option such as "postname".', 'tainacan' ),
-	'error_400_detail'	 => __('The server could not understand the request due to invalid syntax. This is possibly an issue with Tainacan and should be reported to its developers.', 'tainacan'),
-	'error_401_detail'	 => __('You must authenticate to get access this information. Even if you have access to the Tainacan admin panel, it may be the case that your session cookies were lost. Try reloading the page or logging again on the WordPress Admin panel.', 'tainacan'),
+	'error_400_detail'	 => __('The server refused this request because the information sent was not accepted. The address of the request is shown below.', 'tainacan'),
+	'error_401_detail'	 => __('You must authenticate to get access to this information. Even if you have access to the Tainacan admin panel, it may be the case that your session cookies were lost. Try reloading the page or logging again on the WordPress Admin panel.', 'tainacan'),
 	'error_403_detail'	 => __('It seems that you are not allowed to access this content. Your user might have a role with insufficient capabilities. If that is not the case, check if you are correctly logged in on the WordPress Admin panel.', 'tainacan'),
-	'error_404_detail'	 => __('A wrong request was made or this information does not exist. This can either mean some connection error occurred just now or the content that you are looking for was requested wrongly. In that case, it might be worth to report the issue to Tainacan developers.', 'tainacan'),
+	'error_404_detail'	 => __('This was not found. It may have been deleted, or the request asked for something that is not there.', 'tainacan'),
 	'error_408_detail'	 => __('This request exceeded the server expected timeout. This can be caused by a slow connection or connectivity issues. If it is not something noticeable in other pages, try contacting the administrator.', 'tainacan'),
 	'error_413_detail'	 => __('This request exceeded the server size limit. This can be caused by lack of configurations in the server side. Try contacting the administrator.', 'tainacan'),
 	'error_500_detail'	 => __('An internal server error occurred. This error can occur for a variety of reasons, and a more detailed description can be found on the server logs. Try contacting the administrator and provide information of the moment when the error occurred.', 'tainacan'),
 	'error_502_detail'	 => __('This error response means that the server, while working as a gateway to get a response needed to handle the request, got an invalid response. Try contacting the administrator.', 'tainacan'),
 	'error_503_detail'	 => __('The server might be unavailable due to multiple access, some instability or connection issues. Try again later and if it persists, contact the administrator.', 'tainacan'),
 	'error_504_detail'	 => __('This error response is given when the server is acting as a gateway and cannot get a response in time. Try contacting the administrator.', 'tainacan'),
-	'error_511_detail'	 => __('You must authenticate to get access this information. Even if you have access to the Tainacan admin panel, your session cookies might have gotten lost. Try reloading the page or logging in again on the WordPress Admin panel.', 'tainacan'),
+	'error_511_detail'	 => __('A network login is required before the server can be reached. This usually comes from a proxy or a captive portal, rather than from the WordPress session. Connect to the network and try again.', 'tainacan'),
 	'error_other_detail' => __('Something went wrong here. Please try again or contact the administrator.', 'tainacan'),
 	'error_thumbnail_alt_ai_failed'                  => __( 'Could not generate alternative text. You can try again or enter it manually.', 'tainacan' ),
 	'error_thumbnail_alt_ai_empty_response'          => __( 'The generator did not return alternative text. Please try again or enter it manually.', 'tainacan' ),
 	'error_thumbnail_alt_ai_unavailable'             => __( 'Alt text generation is not available on this site.', 'tainacan' ),
 	'error_thumbnail_alt_ai_failed_detail'           => __( 'Could not generate alternative text. You can try again or enter it manually.', 'tainacan' ),
+
+	'help_tabs' => [
+		'default' => [
+			'title'   => __( 'Tainacan Help', 'tainacan' ),
+			'content' => '<p>' . __( 'This screen has no specific guidance yet. The documentation link lists the available guides.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/'
+		],
+		'collections' => [
+			'title'   => __( 'Collections', 'tainacan' ),
+			'content' => '<p>' . __( 'A collection is a group of items that share one set of metadata. Each item belongs to a single collection. From this list you create a collection and open it to configure its items, metadata and filters.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/collections'
+		],
+		'collection-settings' => [
+			'title'   => __( 'Collection settings', 'tainacan' ),
+			'content' => '<p>' . __( 'Here you set this collection\'s name, description, slug and status, its thumbnail and header image, and an optional cover page. The same screen sets how the item list is shown, how the item form behaves, and whether visitors can submit items. A published collection is visible to everyone; a private one is visible only to you and to people with permission.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/collections'
+		],
+		'taxonomies' => [
+			'title'   => __( 'Taxonomies', 'tainacan' ),
+			'content' => '<p>' . __( 'A taxonomy is a vocabulary shared by several collections, such as countries or genres. It is made of terms, which can be nested. A collection uses it through a taxonomy metadata field, so the same term can describe items in different collections.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/taxonomies'
+		],
+		'metadata' => [
+			'title'   => __( 'Metadata', 'tainacan' ),
+			'content' => '<p>' . __( 'Metadata are the fields used to describe items, like the fields of a catalog card. Fields created for the whole repository are inherited by every collection; the others belong only to this collection. The type of a field, such as text, date or taxonomy, cannot be changed after you create it.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/metadata'
+		],
+		'filters' => [
+			'title'   => __( 'Filters', 'tainacan' ),
+			'content' => '<p>' . __( 'A filter lets people narrow the item list by the values of one metadata field. Any metadata field can become a filter, and the filter control depends on that field\'s type. Removing a filter removes the browsing option only; the field and its values remain.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/filters'
+		],
+		'items' => [
+			'title'   => __( 'Items', 'tainacan' ),
+			'content' => '<p>' . __( 'An item is one record: a document (file, URL or text), the metadata that describes it, and any attachments. Here you browse, create and edit items. An item cannot be moved to another collection.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/items'
+		],
+		'my-items' => [
+			'title'   => __( 'My items', 'tainacan' ),
+			'content' => '<p>' . __( 'These are the items you created, in this collection or across the repository.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/items'
+		],
+		'activities' => [
+			'title'   => __( 'Activities', 'tainacan' ),
+			'content' => '<p>' . __( 'Activities are the log of creations, edits and deletions, for the repository, for one collection, or for one item. Open an entry to compare the values before and after the change.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/activities'
+		],
+		'capabilities' => [
+			'title'   => __( 'Capabilities', 'tainacan' ),
+			'content' => '<p>' . __( 'Capabilities decide what each WordPress role can do in the whole repository, or in this collection only. A change made for one collection does not apply to the others. Editing which capabilities a role has, for every collection, is done on the User roles page.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/capabilities'
+		],
+		'reports' => [
+			'title'   => __( 'Reports', 'tainacan' ),
+			'content' => '<p>' . __( 'Reports chart how the repository or one collection is filled in: totals by status, how complete the metadata is, how terms are used, and who has been editing. The figures are kept for about a week; reload a chart to recalculate it. Each chart can be exported as an image or a CSV file.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/reports'
+		],
+		'importers' => [
+			'title'   => __( 'Importers', 'tainacan' ),
+			'content' => '<p>' . __( 'Importers bring items or taxonomy terms in from an external file, such as a CSV. You map the file columns to metadata, then run the import as a background process and follow it under Processes. The mapping step can also create metadata that does not exist yet.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/importers'
+		],
+		'exporters' => [
+			'title'   => __( 'Exporters', 'tainacan' ),
+			'content' => '<p>' . __( 'Exporters build a file from a collection or from the whole repository. Choose an exporter, set its options, and follow the file creation under Processes.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/exporters'
+		],
+		'processes' => [
+			'title'   => __( 'Processes', 'tainacan' ),
+			'content' => '<p>' . __( 'Imports, exports and bulk edits run here in the background. Each process stays in the list so you can follow its progress and open its log when it finishes.', 'tainacan' ) . '</p>',
+			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/activities'
+		]
+	]
 ] );
 ?>

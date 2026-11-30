@@ -212,7 +212,11 @@ function handleDynamicMenusAndBreadcrumbs() {
                                     <path d="m 10.1,9.75 h 1.05 c 0.175,0 0.35,-0.175 0.35,-0.35 V 5.725 c 0,-0.175 -0.175,-0.35 -0.35,-0.35 H 10.1 c -0.175,0 -0.35,0.175 -0.35,0.35 V 9.4 c 0,0.175 0.175,0.35 0.35,0.35 z m 2.625,0 h 1.05 c 0.175,0 0.35,-0.175 0.35,-0.35 V 3.1 c 0,-0.175 -0.175,-0.35 -0.35,-0.35 h -1.05 c -0.175,0 -0.35,0.175 -0.35,0.35 v 6.3 c 0,0.175 0.175,0.35 0.35,0.35 z m -7.875,0 H 5.9 C 6.075,9.75 6.25,9.575 6.25,9.4 V 7.475 C 6.25,7.3 6.075,7.125 5.9,7.125 H 4.85 C 4.675,7.125 4.5,7.3 4.5,7.475 V 9.4 c 0,0.175 0.175,0.35 0.35,0.35 z m 2.625,0 h 1.05 C 8.7,9.75 8.875,9.575 8.875,9.4 V 3.975 C 8.875,3.8 8.7,3.625 8.525,3.625 H 7.475 C 7.3,3.625 7.125,3.8 7.125,3.975 V 9.4 c 0,0.175 0.175,0.35 0.35,0.35 z m 7.0875,1.75 H 2.75 V 3.1875 C 2.75,2.9457813 2.5542187,2.75 2.3125,2.75 H 1.4375 C 1.1957812,2.75 1,2.9457813 1,3.1875 v 9.1875 c 0,0.483175 0.3918355,0.875 0.875,0.875 H 14.5625 C 14.804175,13.25 15,13.054175 15,12.8125 v -0.875 C 15,11.695825 14.804175,11.5 14.5625,11.5 Z" />
                                 </svg>`,
                                 href: `collections/${currentRoute.params.collectionId}/reports`,
-                                hide: !collection.current_user_can_read_private_items || adminOptions.hideNavigationCollectionReportsButton === 'true' || adminOptions.hideNavigationCollectionReportsButton === true
+                                hide: !( tainacan_user.caps && (
+                                    tainacan_user.caps.manage_tainacan
+                                    || tainacan_user.caps.manage_tainacan_collection_all
+                                    || tainacan_user.caps['manage_tainacan_collection_' + currentRoute.params.collectionId]
+                                ) ) || adminOptions.hideNavigationCollectionReportsButton === 'true' || adminOptions.hideNavigationCollectionReportsButton === true
                             }
                         ];
                         collectionLinks.forEach(element => {
@@ -302,13 +306,37 @@ function handleDynamicMenusAndBreadcrumbs() {
 }
 
 /**
+ * Read tainacan_user.prefs as an object.
+ *
+ * The meta is an empty string until something saves it, and JSON.parse('')
+ * throws "Unexpected end of JSON input". Callers must survive that and any
+ * other invalid value.
+ */
+function parseTainacanUserPrefs() {
+    if ( typeof tainacan_user === 'undefined' || !tainacan_user.prefs )
+        return {};
+
+    try {
+        const currentUserPrefs = JSON.parse(tainacan_user.prefs);
+
+        if ( !currentUserPrefs || typeof currentUserPrefs !== 'object' || Array.isArray(currentUserPrefs) )
+            return {};
+
+        return currentUserPrefs;
+    } catch {
+        return {};
+    }
+}
+
+/**
  * Handle UI Tweak buttons such as menu collapsing and fullscreen mode
  */
 function handleUITweakButtons() {
 
     const tainacanMenuToggler = document.getElementById('tainacan-menu-toggler');
     const tainacanMenuCollapser = document.getElementById('tainacan-menu-collapser');
-    const tainacanFullscreenToggler = document.getElementById('tainacan-fullscreen-toggler');
+    const applyBtn = document.getElementById('tainacan-apply-fullscreen-options');
+    const showSettingsLink = document.getElementById('show-settings-link');
     const tainacanNavigationMenu = document.getElementById('tainacan-navigation-menu');
     const tainacanNavigationMenuBackdrop = document.getElementById('tainacan-navigation-menu-backdrop');
 
@@ -335,10 +363,11 @@ function handleUITweakButtons() {
             tainacanNavigationMenu.classList.toggle('is-collapsed');
             tainacanMenuCollapser.ariaPressed = '' + isCollapsed;
 
-            let currentUserPrefs = JSON.parse(tainacan_user.prefs);
+            let currentUserPrefs = parseTainacanUserPrefs();
             currentUserPrefs['is_navigation_sidebar_collapsed'] = isCollapsed;
+            tainacan_user.prefs = JSON.stringify(currentUserPrefs);
 
-            let data = { 'meta': { 'tainacan_prefs': JSON.stringify(currentUserPrefs) } };
+            let data = { 'meta': { 'tainacan_prefs': tainacan_user.prefs } };
 
             if ( tainacan_user.nonce && tainacan_user.wp_api_url ) {
             
@@ -362,70 +391,117 @@ function handleUITweakButtons() {
         } );
     }
 
-    if ( tainacanFullscreenToggler ) {
+    if ( applyBtn ) {
 
-        tainacanFullscreenToggler.addEventListener( 'click', function() {
-
-            const extraOptionsForm = document.getElementById('adv-settings');
-            const showSettingsLink = document.getElementById('show-settings-link');
-
-            if ( !extraOptionsForm || !extraOptionsForm['tainacan-fullscreen-state'] || !showSettingsLink )
-               return;
-
-            const isFullscreen = !document.body.classList.contains('tainacan-pages-container--fullscreen');
-
-            if ( extraOptionsForm['tainacan-fullscreen-state'].value != isFullscreen ) {
-                showSettingsLink.click();
-                return; 
+        applyBtn.addEventListener( 'click', function() {
+            if ( document.body.classList.contains('tainacan-pages-container--iframe-mode') ) {
+                return;
             }
 
-            let currentUserPrefs = JSON.parse(tainacan_user.prefs);
-            currentUserPrefs['is_fullscreen'] = isFullscreen;
+            const selectedInput = document.querySelector('input[name="tainacan-fullscreen-state"]:checked');
+            if ( !selectedInput )
+                return;
 
-            let data = { 'meta': { 'tainacan_prefs': JSON.stringify(currentUserPrefs) } };
+            const wordpressNavigation = selectedInput.value;
 
             if ( tainacan_user.nonce && tainacan_user.wp_api_url ) {
-            
-                fetch(tainacan_user.wp_api_url + 'users/me', {
+                const currentUserPrefs = parseTainacanUserPrefs();
+                currentUserPrefs['wordpress_navigation'] = wordpressNavigation;
+                delete currentUserPrefs['is_fullscreen'];
+
+                fetch( tainacan_user.wp_api_url + 'users/me', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-WP-Nonce': tainacan_user.nonce
                     },
-                    body: JSON.stringify(data)
-                }).then(response => {
+                    body: JSON.stringify({
+                        meta: { tainacan_prefs: JSON.stringify( currentUserPrefs ) }
+                    })
+                }).then( response => {
+                    if ( !response.ok ) {
+                        throw new Error( 'Network response was not ok' );
+                    }
+                    return response.json();
+                }).then( ( data ) => {
+                    tainacan_user.prefs = ( data.meta && data.meta.tainacan_prefs )
+                        ? data.meta.tainacan_prefs
+                        : JSON.stringify( currentUserPrefs );
 
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
+                    document.body.classList.toggle( 'tainacan-pages-container--fullscreen', wordpressNavigation === 'none' );
+                    document.body.classList.toggle( 'tainacan-pages-container--toolbar-only', wordpressNavigation === 'toolbar' );
+
+                    if ( showSettingsLink ) {
+                        showSettingsLink.click();
                     }
 
-                    return response.json();
-                    
-                }).then((data) => {
-                    
-                    document.body.classList.toggle('tainacan-pages-container--fullscreen');
-                    tainacanFullscreenToggler.ariaPressed = '' + isFullscreen;
-        
-                    // Emits fullscreen mode change event so that inner components such as Masonry can react to layout change
-                    const fullscreenEvent = new CustomEvent('tainacan_fullscreen_mode_change', {
-                        detail: { isFullscreen: isFullscreen }
-                    });
-                    document.dispatchEvent(fullscreenEvent);
-
-                    if ( data.meta && data.meta.tainacan_prefs)
-                        tainacan_user.prefs = data.meta.tainacan_prefs;
-
-                    showSettingsLink.click();
-
-                }).catch(error => {
-                    console.error('Request to /users/me failed. Maybe you\'re not logged in.', error);
-                });
+                    document.dispatchEvent( new CustomEvent( 'tainacan_fullscreen_mode_change', {
+                        detail: { isFullscreen: wordpressNavigation === 'none' }
+                    } ) );
+                }).catch( error => {
+                    console.error( 'Request to /users/me failed. Maybe you\'re not logged in.', error );
+                } );
             }
 
         } );
     }
 }
 
+function getTainacanHelpSectionKey( currentRoute ) {
+    if ( !currentRoute )
+        return null;
+
+    let menuLink = currentRoute.meta && currentRoute.meta.menuLink;
+
+    if ( menuLink ) {
+        if ( currentRoute.params && currentRoute.params.collectionId && menuLink === 'settings' )
+            return 'collection-settings';
+
+        return menuLink;
+    }
+
+    return ( currentRoute.path || '' ).split( '/' ).filter( Boolean )[0] || null;
+}
+
+function updateTainacanHelpTab( currentRoute ) {
+    if ( window.tainacan_plugin && window.tainacan_plugin.i18n && window.tainacan_plugin.i18n.help_tabs ) {
+        let sectionKey = getTainacanHelpSectionKey( currentRoute );
+        let currentHelp = ( sectionKey && window.tainacan_plugin.i18n.help_tabs[ sectionKey ] ) || window.tainacan_plugin.i18n.help_tabs['default'];
+
+        if ( currentHelp ) {
+            let helpTabTitle = document.querySelector('#tab-link-tainacan_admin_help_tab a');
+            let helpTabContent = document.getElementById('tainacan-dynamic-help-content');
+            let helpTabLink = document.getElementById('tainacan-dynamic-help-link');
+            let helpTabSectionLinkWrapper = document.getElementById('tainacan-dynamic-help-section-link-wrapper');
+            let helpTabSectionLink = document.getElementById('tainacan-dynamic-help-section-link');
+            let defaultHelp = window.tainacan_plugin.i18n.help_tabs['default'];
+
+            if ( helpTabTitle ) helpTabTitle.innerText = currentHelp.title;
+            if ( helpTabContent ) helpTabContent.innerHTML = currentHelp.content;
+            if ( helpTabLink && defaultHelp ) helpTabLink.href = defaultHelp.link;
+
+            if ( helpTabSectionLinkWrapper && helpTabSectionLink ) {
+                if ( currentHelp !== window.tainacan_plugin.i18n.help_tabs['default'] ) {
+                    helpTabSectionLink.href = currentHelp.link;
+                    helpTabSectionLink.innerText = currentHelp.title;
+                    helpTabSectionLinkWrapper.hidden = false;
+                } else {
+                    helpTabSectionLinkWrapper.hidden = true;
+                }
+            }
+        }
+    }
+}
+
+function handleHelpTab() {
+    if ( wp && wp.hooks ) {
+        wp.hooks.addAction( 'tainacan_navigation_path_updated', 'tainacan_admin_help_tab', function( { currentRoute } ) {
+            updateTainacanHelpTab( currentRoute );
+        });
+    }
+}
+
 handleMenuCollapses();
 handleDynamicMenusAndBreadcrumbs();
 handleUITweakButtons();
+handleHelpTab();

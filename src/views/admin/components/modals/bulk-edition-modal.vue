@@ -108,6 +108,7 @@
                                             :is="bulkEditionProcedures[criterion].metadatum.metadata_type_object.component"
                                             :forced-component-type="getForcedComponentType(bulkEditionProcedures[criterion].metadatum)"
                                             :item-metadatum="{ metadatum: bulkEditionProcedures[criterion].metadatum }"
+                                            :input-id="getBulkEditionInputId(bulkEditionProcedures[criterion].metadatum, criterion, 'old')"
                                             :allow-new="false"
                                             :maxtags="1"
                                             :class="{'is-field-history': bulkEditionProcedures[criterion].isDone}"
@@ -126,6 +127,7 @@
                                             :is="bulkEditionProcedures[criterion].metadatum.metadata_type_object.component"
                                             :forced-component-type="getForcedComponentType(bulkEditionProcedures[criterion].metadatum)"
                                             :item-metadatum="{ metadatum: bulkEditionProcedures[criterion].metadatum }"
+                                            :input-id="getBulkEditionInputId(bulkEditionProcedures[criterion].metadatum, criterion, 'new')"
                                             :allow-new="false"
                                             :maxtags="1"
                                             :class="{'is-field-history': bulkEditionProcedures[criterion].isDone}"
@@ -156,6 +158,7 @@
                                         v-else-if="bulkEditionProcedures[criterion].metadatum.id == 'author_id'">
                                     <b-autocomplete
                                             v-a11y-autocomplete="{ appendToBody: true }"
+                                            :model-value="authorInputs[criterion] ? authorInputs[criterion].search : ''"
                                             :class="{ 'is-field-history': bulkEditionProcedures[criterion].isDone, 'hidden-select-arrow': bulkEditionProcedures[criterion].isDone }"
                                             :clearable="!bulkEditionProcedures[criterion].isDone"
                                             :clear-on-select="false"
@@ -170,9 +173,11 @@
                                             icon="account"
                                             :disabled="bulkEditionProcedures[criterion].isDone"
                                             check-infinite-scroll
-                                            @update:model-value="($event) => fetchUsersForAuthor($event)"
-                                            @focus.once="fetchMoreUsersForAuthor"
-                                            @select="($event) => addToBulkEditionProcedures($event.id, 'newValue', criterion)"
+                                            @update:model-value="(value) => onAuthorSearchInput(value, criterion)"
+                                            @focus="browseUsersForAuthor"
+                                            @active="(isOpen) => onAuthorSuggestionsActive(isOpen, criterion)"
+                                            @typing="(search) => fetchUsersForAuthor(search, criterion)"
+                                            @select="(user) => onSelectAuthor(user, criterion)"
                                             @infinite-scroll="fetchMoreUsersForAuthor">
                                         <template #default="props">
                                             <div class="media">
@@ -255,6 +260,7 @@
                                             :is="bulkEditionProcedures[criterion].metadatum.metadata_type_object.component"
                                             :forced-component-type="getForcedComponentType(bulkEditionProcedures[criterion].metadatum)"
                                             :item-metadatum="{ metadatum: bulkEditionProcedures[criterion].metadatum }"
+                                            :input-id="getBulkEditionInputId(bulkEditionProcedures[criterion].metadatum, criterion)"
                                             :allow-new="false"
                                             :maxtags="1"
                                             :class="{ 'is-field-history': bulkEditionProcedures[criterion].isDone }"
@@ -355,7 +361,8 @@
                 </p>
                 <p class="control">
                     <button
-                            :disabled="dones.every((item) => item === true) === false"
+                            :disabled="dones.every((item) => item === true) === false || isApplying"
+                            :class="{ 'is-loading': isApplying }"
                             class="button is-success"
                             type="button"
                             @click="onFinish">
@@ -415,15 +422,17 @@
                         totalItemsEditedWithSuccess: 0
                     }
                 },
+                authorInputs: {},
                 groupId: null,
                 dones: [false],
+                isApplying: false,
                 metadataIsLoading: false,
                 metadataSearchCancel: undefined,
                 selectedUserId: '',
                 users: [],
                 isFetchingUsers: false,
                 usersPage: 1,
-                usersPerPage: 10,
+                usersPerPage: 12,
                 usersTotal: 0,
                 usersTotalPages: 0,
                 usersSearch: '',
@@ -497,6 +506,17 @@
                 'removeValueInBulk',
                 'copyValuesInBulk'
             ]),
+            getBulkEditionInputId(metadatum, criterion, suffix) {
+                if (!metadatum || metadatum.id === undefined || metadatum.id === null)
+                    return '';
+
+                let id = 'tainacan-item-metadatum_id-' + metadatum.id + '-criterion-' + criterion;
+
+                if (suffix)
+                    id += '-' + suffix;
+
+                return id;
+            },
             getForcedComponentType(metadatum) {
                 if ( !metadatum || !metadatum.metadata_type_object || !metadatum.metadata_type_object.component )
                     return '';
@@ -546,44 +566,56 @@
 
                 return requiresNewValue && !hasNewValue;
             },
+            /**
+             * Queues a bulk edit criterion locally WITHOUT dispatching it to the API.
+             * The actual bulk edit is only submitted when the user clicks "Apply to N items".
+             */
             executeBulkEditionProcedure(criterion){
+                this.finalizeProcedure(criterion);
+            },
+            /**
+             * Dispatches a single queued criterion to the bulk edit API.
+             * Called sequentially from onFinish() when the user clicks "Apply".
+             * Returns a Promise that resolves once the API call completes.
+             */
+            dispatchBulkEditionProcedure(criterion){
                 let procedure = this.bulkEditionProcedures[criterion];
                 
                 if (procedure.action === this.editionActions.redefine) {
                     Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': true });
 
-                    if (procedure.metadatum.id === 'status'){ 
+                    if (procedure.metadatum.id === 'status'){
 
-                        this.setStatusInBulk({
+                        return this.setStatusInBulk({
                             collectionId: this.collectionId,
                             groupId: this.groupId,
                             bodyParams: { value: procedure.newValue }
                         }).then(() => {
-                            this.finalizeProcedure(criterion);
+                            Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                         });
 
                     } else if (procedure.metadatum.id === 'author_id') {
 
-                        this.setAuthorIdInBulk({
+                        return this.setAuthorIdInBulk({
                             collectionId: this.collectionId,
                             groupId: this.groupId,
                             bodyParams: { value: procedure.newValue }
                         }).then(() => {
-                            this.finalizeProcedure(criterion);
+                            Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                         });
 
                     } else if (procedure.metadatum.id === 'comments') {
 
-                        this.setCommentStatusInBulk({
+                        return this.setCommentStatusInBulk({
                             collectionId: this.collectionId,
                             groupId: this.groupId,
                             bodyParams: { value: procedure.newValue }
                         }).then(() => {
-                            this.finalizeProcedure(criterion);
+                            Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                         });
                         
                     } else {
-                        this.setValueInBulk({
+                        return this.setValueInBulk({
                             collectionId: this.collectionId,
                             groupId: this.groupId,
                             bodyParams: {
@@ -591,14 +623,14 @@
                                 value: procedure.newValue
                             }
                         }).then(() => {
-                            this.finalizeProcedure(criterion);
+                            Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                         });
                     }
                     
                 } else if (procedure.action === this.editionActions.add) {
                     Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': true });
 
-                    this.addValueInBulk({
+                    return this.addValueInBulk({
                         collectionId: this.collectionId,
                         groupId: this.groupId,
                         bodyParams: {
@@ -606,12 +638,12 @@
                             value: procedure.newValue,
                         }
                     }).then(() => {
-                        this.finalizeProcedure(criterion);
+                        Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                     });
                 } else if (procedure.action === this.editionActions.replace) {
                     Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': true });
 
-                    this.replaceValueInBulk({
+                    return this.replaceValueInBulk({
                         collectionId: this.collectionId,
                         groupId: this.groupId,
                         bodyParams: {
@@ -620,12 +652,12 @@
                             new_value: procedure.newValue,
                         }
                     }).then(() => {
-                        this.finalizeProcedure(criterion);
+                        Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                     });
                 } else if (procedure.action === this.editionActions.remove) {
                     Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': true });
 
-                    this.removeValueInBulk({
+                    return this.removeValueInBulk({
                         collectionId: this.collectionId,
                         groupId: this.groupId,
                         bodyParams: {
@@ -633,24 +665,24 @@
                             value: procedure.newValue,
                         }
                     }).then(() => {
-                        this.finalizeProcedure(criterion);
+                        Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                     });
                 } else if (procedure.action === this.editionActions.clear) {
                     Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': true });
 
-                    this.clearValuesInBulk({
+                    return this.clearValuesInBulk({
                         collectionId: this.collectionId,
                         groupId: this.groupId,
                         bodyParams: {
                             metadatum_id: procedure.metadatum.id
                         }
                     }).then(() => {
-                        this.finalizeProcedure(criterion);
+                        Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                     });
                 } else if (procedure.action === this.editionActions.copy) {
                     Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': true });
 
-                    this.copyValuesInBulk({
+                    return this.copyValuesInBulk({
                         collectionId: this.collectionId,
                         groupId: this.groupId,
                         bodyParams: {
@@ -658,9 +690,11 @@
                             metadatum_id_from: procedure.metadatumIdCopyFrom,
                         }
                     }).then(() => {
-                        this.finalizeProcedure(criterion);
+                        Object.assign(this.bulkEditionProcedures[criterion], { 'isExecuting': false });
                     });
                 }
+
+                return Promise.resolve();
             },
             addEditionCriterion() {
                 let aleatoryKey = Math.floor(Math.random() * (1000 - 2 + 1)) + 2;
@@ -693,6 +727,7 @@
                 if (this.editionCriteria[criterionIndex]) {
                     this.editionCriteria.splice(criterionIndex, 1);
                     delete this.bulkEditionProcedures[criterion];
+                    delete this.authorInputs[criterion];
                     this.dones.splice(criterionIndex, 1)
                 }
             },
@@ -759,6 +794,13 @@
 
                 Object.assign( this.bulkEditionProcedures[criterion], { [`${key}`]: value });
 
+                if (key === 'metadatum') {
+                    if (value && value.id === 'author_id')
+                        this.ensureAuthorInput(criterion);
+                    else
+                        delete this.authorInputs[criterion];
+                }
+
                 // Presets the action in case the selected metadatum only offers one possible option
                 if (
                     key === 'metadatum' &&
@@ -768,62 +810,153 @@
                     Object.assign( this.bulkEditionProcedures[criterion], { 'action': Object.values(this.getValidEditionActions(this.bulkEditionProcedures[criterion].metadatum))[0] });
                 }
             },
-            fetchUsersForAuthor: _.debounce(function (search) {
+            ensureAuthorInput(criterion) {
+                if (!this.authorInputs[criterion])
+                    this.authorInputs[criterion] = { search: '', committedName: '' };
 
-                // String update
-                if (search != this.usersSearch) {
-                    this.usersSearch = search;
-                    this.users = [];
-                    this.usersPage = 1;
-                } 
+                return this.authorInputs[criterion];
+            },
+            onAuthorSearchInput(value, criterion) {
+                const author = this.ensureAuthorInput(criterion);
+                author.search = value || '';
 
-                // String cleared
-                if (!search.length) {
-                    this.usersSearch = search;
-                    this.users = [];
-                    this.usersPage = 1;
+                if (!author.search)
+                    this.clearAuthorSelection(criterion);
+            },
+            clearAuthorSelection(criterion) {
+                const author = this.authorInputs[criterion];
+                const procedure = this.bulkEditionProcedures[criterion];
+                if (!author || !procedure || (!procedure.newValue && !author.committedName))
+                    return;
+
+                author.committedName = '';
+                this.addToBulkEditionProcedures(undefined, 'newValue', criterion);
+            },
+            onSelectAuthor(user, criterion) {
+                const procedure = this.bulkEditionProcedures[criterion];
+                if (!procedure || !procedure.metadatum || procedure.metadatum.id !== 'author_id')
+                    return;
+
+                const author = this.ensureAuthorInput(criterion);
+
+                if (!user || !user.id) {
+                    if (!author.search)
+                        this.clearAuthorSelection(criterion);
+                    return;
                 }
 
-                // No need to load more
-                if (this.usersPage > 1 && this.users.length > this.totalUsers)
+                author.committedName = user.name || '';
+                author.search = author.committedName;
+                this.addToBulkEditionProcedures(user.id, 'newValue', criterion);
+            },
+            onAuthorSuggestionsActive(isOpen, criterion) {
+                if (isOpen)
+                    return;
+
+                const author = this.authorInputs[criterion];
+                const procedure = this.bulkEditionProcedures[criterion];
+                if (author && procedure && procedure.newValue && author.committedName && author.search !== author.committedName)
+                    author.search = author.committedName;
+            },
+            browseUsersForAuthor() {
+                this.usersSearch = '';
+                this.users = [];
+                this.usersPage = 1;
+                this.totalUsers = 0;
+                this.isFetchingUsers = true;
+                this.requestUsersForAuthor('');
+            },
+            fetchUsersForAuthor: _.debounce(function (search, criterion) {
+                const query = search || '';
+                const author = criterion ? this.authorInputs[criterion] : undefined;
+                const committed = author ? author.committedName : '';
+
+                if (committed && query === committed)
+                    return;
+
+                if (query !== this.usersSearch) {
+                    this.usersSearch = query;
+                    this.users = [];
+                    this.usersPage = 1;
+                    this.totalUsers = 0;
+                }
+
+                if (this.usersPage > 1 && this.users.length >= Number(this.totalUsers))
                     return;
 
                 this.isFetchingUsers = true;
-
-                this.fetchUsers({ search: this.usersSearch, page: this.usersPage })
+                this.requestUsersForAuthor(query);
+            }, 500),
+            requestUsersForAuthor(query) {
+                this.fetchUsers({ search: query, page: this.usersPage, perPage: this.usersPerPage })
                     .then((res) => {
-                        if (res.users) {
-                            for (let user of res.users)
-                                this.users.push(user); 
+                        const userList = res.users ? res.users : [];
+                        if (this.usersPage === 1)
+                            this.users = userList;
+                        else {
+                            for (let user of userList)
+                                this.users.push(user);
                         }
-                        
-                        if (res.totalUsers)
-                            this.totalUsers = res.totalUsers;
 
+                        this.totalUsers = res.totalUsers ? Number(res.totalUsers) : this.users.length;
                         this.usersPage++;
-                        
                         this.isFetchingUsers = false;
                     })
                     .catch((error) => {
                         this.$console.error(error);
                         this.isFetchingUsers = false;
                     });
-            }, 500),
+            },
             fetchMoreUsersForAuthor: _.debounce(function () {
                 this.fetchUsersForAuthor(this.usersSearch)
             }, 250),
             onFinish() {
-                this.$buefy.snackbar.open({
-                    message: this.$i18n.get('info_bulk_edit_process_added'),
-                    type: 'is-primary',
-                    duration: 4000,
-                    actionText: this.$i18n.get('label_view_processes'),
-                    onAction: () => {
-                        this.$router.push(this.$routerHelper.getProcessesPath());
-                    }
+                // Only dispatch the bulk edit processes to the API when the user
+                // explicitly clicks "Apply to N items". Until then, criteria are
+                // only queued locally via executeBulkEditionProcedure().
+                if (this.isApplying)
+                    return;
+
+                this.isApplying = true;
+
+                // Collect every criterion that has been queued (isDone === true)
+                // and dispatch them to the API sequentially, preserving order.
+                const queuedCriteria = this.editionCriteria.filter((criterion) => {
+                    return this.bulkEditionProcedures[criterion]
+                        && this.bulkEditionProcedures[criterion].isDone;
                 });
-                this.$eventBusSearch.loadItems();
-                this.closeModal();
+
+                const dispatchSequentially = (index) => {
+                    if (index >= queuedCriteria.length) {
+                        // All procedures dispatched — notify and close.
+                        this.isApplying = false;
+
+                        this.$buefy.snackbar.open({
+                            message: this.$i18n.get('info_bulk_edit_process_added'),
+                            type: 'is-primary',
+                            duration: 4000,
+                            actionText: this.$i18n.get('label_view_processes'),
+                            onAction: () => {
+                                this.$router.push(this.$routerHelper.getProcessesPath());
+                            }
+                        });
+                        this.$eventBusSearch.loadItems();
+                        this.closeModal();
+                        return;
+                    }
+
+                    this.dispatchBulkEditionProcedure(queuedCriteria[index])
+                        .then(() => dispatchSequentially(index + 1))
+                        .catch((error) => {
+                            this.isApplying = false;
+                            const data = error.response && error.response.data;
+                            if (data && data.error_message)
+                                this.$showApiError(error, data.error_message);
+                            this.$console.error('Error dispatching bulk edit procedure: ' + queuedCriteria[index]);
+                        });
+                };
+
+                dispatchSequentially(0);
             }
         }
     }

@@ -14,12 +14,32 @@ class Dashboard extends Pages {
 	private $tainacan_dashboard_cards = [];
 	private $disabled_cards = [];
 
-	private $default_news_feed_options = array(
-		'feed_url' => 'https://tainacan.org/feed/',
-		'title' => 'tainacan.org',
-		'view_all_link' => 'https://tainacan.org/blog/',
-		'posts_per_feed' => 3,
-	);
+	/**
+	 * Default options for the dashboard news feed.
+	 *
+	 * The feed and "view all" URLs are translated at runtime so each locale
+	 * can point to its own version of the Tainacan blog. English is the
+	 * source language, so untranslated locales use the English blog.
+	 *
+	 * @return array {
+	 *     @type string $feed_url       RSS feed URL.
+	 *     @type string $title          Feed title shown in error messages.
+	 *     @type string $view_all_link  URL for the "See all news" link.
+	 *     @type int    $posts_per_feed Number of posts to display.
+	 * }
+	 */
+	private function get_default_news_feed_options() {
+		return array(
+			'feed_url' =>
+				/* translators: RSS feed URL for the dashboard news card. Replace with the feed for this language, for example https://tainacan.org/feed/ for Portuguese. */
+				__( 'https://tainacan.org/en/feed/', 'tainacan' ),
+			'title' => 'tainacan.org',
+			'view_all_link' =>
+				/* translators: URL for the dashboard news card "See all news" link. Replace with the blog for this language, for example https://tainacan.org/blog/ for Portuguese. */
+				__( 'https://tainacan.org/en/blog-en/', 'tainacan' ),
+			'posts_per_feed' => 3,
+		);
+	}
 
 	public function init() {
 		parent::init();
@@ -92,18 +112,38 @@ class Dashboard extends Pages {
 
 		// Register Tainacan Cards using WordPress Widgets API
 		$this->register_cards();
+	}
 
-		// // Add help tabs if needed
-		// $screen->add_help_tab(array(
-		// 	'id' => 'tainacan_dashboard_help_tab',
-		// 	'title' => __('Dashboard Options', 'tainacan'),
-		// 	'content' => '<p>' . __('You can customize which cards appear on this dashboard.', 'tainacan') . '</p>',
-		// ));
+	/**
+	 * Returns help tabs for the dashboard page.
+	 *
+	 * @return array
+	 */
+	protected function get_help_tabs() {
+		return array(
+			array(
+				'id'      => 'tainacan_dashboard_overview_help_tab',
+				'title'   => __( 'Overview', 'tainacan' ),
+				'content' => '<p>' . __( 'The Tainacan dashboard brings together shortcuts, repository statistics, recent collections, news and links to learning resources.', 'tainacan' ) . '</p>',
+			),
+			array(
+				'id'      => 'tainacan_dashboard_options_help_tab',
+				'title'   => __( 'Dashboard cards', 'tainacan' ),
+				'content' => '<p>' . __( 'Use Screen Options to show or hide dashboard cards. When card sorting is enabled, you can drag cards to organize the dashboard for your workflow.', 'tainacan' ) . '</p>',
+			),
+		);
+	}
 
-		// $screen->set_help_sidebar(
-		// 	'<p>' . __('For more information:', 'tainacan') . '</p>' .
-		// 	'<p><a href="https://tainacan.org/" target="_blank">' . __('Tainacan Documentation', 'tainacan') . '</a></p>'
-		// );
+	/**
+	 * Returns help sidebar content for the dashboard page.
+	 *
+	 * @return string
+	 */
+	protected function get_help_sidebar() {
+		return
+			'<p><strong>' . __( 'For more information:', 'tainacan' ) . '</strong></p>' .
+			'<p><a href="' . esc_url( __( 'https://tainacan.github.io/tainacan-wiki/#/', 'tainacan' ) ) . '" target="_blank" rel="noopener noreferrer">' . __( 'Tainacan Documentation', 'tainacan' ) . '</a></p>' .
+			'<p><a href="' . esc_url( __( 'https://tainacan.github.io/tainacan-wiki/#/faq', 'tainacan' ) ) . '" target="_blank" rel="noopener noreferrer">' . __( 'Frequently Asked Questions', 'tainacan' ) . '</a></p>';
 	}
 
 	public function render_page_content() {
@@ -563,7 +603,7 @@ class Dashboard extends Pages {
 		check_ajax_referer( 'tainacan_dashboard_news_nonce', '_nonce' );
 
 		// Apply filters to allow customization
-		$feed_options = apply_filters('tainacan_dashboard_news_feed', $this->default_news_feed_options);
+		$feed_options = apply_filters( 'tainacan_dashboard_news_feed', $this->get_default_news_feed_options() );
 		
 		// Includes required library for fetching rss
 		include_once(ABSPATH . WPINC . '/feed.php');
@@ -753,7 +793,7 @@ class Dashboard extends Pages {
 					</a>
 				</li>
 			<?php endif; ?>
-			<?php if ( $this->has_admin_ui_option('showDashboardCollectionCardsReportsButton') ) : ?>
+			<?php if ( $this->has_admin_ui_option('showDashboardCollectionCardsReportsButton') && ( current_user_can( 'manage_tainacan' ) || current_user_can( 'manage_tainacan_collection_all' ) || current_user_can( 'manage_tainacan_collection_' . $collection_id ) ) ) : ?>
 				<li>
 					<a href="<?php echo esc_url(admin_url('admin.php?page=' . $this->vue_component_page_slug . '#/collections/' . $collection_id . '/reports')); ?>">
 						<span class="icon">

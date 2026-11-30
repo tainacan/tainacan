@@ -399,7 +399,7 @@
 
 <script>
     import qs from 'qs';
-    import { tainacanApi, isCancel } from '../../js/axios';
+    import { tainacanApi, isCancel } from '../../js/axios/axios';
     import { dynamicFilterTypeMixin } from '../../js/filter-types-mixin';
 
     export default {
@@ -498,7 +498,22 @@
             else
                 this.isCheckboxListLoading = true;
             
-            this.$emitter.on('updateTaxonomyInputs', ($event) => { 
+            this.$emitter.on('updateTaxonomyInputs', this.onUpdateTaxonomyInputs);
+        },
+        mounted() {
+            if (this.isModal && this.$refs.CheckboxRadioFilterInput)
+                this.$refs.CheckboxRadioFilterInput.focus();
+        },
+        beforeUnmount() {
+            this.$emitter.off('updateTaxonomyInputs', this.onUpdateTaxonomyInputs);
+            if (this.isModal)
+                this.$emit('beforeClose');
+            // Cancels previous Request
+            if (this.getOptionsValuesCancel != undefined)
+                this.getOptionsValuesCancel.cancel('Get options request canceled.');
+        },
+        methods: {
+            onUpdateTaxonomyInputs($event) {
                 if ($event.taxonomyId == this.taxonomyId && $event.metadatumId == this.metadatumId) {
                     this.finderColumns = [];
                     this.optionName = '';
@@ -507,20 +522,7 @@
                     this.searchResults = [];
                     this.initializeValues();
                 }
-            });
-        },
-        mounted() {
-            if (this.isModal && this.$refs.CheckboxRadioFilterInput)
-                this.$refs.CheckboxRadioFilterInput.focus();
-        },
-        beforeUnmount() {
-            if (this.isModal)
-                this.$emit('beforeClose');
-            // Cancels previous Request
-            if (this.getOptionsValuesCancel != undefined)
-                this.getOptionsValuesCancel.cancel('Get options request canceled.');
-        },
-        methods: {
+            },
             setActiveTab(index) {
                 this.activeTab = index;
                 this.fetchSelectedLabels();
@@ -558,8 +560,8 @@
 
                             this.isSelectedTermsLoading = false;
                         })
-                        .catch((error) => {
-                            this.$console.log(error);
+                        .catch(() => {
+                            
                             this.isSelectedTermsLoading = false;
                         });
                     
@@ -573,15 +575,15 @@
 
                             this.isSelectedTermsLoading = false;
                         })
-                        .catch((error) => {
-                            this.$console.log(error);
+                        .catch(() => {
+                            
                             this.isSelectedTermsLoading = false;
                         });
                 }
             },
             saveSelectedTagName(value, label, link){
                 if (!this.selectedTagsName[value])
-                    Object.assign( this.selectedTagsName, { [`${value}`]: (link ? ('<a href=' + link + ' target="_blank">' + label + '</a>') : label) });
+                    Object.assign( this.selectedTagsName, { [`${value}`]: (link ? ('<a href="' + link + '" target="_blank">' + label + '</a>') : label) });
             },
             previousPage() {
 
@@ -695,9 +697,7 @@
                         }
                     })
                     .catch(error => {
-                        if (isCancel(error))
-                            this.$console.log('Request canceled: ' + error.message);
-                        else
+                        if (!isCancel(error))
                             this.$console.error( error );
                     })
 
@@ -735,9 +735,7 @@
                             this.noMoreSearchPage = !res.data.last_term || !res.data.last_term.es_term;
                         }
 
-                    }).catch((error) => {
-                    this.$console.log(error);
-                });
+                    }).catch(() => undefined);
                 
             }, 500),
             highlightHierarchyPath(){
@@ -881,8 +879,8 @@
 
                         this.isColumnLoading = false;
                     })
-                    .catch(error => {
-                        this.$console.log(error);
+                    .catch(() => {
+                        
 
                         this.isColumnLoading = false;
                     });
@@ -921,8 +919,8 @@
 
                             this.isColumnLoading = false;
                         })
-                        .catch(error => {
-                            this.$console.log(error);
+                        .catch(() => {
+                            
 
                             this.isColumnLoading = false;
                         });

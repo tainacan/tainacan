@@ -10,18 +10,6 @@
 ```mermaid
 classDiagram
     direction TB
-    class Term_Exporter {
-        #steps : mixed
-        +__construct(attributes)
-        +get_output()
-        +str_putcsv(item, delimiter, enclosure)
-        +output_header()
-        +output_footer()
-        +options_form()
-        +process_item(index, collection_definition)
-        +exporting_terms()
-        +get_terms_recursively(term_repo, taxonomy, parent, level)
-    }
     class Exporter {
         #id : identifier
         #options : array
@@ -96,7 +84,8 @@ classDiagram
         -process_footer(current_collection_item, collection_definition)
         +output_footer()
         -get_items(index, collection_definition)
-        -map_item_metadata(item)
+        #get_mapped_metadata_slugs()
+        #map_item_metadata(item)
         +add_new_file(key)
         +append_to_file(key, data)
         +set_accepted_mapping_methods(method, default_mapping, list)
@@ -111,6 +100,18 @@ classDiagram
         -set_output_files(output_files)
         #get_output_files()
         +run()
+    }
+    class Term_Exporter {
+        #steps : mixed
+        +__construct(attributes)
+        +get_output()
+        +str_putcsv(item, delimiter, enclosure)
+        +output_header()
+        +output_footer()
+        +options_form()
+        +process_item(index, collection_definition)
+        +exporting_terms()
+        +get_terms_recursively(term_repo, taxonomy, parent, level)
     }
     Exporter <|-- Term_Exporter
 ```
@@ -867,6 +868,37 @@ public output_header(): mixed
 ```php
 public output_footer(): mixed
 ```
+
+***
+
+### get_mapped_metadata_slugs
+
+Ordered mapper field slugs for the current collection: built-in mapper
+metadata first, then extra fields added through the mapper UI.
+
+```php
+protected get_mapped_metadata_slugs(): string[]
+```
+
+***
+
+### map_item_metadata
+
+Gets an Item as input and return an array of ItemMetadataObjects
+If a mapper is selected, the array keys will be the slugs of the metadata
+declared by the mapper, in the same order.
+
+```php
+protected map_item_metadata(\Tainacan\Entities\Item $item): mixed
+```
+
+Note that if one of the metadata is not mapped, this array item will be null
+
+**Parameters:**
+
+| Parameter | Type                        | Description |
+|-----------|-----------------------------|-------------|
+| `$item`   | **\Tainacan\Entities\Item** |             |
 
 ***
 

@@ -49,6 +49,7 @@ class Collection extends Entity {
 		$submission_anonymous_user,
 		$submission_default_status,
 		$submission_use_recaptcha,
+		$item_require_document,
 		$item_enabled_document_types,
 		$item_publication_label,
 		$item_document_label,
@@ -436,19 +437,19 @@ class Collection extends Entity {
 	/**
 	 * Get collection metadata ordination
 	 *
-	 * @return Object | string
+	 * @return array
 	 */
 	function get_metadata_order() {
-		return $this->get_mapped_property( 'metadata_order' );
+		return tainacan_maybe_unserialize_array( $this->get_mapped_property( 'metadata_order' ) );
 	}
 
 	/**
 	 * Get collection metadata section ordination
 	 *
-	 * @return Array | Object | string
+	 * @return array
 	 */
 	function get_metadata_section_order() {
-		return $this->get_mapped_property( 'metadata_section_order' );
+		return tainacan_maybe_unserialize_array( $this->get_mapped_property( 'metadata_section_order' ) );
 	}
 
 	/**
@@ -490,10 +491,10 @@ class Collection extends Entity {
 	/**
 	 * Get collection filters ordination
 	 *
-	 * @return string
+	 * @return array
 	 */
 	function get_filters_order() {
-		return $this->get_mapped_property( 'filters_order' );
+		return tainacan_maybe_unserialize_array( $this->get_mapped_property( 'filters_order' ) );
 	}
 
 	/**
@@ -657,6 +658,15 @@ class Collection extends Entity {
 	 */
 	function get_default_metadata_section_properties( ) {
 		return $this->get_mapped_property( 'default_metadata_section_properties' );
+	}
+
+	/**
+	 * Check if document is required to publish an item in this collection.
+	 *
+	 * @return string 'yes' if required, 'no' otherwise.
+	 */
+	function get_item_require_document() {
+		return $this->get_mapped_property( 'item_require_document' );
 	}
 
 	/**
@@ -907,25 +917,29 @@ class Collection extends Entity {
 	/**
 	 * Set collection metadata ordination
 	 *
-	 * @param [string] $value
+	 * @param mixed $value
 	 *
 	 * @return void
 	 */
 	function set_metadata_order( $value ) {
-		$this->set_mapped_property( 'metadata_order', $value );
+		$this->set_mapped_property( 'metadata_order', tainacan_maybe_unserialize_array( $value ) );
 	}
 
 	/**
 	 * Set collection metadata section ordination
 	 *
-	 * @param [string] $value
+	 * @param mixed $value
 	 *
 	 * @return void
 	 */
 	function set_metadata_section_order( $value ) {
+		$value = tainacan_maybe_unserialize_array( $value );
 		if( !empty( $value ) ) {
 			$metadata_order = array( );
 			foreach($value as $section) {
+				if ( ! is_array( $section ) || ! isset( $section['metadata_order'] ) || ! is_array( $section['metadata_order'] ) ) {
+					continue;
+				}
 				$metadata_order =  array_merge($metadata_order, $section['metadata_order']);
 			}
 			$this->set_metadata_order($metadata_order);
@@ -936,12 +950,12 @@ class Collection extends Entity {
 	/**
 	 * Set collection filters ordination
 	 *
-	 * @param [string] $value
+	 * @param mixed $value
 	 *
 	 * @return void
 	 */
 	function set_filters_order( $value ) {
-		$this->set_mapped_property( 'filters_order', $value );
+		$this->set_mapped_property( 'filters_order', tainacan_maybe_unserialize_array( $value ) );
 	}
 
 	/**
@@ -1079,6 +1093,16 @@ class Collection extends Entity {
 		return $this->set_mapped_property( 'default_metadata_section_properties', $value);
 	}
 
+
+	/**
+	 * Set if document is required for this collection.
+	 *
+	 * @param string $value 'yes' if required, 'no' otherwise.
+	 * @return void
+	 */
+	function set_item_require_document( $value ) {
+		$this->set_mapped_property( 'item_require_document', $value );
+	}
 
 	/**
 	 * Set the enabled document types for this collection.

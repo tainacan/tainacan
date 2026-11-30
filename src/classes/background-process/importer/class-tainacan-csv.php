@@ -22,6 +22,14 @@ class CSV extends Importer {
 		]);
 	}
 
+	public function validate_options() {
+		if ( strlen( $this->get_option('delimiter') ) !== 1 ) {
+			return __('The CSV delimiter must be a single character.', 'tainacan');
+		}
+
+		return true;
+	}
+
 	/**
 	 * Opens the temporary CSV file for reading, skipping a UTF-8 BOM when present.
 	 *
@@ -32,16 +40,18 @@ class CSV extends Importer {
 	 * @return resource|false File handle positioned after the BOM, or false on failure.
 	 */
 	protected function open_tmp_file() {
-		if ( ! isset( $this->tmp_file ) || ! file_exists( $this->tmp_file ) ) {
+		$tmp_file = $this->get_tmp_file();
+		if ( empty( $tmp_file ) || ! is_file( $tmp_file ) ) {
 			return false;
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Return a handle positioned after the UTF-8 BOM. WP_Filesystem::get_contents() would load the whole import file.
 		$handle = fopen( $this->tmp_file, 'r' );
 		if ( $handle === false ) {
 			return false;
 		}
 
-		$bom = fread( $handle, 3 );
+		$bom = fread( $handle, 3 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Read only the 3-byte UTF-8 BOM so the returned handle stays positioned for the importer.
 		if ( $bom !== "\xEF\xBB\xBF" ) {
 			rewind( $handle );
 		}
@@ -57,98 +67,160 @@ class CSV extends Importer {
 	}
 
 	/**
+	 * Quote character passed to fgetcsv() and str_getcsv().
+	 *
+	 * An empty option keeps the usual double quote. fgetcsv() accepts only one
+	 * byte, so any other length uses that double quote as well.
+	 *
+	 * @return string
+	 */
+	private function get_csv_enclosure() {
+		$enclosure = $this->get_option( 'enclosure' );
+		if ( is_string( $enclosure ) && 1 === strlen( $enclosure ) ) {
+			return $enclosure;
+		}
+		return '"';
+	}
+
+	/**
+	 * Reads one CSV record. A quoted field may span more than one line.
+	 *
+	 * The escape argument is the historical backslash. Omitting it warns on
+	 * PHP 8.4 and newer. An empty escape would stop treating "\" as an escape,
+	 * which changes values such as a Windows path.
+	 *
+	 * fgetcsv() throws on PHP 8 when the delimiter is not one byte. Return
+	 * false instead, so the caller logs an unreadable row and the import stops.
+	 *
+	 * @param resource $handle File handle positioned at the start of a record.
+	 * @return array|false
+	 */
+	private function read_csv_row( $handle ) {
+		$delimiter = $this->get_option( 'delimiter' );
+		if ( ! is_string( $delimiter ) || 1 !== strlen( $delimiter ) ) {
+			return false;
+		}
+
+		return fgetcsv(
+			$handle,
+			0,
+			$delimiter,
+			$this->get_csv_enclosure(),
+			'\\'
+		);
+	}
+
+	/**
+	 * Reads the header row and converts each name with the file encoding option.
+	 *
+	 * Column names must go through the same conversion as cell values. A
+	 * Windows-1252 header such as "Título" is not valid UTF-8, so the mapping
+	 * response would otherwise store the sanitized "T?tulo" and the import
+	 * would never match that column.
+	 *
+	 * @return array|false Header cells, or false when the file cannot be read.
+	 */
+	private function read_header_row() {
+		$handle = $this->open_tmp_file();
+		if ( false === $handle ) {
+			return false;
+		}
+
+		$columns = $this->read_csv_row( $handle );
+
+		if ( ! is_array( $columns ) ) {
+			return false;
+		}
+
+		$decoded = array();
+		foreach ( $columns as $column ) {
+			$decoded[] = $this->handle_encoding( $column );
+		}
+		return $decoded;
+	}
+
+	/**
 	 * @inheritdoc
 	 */
 	public function get_source_metadata() {
-		if (($handle = $this->open_tmp_file()) !== false) {
-			if ( $this->get_option('enclosure') && strlen($this->get_option('enclosure')) > 0 ) {
-				$rawColumns = $this->handle_enclosure( $handle );
-			} else {
-				$rawColumns = fgetcsv($handle, 0, $this->get_option('delimiter'));
-			}
+		$rawColumns = $this->read_header_row();
 
-			$columns = [];
-			if ($rawColumns) {
-				foreach( $rawColumns as $index => $rawColumn ) {
-					if ( strpos($rawColumn,'special_') === 0 ) {
-						if ( $rawColumn === 'special_document' ) {
-							$this->set_option('document_index', $index);
-						} else if ($rawColumn === 'special_document|REPLACE') {
-							$this->set_option('document_import_mode', 'replace');
-							$this->set_option('document_index', $index);
-						} else if ( $rawColumn === 'special_thumbnail' ) {
-							$this->set_option('thumbnail_index', $index);
-						} else if ($rawColumn === 'special_thumbnail|REPLACE') {
-							$this->set_option('thumbnail_import_mode', 'replace');
-							$this->set_option('thumbnail_index', $index);
-						} else if (
-							$rawColumn === 'special_attachments' ||
-							$rawColumn === 'special_attachments|APPEND' ||
-							$rawColumn === 'special_attachments|REPLACE'
-						) {
-							$this->set_option('attachment_index', $index);
-							$attachment_type = explode('|', $rawColumn);
-							$this->set_option('attachment_operation_type', sizeof($attachment_type)==2?$attachment_type[1]:'APPEND');
-						} else if ( $rawColumn === 'special_item_status' ) {
-							$this->set_option('item_status_index', $index);
-						} else if ( $rawColumn === 'special_item_id' ) {
-							$this->set_option('item_id_index', $index);
-						} else if ( $rawColumn === 'special_comment_status' ) {
-							$this->set_option('item_comment_status_index', $index);
-						} else if ( $rawColumn === 'special_item_author' ) {
-							$this->set_option('item_author_id_index', $index);
-						} else if ( $rawColumn === 'special_item_slug' ) {
-							$this->set_option('special_item_slug_index', $index);
-						}
+		$columns = [];
+		if ($rawColumns) {
+			foreach( $rawColumns as $index => $rawColumn ) {
+				if ( strpos($rawColumn,'special_') === 0 ) {
+					if ( $rawColumn === 'special_document' ) {
+						$this->set_option('document_index', $index);
+					} else if ($rawColumn === 'special_document|REPLACE') {
+						$this->set_option('document_import_mode', 'replace');
+						$this->set_option('document_index', $index);
+					} else if ( $rawColumn === 'special_thumbnail' ) {
+						$this->set_option('thumbnail_index', $index);
+					} else if ($rawColumn === 'special_thumbnail|REPLACE') {
+						$this->set_option('thumbnail_import_mode', 'replace');
+						$this->set_option('thumbnail_index', $index);
+					} else if (
+						$rawColumn === 'special_attachments' ||
+						$rawColumn === 'special_attachments|APPEND' ||
+						$rawColumn === 'special_attachments|REPLACE'
+					) {
+						$this->set_option('attachment_index', $index);
+						$attachment_type = explode('|', $rawColumn);
+						$this->set_option('attachment_operation_type', sizeof($attachment_type)==2?$attachment_type[1]:'APPEND');
+					} else if ( $rawColumn === 'special_item_status' ) {
+						$this->set_option('item_status_index', $index);
+					} else if ( $rawColumn === 'special_item_id' ) {
+						$this->set_option('item_id_index', $index);
+					} else if ( $rawColumn === 'special_comment_status' ) {
+						$this->set_option('item_comment_status_index', $index);
+					} else if ( $rawColumn === 'special_item_author' ) {
+						$this->set_option('item_author_id_index', $index);
+					} else if ( $rawColumn === 'special_item_slug' ) {
+						$this->set_option('special_item_slug_index', $index);
+					}
+				} else {
+					if ( preg_match ('/.*\|compound\(.*\)/', $rawColumn ) ) {
+						$data = preg_split("/[()]+/", $rawColumn, -1, PREG_SPLIT_NO_EMPTY);
+						$parent = $data[0] . ( isset($data[2]) ? $data[2] : '' );
+						$columns[] = [$parent => explode($this->get_option('delimiter'), $data[1])];
 					} else {
-						if ( preg_match ('/.*\|compound\(.*\)/', $rawColumn ) ) {
-							$data = preg_split("/[()]+/", $rawColumn, -1, PREG_SPLIT_NO_EMPTY);
-							$parent = $data[0] . ( isset($data[2]) ? $data[2] : '' );
-							$columns[] = [$parent => explode($this->get_option('delimiter'), $data[1])];
-						} else {
-							$columns[] = $rawColumn;
-						}
+						$columns[] = $rawColumn;
 					}
 				}
-				return $columns;
 			}
+			return $columns;
 		}
 		return [];
 	}
 
 	public function get_source_file_name() {
-		if ( isset( $this->tmp_file ) && file_exists( $this->tmp_file ) ) {
-			return basename( $this->tmp_file );
+		$tmp_file = $this->get_tmp_file();
+		if ( ! empty( $tmp_file ) && is_file( $tmp_file ) ) {
+			return basename( $tmp_file );
 		}
 		return false;
 	}
 
 	public function get_source_special_fields() {
-		if (($handle = $this->open_tmp_file()) !== false) {
-			if ( $this->get_option('enclosure') && strlen($this->get_option('enclosure')) > 0 ) {
-				$rawColumns = $this->handle_enclosure( $handle );
-			} else {
-				$rawColumns = fgetcsv($handle, 0, $this->get_option('delimiter'));
-			}
+		$rawColumns = $this->read_header_row();
 
-			$columns = [];
+		$columns = [];
 
-			if ( $rawColumns ) {
-				foreach( $rawColumns as $index => $rawColumn ) {
-					if ( strpos($rawColumn,'special_') === 0 ) {
-						if ( in_array( $rawColumn, [
-							'special_document', 'special_thumbnail', 'special_attachments', 'special_item_status',
-							'special_item_id', 'special_comment_status', 'special_attachments|APPEND',
-							'special_attachments|REPLACE', 'special_document|REPLACE', 'special_thumbnail|REPLACE',
-							'special_item_author', 'special_item_slug'
-						] ) ) {
-							$columns[] = $rawColumn;
-						}
+		if ( $rawColumns ) {
+			foreach( $rawColumns as $index => $rawColumn ) {
+				if ( strpos($rawColumn,'special_') === 0 ) {
+					if ( in_array( $rawColumn, [
+						'special_document', 'special_thumbnail', 'special_attachments', 'special_item_status',
+						'special_item_id', 'special_comment_status', 'special_attachments|APPEND',
+						'special_attachments|REPLACE', 'special_document|REPLACE', 'special_thumbnail|REPLACE',
+						'special_item_author', 'special_item_slug'
+					] ) ) {
+						$columns[] = $rawColumn;
 					}
 				}
-				if ( !empty($columns) )
-					return $columns;
 			}
+			if ( !empty($columns) )
+				return $columns;
 		}
 		return false;
 	}
@@ -158,22 +230,74 @@ class CSV extends Importer {
 	 * returns all header including special
 	 */
 	public function raw_source_metadata() {
-		if (($handle = $this->open_tmp_file()) !== false) {
-			if ( $this->get_option('enclosure') && strlen($this->get_option('enclosure')) > 0 ){
-				return $this->handle_enclosure( $handle );
-			} else {
-				return fgetcsv($handle, 0, $this->get_option('delimiter'));
+		return $this->read_header_row();
+	}
+
+	/**
+	 * Index of the file column a mapped header names, or null when it is absent.
+	 *
+	 * @param array        $headers Header cells already converted to the file encoding.
+	 * @param string|array $header  Mapped column name, or a compound map whose key is that name.
+	 * @return int|null
+	 */
+	private function find_mapped_column( $headers, $header ) {
+		$column = null;
+		foreach ( $headers as $index_raw => $header_raw ) {
+			if ( ( is_array( $header ) && $header_raw === key( $header ) ) || ( $header_raw === $header ) ) {
+				$column = $index_raw;
 			}
 		}
-		return false;
+		return $column;
+	}
+
+	/**
+	 * Records each mapped column that is not in the file header.
+	 *
+	 * The header does not change between rows. Call this for the first row only,
+	 * and before a short row returns, so a bad match is not lost for the whole file.
+	 *
+	 * @param array $headers Header cells already converted to the file encoding.
+	 * @param array $mapping Metadatum id => source header.
+	 */
+	private function log_missing_mapped_columns( $headers, $mapping ) {
+		if ( ! is_array( $mapping ) ) {
+			return;
+		}
+		foreach ( $mapping as $header ) {
+			if ( null !== $this->find_mapped_column( $headers, $header ) ) {
+				continue;
+			}
+			$missing_header = is_array( $header ) ? key( $header ) : $header;
+			$this->add_error_log(
+				sprintf(
+					/* translators: %s: column name saved in the mapping. */
+					__( 'Mapped column "%s" was not found in the CSV header.', 'tainacan' ),
+					(string) $missing_header
+				)
+			);
+		}
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public function process_item( $index, $collection_definition ) {
+		// The compound value loop below must not reuse this. A later mapped
+		// column is compared after that loop has walked the value list.
+		$row_index = (int) $index;
 		$processedItem = [];
 		$compoundHeaders = [];
+
+		// raw_source_metadata() returns false when the source file can no longer be
+		// opened (deleted, moved or unreadable). Guard against it so a missing file
+		// produces a readable log entry instead of a fatal array_map() TypeError.
+		$raw_headers = $this->raw_source_metadata();
+		if ( ! is_array( $raw_headers ) ) {
+			$this->add_error_log( __( 'Unable to read the source file. It may have been deleted, moved or made unreadable.', 'tainacan' ) );
+			$this->abort();
+			return false;
+		}
+
 		$headers = array_map(function ($header) use (&$compoundHeaders) {
 			if ( preg_match ('/.*\|compound\(.*\)/', $header ) ) {
 				$data = preg_split("/[()]+/", $header, -1, PREG_SPLIT_NO_EMPTY);
@@ -182,7 +306,7 @@ class CSV extends Importer {
 				return $header;
 			}
 			return $header;
-		}, $this->raw_source_metadata());
+		}, $raw_headers);
 
 		$item_line = (int) $index + 2;
 
@@ -198,7 +322,7 @@ class CSV extends Importer {
 
 		if ( $index === 0 ) {
 			// moves the pointer forward
-			fgetcsv($file, 0, $this->get_option('delimiter'));
+			$this->read_csv_row( $file );
 		} else {
 			//get the pointer
 			$csv_pointer= $this->get_transient('csv_pointer');
@@ -209,13 +333,22 @@ class CSV extends Importer {
 
 		$this->add_transient('csv_last_pointer', ftell($file)); // add reference to post_process item in after_inserted_item()
 
-		if ( $this->get_option('enclosure') && strlen($this->get_option('enclosure')) > 0 ) {
-			$values = $this->handle_enclosure( $file );
-		} else {
-			$values = fgetcsv($file, 0, $this->get_option('delimiter'));
+		$values = $this->read_csv_row( $file );
+
+		// fgetcsv() returns false at end of file / on read failure. Bail out with a
+		// readable log entry rather than letting the count() below fail on a non-array.
+		if ( ! is_array( $values ) ) {
+			$this->add_error_log( __( 'Unable to read a row from the source file.', 'tainacan' ) );
+			return false;
 		}
 
 		$this->add_transient('csv_pointer', ftell($file)); // add reference for insert
+
+		// Headers are independent of this row. A short first row returns below,
+		// and later rows are not row 0, so the miss has to be recorded here.
+		if ( 0 === $row_index && isset( $collection_definition['mapping'] ) ) {
+			$this->log_missing_mapped_columns( $headers, $collection_definition['mapping'] );
+		}
 
 		if ( count( $headers ) !== count( $values ) ) {
 			$string = (is_array($values)) ? implode('::', $values ) : $values;
@@ -232,15 +365,11 @@ class CSV extends Importer {
 			$this->handle_item_id( $values );
 		}
 		foreach ( $collection_definition['mapping'] as $metadatum_id => $header) {
-			$column = null;
-			foreach ( $headers as $indexRaw => $headerRaw ) {
-				if ( (is_array($header) && $headerRaw === key($header)) || ($headerRaw === $header) ) {
-					$column = $indexRaw;
-				}
-			}
+			$column = $this->find_mapped_column( $headers, $header );
 
-			if (is_null($column))
+			if ( is_null( $column ) ) {
 				continue;
+			}
 
 			$valueToInsert = $this->handle_encoding( $values[ $column ] );
 
@@ -257,11 +386,11 @@ class CSV extends Importer {
 				$key = key($header);
 
 				$returnValue = [];
-				foreach($valueToInsert as $index => $metadatumValue) {
-					$childrenHeaders = str_getcsv($compoundHeaders[$key], $this->get_option('delimiter'), $this->get_option('enclosure'));
+				foreach ( $valueToInsert as $metadatumValue ) {
+					$childrenHeaders = str_getcsv( $compoundHeaders[ $key ], $this->get_option( 'delimiter' ), $this->get_csv_enclosure(), '\\' );
 					$childrenValue = $this->is_clear_value($metadatumValue) ?
 						array_fill(0, sizeof($childrenHeaders), $this->get_option('escape_empty_value') ) :
-						str_getcsv($metadatumValue, $this->get_option('delimiter'), $this->get_option('enclosure'));
+						str_getcsv( $metadatumValue, $this->get_option( 'delimiter' ), $this->get_csv_enclosure(), '\\' );
 
 					if ( sizeof($childrenHeaders) != sizeof($childrenValue) ) {
 						$this->add_error_log('Mismatch count headers childrens and row columns in compound metadata. file value:' . $metadatumValue);
@@ -318,11 +447,7 @@ class CSV extends Importer {
 			$csv_pointer= $this->get_transient('csv_last_pointer');
 			fseek($file, $csv_pointer);
 
-			if ( $this->get_option('enclosure') && strlen($this->get_option('enclosure')) > 0 ){
-				$values = $this->handle_enclosure( $file );
-			} else {
-				$values = fgetcsv($file, 0, $this->get_option('delimiter'));
-			}
+			$values = $this->read_csv_row( $file );
 
 			if ( is_array($values) && !empty($column_thumbnail) ) {
 				$this->handle_thumbnail( $values[$column_thumbnail], $inserted_item);
@@ -360,7 +485,7 @@ class CSV extends Importer {
 	public function get_source_number_of_items() {
 		if ( ($handle = $this->open_tmp_file()) !== false ) {
 			$cont = 0;
-			while ( ($data = fgetcsv($handle, 0, $this->get_option('delimiter')) ) !== false ) {
+			while ( $this->read_csv_row( $handle ) !== false ) {
 				$cont++;
 			}
 			// does not count the header
@@ -579,12 +704,20 @@ class CSV extends Importer {
 	 * get the encode option and return as expected
 	 */
 	private function handle_encoding($string) {
+		// blank lines yield null cells; nothing to convert
+		if ($string === null || $string === '') {
+			return $string;
+		}
 		switch( $this->get_option('encode') ) {
 			case 'automatic':
-				$encoding = mb_detect_encoding($string, ['UTF-8', 'ISO-8859-1', 'Windows-1252'], true);
-				if ($encoding && $encoding !== 'UTF-8') {
-					return mb_convert_encoding($value, 'UTF-8', $encoding);
+				// mb_detect_encoding() changes between PHP versions (8.1+ ignores the candidate
+				// order), so only the UTF-8 check, which is stable, decides anything here.
+				if ( mb_check_encoding( $string, 'UTF-8' ) ) {
+					return $string;
 				}
+				// Windows-1252 matches the printable Latin-1 range, and it is what
+				// Excel and other legacy exports actually write for 0x80-0x9F.
+				return mb_convert_encoding( $string, 'UTF-8', 'Windows-1252' );
 			case 'utf8':
 				return $string;
 			case 'iso88591':
@@ -618,44 +751,42 @@ class CSV extends Importer {
 			}
 		} else if ( strpos($column_value,'file:') === 0 ) {
 			$correct_value = trim(substr($column_value, 5));
-			//removing the old document attachment
-			if ($this->get_option('document_import_mode') === 'replace' && $item_inserted->get_document_type() == 'attachment' ) {
-				$this->add_log('Item Document will be replaced ... ');
-				wp_delete_attachment($item_inserted->get_document(), true);
-				$this->add_log('Deleted previous Item Documents ... ');
-			}
+			$old_document_id = ( $this->get_option('document_import_mode') === 'replace' && $item_inserted->get_document_type() == 'attachment' ) ?
+				$item_inserted->get_document() : false;
 
 			if (isset(wp_parse_url($correct_value)['scheme'] )) {
 				$id = $TainacanMedia->insert_attachment_from_url($correct_value, $item_inserted->get_id());
 
 				if (!$id){
 					$this->add_error_log('Error in Document file imported from URL ' . $correct_value);
+					$this->items_repo->enable_logs();
 					return false;
 				}
 
-				$item_inserted->set_document( $id );
-				$item_inserted->set_document_type( 'attachment' );
 				$this->add_log('Document file URL imported from ' . $correct_value);
-
-				if ( $item_inserted->validate() ) {
-					$item_inserted = $this->items_repo->update($item_inserted);
-				}
 			} else {
 				$server_path_files = trailingslashit($this->get_option('server_path'));
 				$id = $TainacanMedia->insert_attachment_from_file($server_path_files . $correct_value, $item_inserted->get_id());
 
 				if (!$id) {
 					$this->add_error_log('Error in Document file imported from server ' . $server_path_files . $correct_value);
+					$this->items_repo->enable_logs();
 					return false;
 				}
 
-				$item_inserted->set_document( $id );
-				$item_inserted->set_document_type( 'attachment' );
 				$this->add_log('Document file in Server imported from ' . $correct_value);
+			}
 
-				if ( $item_inserted->validate() ) {
-					$item_inserted = $this->items_repo->update($item_inserted);
-				}
+			$item_inserted->set_document( $id );
+			$item_inserted->set_document_type( 'attachment' );
+			if ( $item_inserted->validate() ) {
+				$item_inserted = $this->items_repo->update($item_inserted);
+			}
+
+			//removing the old document attachment only after the new one was successfully imported
+			if ( $old_document_id && $old_document_id != $id ) {
+				wp_delete_attachment($old_document_id, true);
+				$this->add_log('Deleted previous Item Documents ... ');
 			}
 		}
 
@@ -674,44 +805,53 @@ class CSV extends Importer {
 	 */
 	private function handle_thumbnail($column_value, $item_inserted) {
 		$TainacanMedia = \Tainacan\Media::get_instance();
-		$this->items_repo->disable_logs();
+		$replace = $this->get_option('thumbnail_import_mode') === 'replace';
+		$old_thumbnail_id = $item_inserted->get__thumbnail_id();
+		$column_value = trim( (string) $column_value );
 
-		//removing the old item thumbnail
-		if ( $this->get_option('thumbnail_import_mode') === 'replace' ) {
-			$this->add_log('Item Thumbnail will be replaced ... ');
-			wp_delete_attachment($item_inserted->get__thumbnail_id(), true);
-			$this->add_log('Deleted previous Item Thumbnail ... ');
+		// empty value: on REPLACE mode removes the current thumbnail, otherwise does nothing
+		if ( empty($column_value) ) {
+			if ( $replace && $old_thumbnail_id ) {
+				wp_delete_attachment($old_thumbnail_id, true);
+				$this->add_log('Deleted previous Item Thumbnail (empty value on replace mode) ... ');
+			}
+			return true;
 		}
+
+		$this->items_repo->disable_logs();
 
 		if (isset(wp_parse_url($column_value)['scheme'] )) {
 			$id = $TainacanMedia->insert_attachment_from_url($column_value);
 
 			if (!$id){
 				$this->add_error_log('Error in Thumbnail file imported from URL ' . $column_value);
+				$this->items_repo->enable_logs();
 				return false;
 			}
 
-			$item_inserted->set__thumbnail_id( $id );
 			$this->add_log('Thumbnail file URL imported from ' . $column_value);
-
-			if ( $item_inserted->validate() ) {
-				$item_inserted = $this->items_repo->update($item_inserted);
-			}
 		} else {
 			$server_path_files = trailingslashit($this->get_option('server_path'));
 			$id = $TainacanMedia->insert_attachment_from_file($server_path_files . $column_value);
 
 			if (!$id) {
 				$this->add_error_log('Error in Thumbnail file imported from server ' . $server_path_files . $column_value);
+				$this->items_repo->enable_logs();
 				return false;
 			}
 
-			$item_inserted->set__thumbnail_id( $id );
 			$this->add_log('Thumbnail file in Server imported from ' . $column_value);
+		}
 
-			if ( $item_inserted->validate() ) {
-				$item_inserted = $this->items_repo->update($item_inserted);
-			}
+		$item_inserted->set__thumbnail_id( $id );
+		if ( $item_inserted->validate() ) {
+			$item_inserted = $this->items_repo->update($item_inserted);
+		}
+
+		//removing the old item thumbnail only after the new one was successfully imported
+		if ( $replace && $old_thumbnail_id && $old_thumbnail_id != $id ) {
+			wp_delete_attachment($old_thumbnail_id, true);
+			$this->add_log('Deleted previous Item Thumbnail ... ');
 		}
 
 		$this->items_repo->enable_logs();
@@ -764,41 +904,26 @@ class CSV extends Importer {
 	}
 
 	/**
-	 * @param $file resource the csv file uploaded
-	 */
-	private function handle_enclosure( &$file ) {
-
-		$line = trim(fgets($file));
-		$start = substr($line, 0, strlen($this->get_option('enclosure')));
-
-		if ( $this->get_option('enclosure') === $start ) {
-			$cut_start = strlen($this->get_option('enclosure'));
-			$line = substr($line, $cut_start);
-		}
-
-		$end = substr($line, ( strlen($line) - strlen($this->get_option('enclosure')) ) , strlen($this->get_option('enclosure')));
-
-		if ( $this->get_option('enclosure') === $end ) {
-			$line = substr($line, 0, ( strlen($line) - strlen($this->get_option('enclosure')) ) );
-		}
-
-		$delimiter = $this->get_option('enclosure').$this->get_option('delimiter').$this->get_option('enclosure');
-		$values = explode($delimiter, $line);
-		return $values;
-	}
-
-	/**
+	 * Sets the item status. Accepts any non-internal registered post status
+	 * (so `trash`, `auto-draft`, `inherit`, etc. are rejected); anything else falls back to `draft`.
+	 *
 	 * @param $status string the item status
 	 */
 	private function handle_item_status( $status, $item_inserted ) {
-		//if ( in_array( $status, array( 'auto-draft', 'draft', 'pending', 'future', 'publish', 'trash', 'inherit' ) ) ) {
+		$status = strtolower( trim( (string) $status ) );
+		$status = ( $status == 'public' ) ? 'publish' : $status;
 
-			$status = ( $status == 'public' ) ? 'publish' : $status;
-			$item_inserted->set_status($status);
-			if ( $item_inserted->validate() ) {
-				$item_inserted = $this->items_repo->update($item_inserted);
+		if ( ! in_array( $status, get_post_stati( array( 'internal' => false ) ), true ) ) {
+			if ( $status !== '' ) {
+				$this->add_log( sprintf( "Item %d: invalid status '%s'. Item saved as draft.", $item_inserted->get_id(), $status ) );
 			}
-		//}
+			$status = 'draft';
+		}
+
+		$item_inserted->set_status($status);
+		if ( $item_inserted->validate() ) {
+			$item_inserted = $this->items_repo->update($item_inserted);
+		}
 	}
 
 	/**

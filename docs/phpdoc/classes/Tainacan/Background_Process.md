@@ -16,6 +16,51 @@ to handle DB updates in the background.
 ```mermaid
 classDiagram
     direction TB
+    class Background_Process {
+        #table : string
+        +ID : false
+        #ownership_lost : bool
+        #prefix : string
+        #action : string
+        #name : string
+        #default_max_retries : int
+        +__construct()
+        +get_id()
+        +get_name()
+        +set_name(name)
+        +save(priority)
+        +update(key, batch)
+        +open(key)
+        +close(key, status)
+        #get_retry_state(key, status)
+        +delete(key)
+        #is_queue_empty()
+        #get_batch()
+        #get_batch_by_key(key)
+        #handle()
+        #owns_process(key)
+        #abort_worker_ownership_lost(key)
+        +delete_all_batches()
+        +kill_process()
+        #write_log_to_file(key, log, type)
+        #write_log(key, log)
+        #write_error_log(key, log)
+        -recursive_stingify_log_array(log, break)
+        -has_errors(key)
+    }
+    class Async_Request {
+        #prefix : string
+        #action : string
+        #identifier : mixed
+        #data : array
+        +__construct()
+        +data(data)
+        +dispatch()
+        #get_query_args()
+        #get_query_url()
+        #get_post_args()
+        +maybe_handle()
+    }
     class Background_Process_Base {
         #action : string
         #start_time : int
@@ -23,6 +68,8 @@ classDiagram
         #cron_interval_identifier : mixed
         #cron_hook_check_identifier : string
         #process_lock_in_time : string
+        #is_cron_dispatch : bool
+        #stale_process_timeout : int
         #queue_lock_time : string
         #cron_interval : string
         +__construct()
@@ -46,50 +93,13 @@ classDiagram
         +schedule_cron_healthcheck(schedules)
         +handle_cron_healthcheck()
         +handle_cron_healthcheck_check()
+        #utc_now()
+        #detect_and_cleanup_stale_processes()
+        +record_heartbeat()
         #schedule_event()
         #clear_scheduled_event()
         +cancel_process()
         +debug(message)
-    }
-    class Async_Request {
-        #prefix : string
-        #action : string
-        #identifier : mixed
-        #data : array
-        +__construct()
-        +data(data)
-        +dispatch()
-        #get_query_args()
-        #get_query_url()
-        #get_post_args()
-        +maybe_handle()
-    }
-    class Background_Process {
-        #table : string
-        +ID : false|int
-        #prefix : string
-        #action : string
-        #name : string
-        +__construct()
-        +get_id()
-        +get_name()
-        +set_name(name)
-        +save(priority)
-        +update(key, batch)
-        +open(key)
-        +close(key, status)
-        +delete(key)
-        #is_queue_empty()
-        #get_batch()
-        #get_batch_by_key(key)
-        #handle()
-        +delete_all_batches()
-        +kill_process()
-        #write_log_to_file(key, log, type)
-        #write_log(key, log)
-        #write_error_log(key, log)
-        -recursive_stingify_log_array(log, break)
-        -has_errors(key)
     }
     Async_Request <|-- Background_Process_Base
     Background_Process_Base <|-- Background_Process
@@ -114,6 +124,21 @@ ID of the process in the database
 ```php
 public false|int $ID
 ```
+
+***
+
+### ownership_lost
+
+Whether this worker lost the ownership of the process it was running.
+
+```php
+protected bool $ownership_lost
+```
+
+Set when another request took the process over, typically after the
+watchdog re-queued it. It stops this worker before its next iteration and
+keeps the shutdown handler from closing a process that belongs to someone
+else now.
 
 ***
 
@@ -147,6 +172,16 @@ Name
 
 ```php
 protected string $name
+```
+
+***
+
+### default_max_retries
+
+Default maximum number of retries for a failed background process.
+
+```php
+protected int $default_max_retries
 ```
 
 ***
@@ -252,18 +287,44 @@ public open(string $key): $this
 
 ### close
 
-Mark a process as done
-
 ```php
-public close(string $key, mixed $status = 'finished'): $this
+public close(mixed $key, mixed $status = 'finished'): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type       | Description |
-|-----------|------------|-------------|
-| `$key`    | **string** | Key.        |
-| `$status` | **mixed**  |             |
+| Parameter | Type      | Description |
+|-----------|-----------|-------------|
+| `$key`    | **mixed** |             |
+| `$status` | **mixed** |             |
+
+***
+
+### get_retry_state
+
+Determine whether a process that is being closed will be re-queued for a retry.
+
+```php
+protected get_retry_state(int $key, string $status): object|false
+```
+
+Returns the process row (with `retry_count` and `max_retries`) when another
+attempt is still due, or false when the process is going to be finalised.
+
+Subclasses use this to avoid irreversible side effects while a retry is still
+pending. For example, the importer must not delete its source file before the
+retried run has had a chance to read it (see issue #1249).
+
+**Parameters:**
+
+| Parameter | Type       | Description                                  |
+|-----------|------------|----------------------------------------------|
+| `$key`    | **int**    | The process ID.                              |
+| `$status` | **string** | The status the process is being closed with. |
+
+**Return Value:**
+
+Process row when a retry will happen, false otherwise.
 
 ***
 
@@ -340,6 +401,53 @@ within server memory and time limit constraints.
 
 Tainacan comments: This is where we changed the mos from otiginal class.
 Each batch is a single array of data. There is no queue inside a batch.
+
+***
+
+### owns_process
+
+Whether this request still owns the given process.
+
+```php
+protected owns_process(int $key): bool
+```
+
+A worker owns a process while the row is still 'running' and the process
+lock still holds the value this request stored in lock_process(). Ownership
+is lost when someone else closes and re-queues the process (the watchdog
+after a false stale detection, for example) or when another request takes
+the lock after unlock_process(). Continuing to run in that situation leaves
+two workers writing the same batch and the same output.
+
+**Parameters:**
+
+| Parameter | Type    | Description |
+|-----------|---------|-------------|
+| `$key`    | **int** | Process ID. |
+
+**See Also:**
+
+* https://github.com/tainacan/tainacan/issues/1285
+
+***
+
+### abort_worker_ownership_lost
+
+Stop this worker because another request owns the process now.
+
+```php
+protected abort_worker_ownership_lost(int $key): void
+```
+
+Nothing is updated, closed or unlocked here on purpose: the row and the
+lock belong to the current owner, and closing the row from a stale worker is
+what produced the duplicated batches reported in #1285.
+
+**Parameters:**
+
+| Parameter | Type    | Description |
+|-----------|---------|-------------|
+| `$key`    | **int** | Process ID. |
 
 ***
 
@@ -498,6 +606,22 @@ Get query URL
 protected get_query_url(): string
 ```
 
+The dispatch mechanism sends an HTTP request back to this site
+(admin-ajax.php) to trigger the background process asynchronously.
+In some environments — notably Docker-based development stacks where
+the public `siteurl`/`home` option points at a host port (e.g.
+`http://localhost:8080`) that is not reachable from inside the
+container — the loopback request fails silently and the process
+never starts until WP-Cron eventually fires.
+
+To fix this, define `TAINACAN_BG_PROCESS_LOOPBACK_URL` in
+`wp-config.php` with an internally-reachable base URL (e.g.
+`http://localhost` inside the container). When set, the dispatch
+request targets that URL instead of `admin_url()`, while the rest
+of WordPress (REST API, admin pages, etc.) keeps using the public
+`siteurl`. This makes background processes dispatch immediately,
+without waiting for the WP-Cron schedule.
+
 ***
 
 ### get_post_args
@@ -507,6 +631,18 @@ Get post args
 ```php
 protected get_post_args(): array
 ```
+
+The dispatch loopback request is sent to admin-ajax.php on this same
+server. Because maybe_handle() verifies a nonce via check_ajax_referer()
+— and WordPress nonces are tied to the logged-in user — the loopback
+request must carry the same user's authentication cookies as the
+request that queued the process. Without cookies, the loopback arrives
+as an unauthenticated (user 0) request and the nonce generated by the
+admin who queued the process fails validation, so the background
+process never starts until WP-Cron eventually fires.
+
+Forwarding the auth cookies makes the immediate dispatch work reliably
+in every environment (shared hosting, Docker, etc.).
 
 ***
 
@@ -764,6 +900,62 @@ public handle_cron_healthcheck_check(): mixed
 ```
 
 If there is an open process, not running, and not scheduled. schedule it.
+
+***
+
+### utc_now
+
+Current UTC time, in the format used by the DATETIME columns.
+
+```php
+protected utc_now(): string
+```
+
+Every timestamp written by a background process (queued_on, processed_last)
+and every comparison against those columns must go through this method.
+Before 1.5.0 record_heartbeat() used current_time( 'mysql' ), which returns
+the site's local time, while the watchdog compared it against gmdate().
+On any site west of UTC a heartbeat written right now was already older than
+the stale timeout, so the watchdog closed live processes and they were
+re-dispatched while the original worker kept running.
+
+**See Also:**
+
+* https://github.com/tainacan/tainacan/issues/1285
+
+***
+
+### detect_and_cleanup_stale_processes
+
+Detect and clean up stale processes.
+
+```php
+protected detect_and_cleanup_stale_processes(): void
+```
+
+A stale process is one whose status is 'running' in the database but
+whose processed_last timestamp has not been updated within the
+$stale_process_timeout window. This typically happens when a PHP
+process was killed by the server, hit a fatal error not caught by
+the shutdown handler, or the server crashed.
+
+This watchdog marks stale processes as 'errored' and releases the lock
+so that the cron healthcheck can re-dispatch queued work.
+
+***
+
+### record_heartbeat
+
+Record a heartbeat for the current running process.
+
+```php
+public record_heartbeat(): void
+```
+
+Updates the processed_last timestamp in the database to indicate
+that the process is still alive. This is called during task execution
+and on shutdown to help the watchdog distinguish live processes from
+stale ones.
 
 ***
 

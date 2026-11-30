@@ -19,11 +19,12 @@ classDiagram
         -taxonomy_repository : mixed
         -metadatum_repository : mixed
         -collections_repository : mixed
-        -prefix_transient_cahce : mixed
+        -prefix_transient_cahce : string
         +__construct()
         +init_objects()
         +register_routes()
         +reports_permissions_check(request)
+        -current_user_can_read_collection_reports(collection_id)
         +get_collections(request)
         +get_summary(request)
         +get_taxonomies_list(request)
@@ -37,6 +38,7 @@ classDiagram
         -get_activities_general(collection_id, interval)
         -get_activities_general_by_user(collection_id, interval)
         -get_activities_users(collection_id)
+        -not_found(message, key, id)
         -get_cache_object(key, request)
         -set_cache_object(key, data)
         +get_endpoint_args_for_item_schema(method)
@@ -80,9 +82,13 @@ private $collections_repository
 
 ### prefix_transient_cahce
 
+Previous reports were cached under reports_tnc_ and included staff account fields.
+
 ```php
-private $prefix_transient_cahce
+private string $prefix_transient_cahce
 ```
+
+New keys are not read from that prefix, so those transients expire unused.
 
 ***
 
@@ -122,15 +128,35 @@ public register_routes(): mixed
 
 ### reports_permissions_check
 
+Repository reports match the Reports screen (manage_tainacan).
+
 ```php
-public reports_permissions_check(mixed $request): mixed
+public reports_permissions_check(\WP_REST_Request $request): bool
+```
+
+Collection reports require management of that collection. manage_tainacan and
+manage_tainacan_collection_all are not expanded into manage_tainacan_collection_{id},
+so each one is checked on its own.
+
+**Parameters:**
+
+| Parameter  | Type                 | Description |
+|------------|----------------------|-------------|
+| `$request` | **\WP_REST_Request** |             |
+
+***
+
+### current_user_can_read_collection_reports
+
+```php
+private current_user_can_read_collection_reports(int $collection_id): bool
 ```
 
 **Parameters:**
 
-| Parameter  | Type      | Description |
-|------------|-----------|-------------|
-| `$request` | **mixed** |             |
+| Parameter        | Type    | Description |
+|------------------|---------|-------------|
+| `$collection_id` | **int** |             |
 
 ***
 
@@ -319,6 +345,24 @@ private get_activities_users(mixed $collection_id = false): mixed
 
 ***
 
+### not_found
+
+Builds the 404 payload used when a requested entity does not exist.
+
+```php
+private not_found(mixed $message, mixed $key, mixed $id): mixed
+```
+
+**Parameters:**
+
+| Parameter  | Type      | Description |
+|------------|-----------|-------------|
+| `$message` | **mixed** |             |
+| `$key`     | **mixed** |             |
+| `$id`      | **mixed** |             |
+
+***
+
 ### get_cache_object
 
 ```php
@@ -491,6 +535,14 @@ The updated entity.
 
 ***
 
+### get_readonly_fields
+
+```php
+protected get_readonly_fields(): mixed
+```
+
+***
+
 ### prepare_filters
 
 ```php
@@ -506,6 +558,18 @@ protected prepare_filters(mixed $request): array
 **Throws:**
 
 - [`Exception`](../../../Exception)
+
+***
+
+### get_minimum_safe_perpage
+
+Positive page size used when a request asks for a non-positive perpage.
+
+```php
+protected get_minimum_safe_perpage(): int
+```
+
+perpage=-1 would otherwise become posts_per_page=-1 and skip the LIMIT.
 
 ***
 
@@ -525,15 +589,18 @@ public add_support_to_tax_query_like(mixed $args): mixed
 
 ### sanitize_value
 
+Sanitize query values as post HTML. Anchor tags are removed unless the field stores rich text.
+
 ```php
-protected sanitize_value(mixed $value): mixed
+protected sanitize_value(mixed $value, bool $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type      | Description |
-|-----------|-----------|-------------|
-| `$value`  | **mixed** |             |
+| Parameter       | Type      | Description                          |
+|-----------------|-----------|--------------------------------------|
+| `$value`        | **mixed** | Value to sanitize.                   |
+| `$remove_links` | **bool**  | Whether anchor tags must be removed. |
 
 ***
 
@@ -598,9 +665,20 @@ public get_repository_schema(\Tainacan\Repositories\Repository $repository): mix
 
 ### get_permissions_schema
 
+Returns a schema definition for permission-related object properties.
+
 ```php
-public get_permissions_schema(): mixed
+protected get_permissions_schema(): array
 ```
+
+This helper builds a schema object describing whether the current user
+can edit or delete the object, including the context in which the
+permissions apply. It is used for documenting API endpoints and for
+client-side validation.
+
+**Return Value:**
+
+The schema definition.
 
 ***
 
@@ -653,5 +731,98 @@ status is invalid.
 **Return Value:**
 
 Array of valid status slugs or WP_Error if any status is not allowed.
+
+***
+
+### validate_array_fields
+
+Reject named fields that are present in a decoded JSON body but are not arrays.
+
+```php
+protected validate_array_fields(mixed $body, array $fields): true|\WP_REST_Response
+```
+
+JSON bodies read via get_body() bypass REST schema type checks when
+Content-Type is not application/json (for example text/plain).
+
+**Parameters:**
+
+| Parameter | Type      | Description                                   |
+|-----------|-----------|-----------------------------------------------|
+| `$body`   | **mixed** | Decoded request body or nested object.        |
+| `$fields` | **array** | Field names that must be arrays when present. |
+
+***
+
+### get_param_schema
+
+Returns a single schema property definition for a field.
+
+```php
+protected get_param_schema(string $param_name, array $properties): array
+```
+
+The return value is keyed by the field name so it can be safely merged
+into an object schema's `properties` map via `array_merge()`. Each call
+therefore contributes one distinct property instead of overwriting the
+shared `title`/`description`/`type` keys (which previously caused every
+merged property except the last one to be lost).
+
+**Parameters:**
+
+| Parameter     | Type       | Description                      |
+|---------------|------------|----------------------------------|
+| `$param_name` | **string** | The name of the parameter.       |
+| `$properties` | **array**  | The properties of the parameter. |
+
+**Return Value:**
+
+A single-entry map of field name => property schema.
+
+***
+
+### get_paginated_list_schema
+
+Returns a schema definition for paginated list responses.
+
+```php
+protected get_paginated_list_schema(): array
+```
+
+This helper builds a schema object describing the structure of paginated
+list responses returned by the API. It includes fields for the total
+number of items, total number of pages, the current page number, the
+number of items per page, and the array of items.
+
+**Return Value:**
+
+The schema definition.
+
+***
+
+### prepare_paginated_response
+
+Prepares a paginated response with the standard total headers.
+
+```php
+protected prepare_paginated_response(array $data, int $total, int $total_pages, int $per_page, \WP_REST_Response|null $response = null): \WP_REST_Response
+```
+
+Sets X-WP-Total, X-WP-TotalPages, and X-WP-ItemsPerPage. It is designed
+to work with the get_paginated_list_schema() method.
+
+**Parameters:**
+
+| Parameter      | Type                        | Description                              |
+|----------------|-----------------------------|------------------------------------------|
+| `$data`        | **array**                   | The data to include in the response.     |
+| `$total`       | **int**                     | Total number of items.                   |
+| `$total_pages` | **int**                     | Total number of pages.                   |
+| `$per_page`    | **int**                     | Number of items per page.                |
+| `$response`    | **\WP_REST_Response\|null** | Optional. The response object to modify. |
+
+**Return Value:**
+
+The paginated response.
 
 ***

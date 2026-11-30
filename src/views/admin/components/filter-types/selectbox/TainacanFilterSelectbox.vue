@@ -23,7 +23,7 @@
 </template>
 
 <script>
-    import { isCancel } from '../../../js/axios';
+    import { isCancel } from '../../../js/axios/axios';
     import { filterTypeMixin, dynamicFilterTypeMixin } from '../../../js/filter-types-mixin';
 
     export default {
@@ -91,9 +91,7 @@
                         this.$nextTick(() => this.tryRestoreFocus());
                     })
                     .catch( error => {
-                        if (isCancel(error))
-                            this.$console.log('Request canceled: ' + error.message);
-                        else
+                        if (!isCancel(error))
                             this.$console.error( error );
                     });
 

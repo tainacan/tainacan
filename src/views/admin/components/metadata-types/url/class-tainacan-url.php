@@ -97,7 +97,7 @@ class URL extends Metadata_Type {
 				$count = 0;
 				$prefix = $item_metadata->get_multivalue_prefix();
 				$suffix = $item_metadata->get_multivalue_suffix();
-				$separator = $item_metadata->get_multivalue_separator();
+				$separator = $item_metadata->get_multivalue_separator_html();
 				foreach ( $value as $el ) {
 					if ( !empty($el) ) {
 						$return .= $prefix;

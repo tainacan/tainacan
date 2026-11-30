@@ -1,5 +1,6 @@
-import axios from '../../../axios';
+import axios from '../../../axios/axios';
 import qs from 'qs';
+import { statusHelper } from '../../../admin-utilities';
 
 // THE ITEMS SEARCH
 /**
@@ -44,10 +45,11 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
             )
                 hasFiltered = true;
 
-            // Admin default tab should load publish, private, pending and draft statuses
+            // Admin default tab should load the statuses Tainacan lists and counts.
             if (!isOnTheme && !postQueries.status) {
-                postQueries.status = 'publish,private,pending,draft';
-                dispatch('search/setStatus', 'publish,private,pending,draft', { root: true });
+                const managedStatuses = statusHelper.getManagedItemStatusesQuery();
+                postQueries.status = managedStatuses;
+                dispatch('search/setStatus', managedStatuses, { root: true });
             }
 
             // Guarantees at least status is passed in case none is found
@@ -122,11 +124,8 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
 
                 })
                 .catch((thrown) => {
-                    if (axios.isCancel(thrown)) {
-                        console.log('Request canceled: ', thrown.message);
-                    } else {
+                    if (!axios.isCancel(thrown))
                         reject(thrown);
-                    }
                 }); 
         }),
         source: source
@@ -225,7 +224,6 @@ export const fetchCollections = ({commit} , { page, collectionsPerPage, status, 
                 resolve({'collections': collections, 'total': res.headers['x-wp-total'] });
             }) 
             .catch(error => {
-                console.log(error);
                 reject(error);
             });
     });
@@ -279,7 +277,7 @@ export const fetchCollection = ({ commit, }, id) => {
  */
 export const fetchCollectionBasics = ({ commit }, {collectionId, isContextEdit }) => {
     return new Promise((resolve, reject) => { 
-        let endpoint = '/collections/' + collectionId + '?fetch_only=name,url,status,item_publication_label,allow_comments,allow_item_slug_editing,allow_item_author_editing,hide_items_thumbnail_on_lists,item_enabled_document_types,item_document_label,item_thumbnail_label,item_enable_thumbnail,item_attachment_label,item_enable_attachments,item_enable_metadata_focus_mode,item_enable_metadata_required_filter,item_enable_metadata_searchbar,item_enable_metadata_collapses,item_enable_metadata_enumeration,item_enable_document_content_editing,metadata_section_order';
+        let endpoint = '/collections/' + collectionId + '?fetch_only=name,url,status,item_publication_label,allow_comments,allow_item_slug_editing,allow_item_author_editing,hide_items_thumbnail_on_lists,item_enabled_document_types,item_require_document,item_document_label,item_thumbnail_label,item_enable_thumbnail,item_attachment_label,item_enable_attachments,item_enable_metadata_focus_mode,item_enable_metadata_required_filter,item_enable_metadata_searchbar,item_enable_metadata_collapses,item_enable_metadata_enumeration,item_enable_document_content_editing,metadata_section_order';
         
         if (isContextEdit)
             endpoint += '&context=edit';
@@ -343,7 +341,7 @@ export const fetchCollectionTaxonomies = ({ commit }, { termParent, termPerPage 
  * Dispatches `collection/fetchCollectionForExposer`.
  * @returns {*} Action result.
  */
-export const fetchCollectionForExposer = ({ commit }, collectionId) => {
+export const fetchCollectionForExposer = ({}, collectionId) => {
     return new Promise((resolve, reject) => { 
         let endpoint = '/collections/' + collectionId + '?fetch_only=name,url';
         axios.tainacanApi.get(endpoint)
@@ -360,9 +358,9 @@ export const fetchCollectionForExposer = ({ commit }, collectionId) => {
  * Dispatches `collection/fetchCollectionForItemSubmission`.
  * @returns {*} Action result.
  */
-export const fetchCollectionForItemSubmission = ({ commit }, collectionId) => {
+export const fetchCollectionForItemSubmission = ({}, collectionId) => {
     return new Promise((resolve, reject) => { 
-        let endpoint = '/collections/' + collectionId + '?fetch_only=name,allows_submission,submission_use_recaptcha,item_enable_metadata_enumeration,metadata_section_order';
+        let endpoint = '/collections/' + collectionId + '?fetch_only=name,allows_submission,submission_use_recaptcha,item_require_document,item_enable_metadata_enumeration,metadata_section_order';
         axios.tainacanApi.get(endpoint)
         .then(res => {
             resolve( res.data );
@@ -410,7 +408,7 @@ export const updateCollection = ({ commit }, { collection_id, collection }) => {
             commit('setCollection', collection);
             resolve( collection );
         }).catch( error => { 
-            reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+            reject(error);
         });
 
     });
@@ -420,7 +418,7 @@ export const updateCollection = ({ commit }, { collection_id, collection }) => {
  * Dispatches `collection/updateCollectionTaxonomyValues`.
  * @returns {*} Action result.
  */
-export const updateCollectionTaxonomyValues = ({ commit }, { collectionId, taxonomyValues }) => {
+export const updateCollectionTaxonomyValues = ({}, { collectionId, taxonomyValues }) => {
     return new Promise((resolve, reject) => {
         axios.wpApi.patch('/tainacan-collection/' + collectionId, taxonomyValues)
             .then(res => {
@@ -469,10 +467,7 @@ export const setItems = ({ commit }, items ) => {
 export const sendAttachment = ( { commit }, { collection_id, file }) => {
     return new Promise(( resolve, reject ) => {
         axios.wpApi.post('/media/?post=' + collection_id, file, {
-            headers: { 'Content-Disposition': 'attachment; filename=' + file.name },
-            onUploadProgress: progressEvent => {
-                console.log(progressEvent.loaded + '/' + progressEvent.total);
-            }
+            headers: { 'Content-Disposition': 'attachment; filename=' + file.name }
         })
             .then( res => {
                 let attachment = res.data;
@@ -547,9 +542,9 @@ export const updateHeaderImage = ({ commit }, { collectionId, headerImageId }) =
  * Dispatches `collection/fetchPages`.
  * @returns {*} Action result.
  */
-export const fetchPages = ({ commit }, { search, page } ) => {
+export const fetchPages = ({}, { search, page, cancelToken } ) => {
     return new Promise((resolve, reject) => {
-        axios.wpApi.get('/pages?search=' + search + '&page=' + page)
+        axios.wpApi.get('/pages?search=' + search + '&page=' + page + '&per_page=12&_fields=id,title,link', { cancelToken })
         .then(res => {
             const pages = res.data;
             const totalPages = res.headers['x-wp-total'];
@@ -565,9 +560,9 @@ export const fetchPages = ({ commit }, { search, page } ) => {
  * Dispatches `collection/fetchPage`.
  * @returns {*} Action result.
  */
-export const fetchPage = ({ commit }, pageId ) => {
+export const fetchPage = ({}, pageId ) => {
     return new Promise((resolve, reject) => {
-        axios.wpApi.get('/pages/' + pageId)
+        axios.wpApi.get('/pages/' + pageId + '?_fields=id,title,link')
         .then(res => {
             let page = res.data;
             resolve( page );
@@ -576,42 +571,6 @@ export const fetchPage = ({ commit }, pageId ) => {
             reject( error );
         });
     });
-};
-
-// Fetch Collections for listing repository filters, parent collection selection, importer destiny...
-/**
- * Dispatches `collection/fetchAllCollectionNames`.
- * @returns {*} Action result.
- */
-export const fetchAllCollectionNames = ({ commit }, collectionsIds) => {
-
-    let endpoint = '/collections/?context=edit&nopaging=1&fetch_only=name,id';
-
-    if (collectionsIds != undefined && collectionsIds.length > 0) {
-        const postin = { 'postin': collectionsIds };
-        endpoint += '&' + qs.stringify(postin);
-    }
-
-    const source = axios.CancelToken.source();
-
-    return new Object({ 
-        request: new Promise((resolve, reject) => {
-            axios.tainacanApi.get(endpoint, { cancelToken: source.token })
-            .then(res => {
-                const collections = res.data;
-                commit('setCollections', collections);
-                resolve( collections );
-            })
-            .catch((error) => {
-                if (axios.isCancel(error)) {
-                    console.log('Request canceled: ', error.message);
-                } else {
-                    reject(error);
-                }
-            });
-        }),
-        source: source
-    })
 };
 
 // Send Files to Item Bulk Addition

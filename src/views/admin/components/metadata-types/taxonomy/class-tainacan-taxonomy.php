@@ -394,7 +394,7 @@ class Taxonomy extends Metadata_Type {
 					$total = sizeof($value);
 					$prefix = $item_metadata->get_multivalue_prefix();
 					$suffix = $item_metadata->get_multivalue_suffix();
-					$separator = $item_metadata->get_multivalue_separator();
+					$separator = $item_metadata->get_multivalue_separator_html();
 					foreach ( $value as $term ) {
 						$count++;
 						if ( is_integer($term) ) {
@@ -430,6 +430,75 @@ class Taxonomy extends Metadata_Type {
 	}
 
 	/**
+	 * Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.
+	 *
+	 * @param Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( Item_Metadata_Entity $item_metadata ) {
+		$value = $item_metadata->get_value();
+		$values = $item_metadata->is_multiple() ? (array) $value : array( $value );
+		$parts = array();
+
+		foreach ( $values as $term ) {
+			$term = $this->resolve_term( $term );
+			if ( $term instanceof \Tainacan\Entities\Term ) {
+				$parts[] = $this->get_term_hierarchy_string( $term );
+			}
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
+	}
+
+	/**
+	 * @param mixed $term Term entity or term id.
+	 * @return mixed
+	 */
+	private function resolve_term( $term ) {
+		if ( $term instanceof \Tainacan\Entities\Term || ! is_numeric( $term ) ) {
+			return $term;
+		}
+		return \Tainacan\Repositories\Terms::get_instance()->fetch( (int) $term, $this->get_option( 'taxonomy_id' ) );
+	}
+
+	/**
+	 * @param \Tainacan\Entities\Term $term
+	 * @return string
+	 */
+	private function get_term_hierarchy_string( \Tainacan\Entities\Term $term ) {
+		if ( $this->get_option( 'hide_hierarchy_path' ) == 'yes' ) {
+			return (string) $term->get_name();
+		}
+
+		$taxonomy = $term->get_taxonomy();
+		$term_id = (int) $term->get_id();
+		// Closest parent first, so the reverse is root to leaf. A parent that
+		// points back at this term is already in the list; do not append it again.
+		$ids = array_reverse( get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
+		if ( ! in_array( $term_id, $ids, true ) ) {
+			$ids[] = $term_id;
+		}
+
+		$names = array();
+		foreach ( $ids as $id ) {
+			if ( (int) $id === $term_id ) {
+				$names[] = (string) $term->get_name();
+				continue;
+			}
+			$ancestor = get_term( (int) $id, $taxonomy );
+			if ( $ancestor instanceof \WP_Term ) {
+				$names[] = (string) $ancestor->name;
+			}
+		}
+
+		$glue = apply_filters( 'tainacan-terms-hierarchy-html-separator', ' > ' );
+
+		return implode( wp_strip_all_tags( (string) $glue ), $names );
+	}
+
+	/**
 	 * Renders a flat <ul><li> list of the given terms only (no ancestors, no nesting).
 	 * Used when html_formatting is list and hide_hierarchy_path is yes.
 	 *
@@ -437,7 +506,7 @@ class Taxonomy extends Metadata_Type {
 	 * @param \Tainacan\Entities\Item|null $item Optional item for link context.
 	 * @return string HTML <ul><li>...</li></ul>.
 	 */
-	private function render_terms_flat_list( array $terms, \Tainacan\Entities\Item $item = null ) {
+	private function render_terms_flat_list( array $terms, ?\Tainacan\Entities\Item $item = null ) {
 		$out = '<ul>';
 		foreach ( $terms as $term ) {
 			$out .= '<li>' . $this->term_to_html( $term, $item ) . '</li>';
@@ -455,7 +524,7 @@ class Taxonomy extends Metadata_Type {
 	 * @param \Tainacan\Entities\Item|null $item Optional item for link context.
 	 * @return string Nested <ul>/<li> markup.
 	 */
-	private function render_terms_hierarchy_tree( array $terms, \Tainacan\Entities\Item $item = null ) {
+	private function render_terms_hierarchy_tree( array $terms, ?\Tainacan\Entities\Item $item = null ) {
 		$taxonomy_id = $this->get_option('taxonomy_id');
 		$taxonomy_slug = \Tainacan\Repositories\Taxonomies::get_instance()->get_db_identifier_by_id( (int) $taxonomy_id );
 		if ( ! $taxonomy_slug || ! taxonomy_exists( $taxonomy_slug ) ) {
@@ -540,7 +609,7 @@ class Taxonomy extends Metadata_Type {
 	 * @param \Tainacan\Entities\Item|null $item Optional item.
 	 * @return string HTML fragment.
 	 */
-	private function render_terms_tree_level( array $terms, array $children_by_parent, \Tainacan\Entities\Item $item = null ) {
+	private function render_terms_tree_level( array $terms, array $children_by_parent, ?\Tainacan\Entities\Item $item = null ) {
 		if ( empty( $terms ) ) {
 			return '';
 		}
@@ -559,7 +628,7 @@ class Taxonomy extends Metadata_Type {
 		return $out;
 	}
 
-	private function get_term_hierarchy_html( \Tainacan\Entities\Term $term, \Tainacan\Entities\Item $item = null) {
+	private function get_term_hierarchy_html( \Tainacan\Entities\Term $term, ?\Tainacan\Entities\Item $item = null) {
 
 		if ( $this->get_option('hide_hierarchy_path') == 'yes' )
 			return $this->term_to_html($term, $item);
@@ -578,7 +647,7 @@ class Taxonomy extends Metadata_Type {
 		return \implode($glue, $terms);
 	}
 
-	private function term_to_html($term, \Tainacan\Entities\Item $item = null) {
+	private function term_to_html($term, ?\Tainacan\Entities\Item $item = null) {
 		$collections = ( isset($item) && $this->get_option( 'link_filtered_by_current_collection' ) === 'yes' ) ? [ $item->get_collection_id() ] : $this->get_option( 'link_filtered_by_collections' );
 		$do_not_display_term_as_link = $this->get_option('do_not_dispaly_term_as_link') == 'yes';
 

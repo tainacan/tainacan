@@ -190,7 +190,7 @@ class GeoCoordinate extends Metadata_Type {
 				} else {
 					$prefix = $item_metadata->get_multivalue_prefix();
 					$suffix = $item_metadata->get_multivalue_suffix();
-					$separator = $item_metadata->get_multivalue_separator();
+					$separator = $item_metadata->get_multivalue_separator_html();
 					foreach ( $value as $coordinate ) {
 						$coordinate_as_array = explode(",", $coordinate);
 						$latitude = isset($coordinate_as_array[0]) ? $coordinate_as_array[0] : '';

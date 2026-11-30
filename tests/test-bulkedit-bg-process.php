@@ -236,6 +236,45 @@ class BulkEditBgProcess extends TAINACAN_UnitApiTestCase {
 
 	}
 
+	/**
+	 * @group api
+	 */
+	function test_api_create_by_query_stores_full_set() {
+
+		$query = [
+			'metaquery' => [
+				[
+					'key' => $this->metadatum->get_id(),
+					'value' => 'odd'
+				]
+			],
+			'perpage' => 4,
+			'paged' => 2,
+			'offset' => 3,
+			'nopaging' => 1
+		];
+
+		$request = new \WP_REST_Request(
+			'POST', $this->api_baseroute
+		);
+
+		$request->set_body( json_encode(['use_query' => $query]) );
+
+		$response = $this->server->dispatch($request);
+
+		$this->assertEquals(200, $response->get_status());
+
+		$data = $response->get_data();
+		$stored_query = $data['options']['query'];
+
+		$this->assertSame(-1, $stored_query['posts_per_page']);
+		$this->assertArrayNotHasKey('paged', $stored_query);
+		$this->assertArrayNotHasKey('offset', $stored_query);
+		$this->assertArrayNotHasKey('nopaging', $stored_query);
+		$this->assertEquals('odd', $stored_query['meta_query'][0]['value']);
+
+	}
+
 	function test_add() {
 
 		$Tainacan_Items = \Tainacan\Repositories\Items::get_instance();
@@ -645,6 +684,36 @@ class BulkEditBgProcess extends TAINACAN_UnitApiTestCase {
 		]);
 		$this->assertEquals(count($ids), $items->found_posts);
 
+	}
+
+	/**
+	 * @group clear
+	 */
+	public function test_clear_taxonomy_values() {
+		$taxonomy        = $this->taxonomy->get_db_identifier();
+		$selected_items  = array_slice( $this->items_ids, 0, 2 );
+		$unselected_item = $this->items_ids[2];
+
+		foreach ( $selected_items as $item_id ) {
+			$this->assertCount( 2, wp_get_object_terms( $item_id, $taxonomy ) );
+		}
+
+		$process = $this->new_process(
+			array(
+				'items_ids'     => $selected_items,
+				'collection_id' => $this->collection->get_id(),
+			),
+			array(
+				'method'       => 'clear_value',
+				'metadatum_id' => $this->category->get_id(),
+			)
+		);
+		$this->assertIsInt( $this->run_process( $process ) );
+
+		foreach ( $selected_items as $item_id ) {
+			$this->assertSame( array(), wp_get_object_terms( $item_id, $taxonomy ) );
+		}
+		$this->assertCount( 2, wp_get_object_terms( $unselected_item, $taxonomy ) );
 	}
 
 	/**

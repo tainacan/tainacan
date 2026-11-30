@@ -3,16 +3,6 @@
 namespace Tainacan\Repositories;
 
 defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
-/**
- * Temporary fallback for sites that cannot run the WP-CLI log migration command.
- * The TAINACAN_USE_DEPRECATED_LOGS constant must be manually defined in wp-config.php to enable this behavior.
- * This block will be removed in future versions once legacy support is discontinued.
- * 
- */ 
-if (!defined('TAINACAN_USE_DEPRECATED_LOGS') || TAINACAN_USE_DEPRECATED_LOGS !== false) {
-    require_once __DIR__ . '/class-tainacan-logs-deprecated.php';
-    return;
-}
 
 use Tainacan\Entities;
 use Tainacan\Entities\Entity;
@@ -32,6 +22,7 @@ class Logs extends Repository {
 	private $current_diff = null;
 	private $current_deleting_entity;
 	private $current_action;
+	private $current_attachment_delete_log;
 
 	protected function init() {
 
@@ -234,7 +225,7 @@ class Logs extends Repository {
 
 		// Fetch single record by ID.
 		if ( is_numeric( $args ) ) {
-			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table WHERE ID = %d", (int) $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table WHERE ID = %d", (int) $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $table comes from get_table_name().
 			return $row ? $this->row_to_entity( $row ) : [];
 		}
 
@@ -267,10 +258,12 @@ class Logs extends Repository {
 		$sql = "SELECT * FROM $table $where_sql ORDER BY `$orderby` $order $limit_sql";
 
 		if ( $params ) {
-			$sql = $wpdb->prepare( $sql, ...$params );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where_sql holds placeholders from build_where(). The table name, order and limit are whitelisted or cast before interpolation.
+			$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$params ) );
+		} else {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- No filter values. The table name, order and limit are whitelisted or cast before interpolation.
+			$rows = $wpdb->get_results( $sql );
 		}
-
-		$rows = $wpdb->get_results( $sql );
 
 		return array_map( [ $this, 'row_to_entity' ], $rows ?: [] );
 	}
@@ -299,14 +292,15 @@ class Logs extends Repository {
 
 		[ $where_sql, $params ] = $this->build_where( $args );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$sql = "SELECT COUNT(*) FROM $table $where_sql";
 
 		if ( $params ) {
-			$sql = $wpdb->prepare( $sql, ...$params ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where_sql holds placeholders from build_where(). $table comes from get_table_name().
+			return (int) $wpdb->get_var( $wpdb->prepare( $sql, ...$params ) );
 		}
 
-		return (int) $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- No filter values. $table comes from get_table_name().
+		return (int) $wpdb->get_var( $sql );
 	}
 
 	/**
@@ -758,10 +752,10 @@ class Logs extends Repository {
 		add_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
 
 		if ( $old instanceof Entities\Item_Metadata_Entity ) {
-			$diff['old'] = \explode($this->__temporary_multivalue_separator(''), $old->get_value_as_string());
+			$diff['old'] = \explode($this->__temporary_multivalue_separator(''), (string) $old->get_value_as_string());
 		}
 
-		$diff['new'] = \explode($this->__temporary_multivalue_separator(''), $unsaved->get_value_as_string());
+		$diff['new'] = \explode($this->__temporary_multivalue_separator(''), (string) $unsaved->get_value_as_string());
 
 		remove_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
 

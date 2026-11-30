@@ -4,13 +4,15 @@ classDiagram
         -vue_component_page_slug : mixed
         -tainacan_dashboard_cards : mixed
         -disabled_cards : mixed
-        -default_news_feed_options : mixed
         #get_page_slug()
+        -get_default_news_feed_options()
         +init()
         +add_admin_menu()
         +admin_enqueue_css()
         +admin_enqueue_js()
         +load_page()
+        #get_help_tabs()
+        #get_help_sidebar()
         +render_page_content()
         +register_cards()
         +add_dashboard_card(id, title, args)

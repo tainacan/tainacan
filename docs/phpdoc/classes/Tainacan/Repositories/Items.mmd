@@ -14,7 +14,7 @@ classDiagram
         +get_name()
         +insert(obj)
         +insert_metadata(obj, prop, diffs)
-        +maybe_add_slashes(value)
+        +maybe_add_slashes(value, remove_links)
         +fetch_output(WP_Query, output)
         +parse_fetch_args(args)
         +get_default_properties(map)
@@ -35,18 +35,26 @@ classDiagram
         -insert_thumbnail(obj, diffs)
         +get_descendants_ids(id, depth)
         +get_capabilities()
-        #sanitize_value(content)
+        #sanitize_value(content, remove_links)
     }
     class Items {
         +entities_type : mixed
         -fetching_from_collections : mixed
-        -relationsip_metaquery : array{meta_id?: string, search_meta_id?: string, search_meta_value?: string}
+        -relationsip_metaquery : array
+        -search_relevance_tail : string
         #init()
+        +get_managed_item_statuses()
+        +get_item_statuses_not_warned()
+        +fetch_unmanaged_status_item_ids(collection)
         #_get_map()
         +get_cpt_labels()
         +register_post_type()
         +insert(item)
         +fetch(args, collections, output)
+        -maybe_order_search_by_relevance(args)
+        +search_relevance_orderby(orderby, query)
+        -compile_orderby_tail(orderby)
+        -remove_search_relevance_order()
         +fetch_ids(args, collections)
         +_filter_where(where, wp_query)
         +update(object, new_values)

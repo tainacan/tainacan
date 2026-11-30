@@ -4,18 +4,6 @@
     +__construct()
     +task(batch)
   }
-  class "Term_Exporter" as Term_Exporter {
-    #steps : 
-    +__construct(attributes)
-    +get_output()
-    +str_putcsv(item, delimiter, enclosure)
-    +output_header()
-    +output_footer()
-    +options_form()
-    +process_item(index, collection_definition)
-    +exporting_terms()
-    +get_terms_recursively(term_repo, taxonomy, parent, level)
-  }
   class "Exporter" as Exporter {
     #id : identifier
     #options : array
@@ -91,7 +79,8 @@
     -process_footer(current_collection_item, collection_definition)
     +output_footer()
     -get_items(index, collection_definition)
-    -map_item_metadata(item)
+    #get_mapped_metadata_slugs()
+    #map_item_metadata(item)
     +add_new_file(key)
     +append_to_file(key, data)
     +set_accepted_mapping_methods(method, default_mapping, list)
@@ -106,6 +95,30 @@
     -set_output_files(output_files)
     #get_output_files()
     +run()
+  }
+  class "Term_Exporter" as Term_Exporter {
+    #steps : 
+    +__construct(attributes)
+    +get_output()
+    +str_putcsv(item, delimiter, enclosure)
+    +output_header()
+    +output_footer()
+    +options_form()
+    +process_item(index, collection_definition)
+    +exporting_terms()
+    +get_terms_recursively(term_repo, taxonomy, parent, level)
+  }
+  class "CSV" as CSV {
+    -collection_name : 
+    +__construct(attributes)
+    +filter_multivalue_separator(separator)
+    +filter_hierarchy_separator(separator)
+    +process_item(item, metadata)
+    +output_header()
+    +output_footer()
+    -get_collections_names()
+    +get_output()
+    +options_form()
   }
   class "Exporter_Handler" as Exporter_Handler {
     #bg_exporter : Background_Exporter
@@ -124,18 +137,6 @@
     +get_exporter_instance_by_session_id(session_id)
     +delete_exporter_instance(exporter)
   }
-  class "CSV" as CSV {
-    -collection_name : 
-    +__construct(attributes)
-    +filter_multivalue_separator(separator)
-    +filter_hierarchy_separator(separator)
-    +process_item(item, metadata)
-    +output_header()
-    +output_footer()
-    -get_collections_names()
-    +get_output()
-    +options_form()
-  }
   class "XLSX_Exporter" as XLSX_Exporter {
     -collection_name : 
     -spreadsheet : 
@@ -148,7 +149,6 @@
     -process_header(current_collection_item, collection_definition)
     -process_footer(current_collection_item, collection_definition)
     -get_items(index, collection_definition)
-    -map_item_metadata(item)
     +process_item(item, metadata)
     +addRowToSheet(rowData, sheetIndex)
     +get_file_path()

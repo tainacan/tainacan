@@ -99,7 +99,7 @@ class Date extends Metadata_Type {
 				$count = 0;
 				$prefix = $item_metadata->get_multivalue_prefix();
 				$suffix = $item_metadata->get_multivalue_suffix();
-				$separator = $item_metadata->get_multivalue_separator();
+				$separator = $item_metadata->get_multivalue_separator_html();
 				foreach ( $value as $el ) {
 					if ( empty( $el ) ) {
 						continue;
@@ -127,6 +127,33 @@ class Date extends Metadata_Type {
 			 * @return string The HTML representation of the item metadatum value
 			 */
 			apply_filters( 'tainacan-item-metadata-get-value-as-html--type-date', $return, $item_metadata );
+	}
+
+	/**
+	 * Formatted dates joined by the plain multivalue separator.
+	 *
+	 * @param \Tainacan\Entities\Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( \Tainacan\Entities\Item_Metadata_Entity $item_metadata ) {
+		$value = $item_metadata->get_value();
+		$values = $item_metadata->is_multiple() ? (array) $value : array( $value );
+		$parts = array();
+
+		foreach ( $values as $el ) {
+			if ( $el === '' || $el === null || $el === false ) {
+				continue;
+			}
+			$formatted = $this->format_date_value( $el );
+			if ( ! is_string( $formatted ) || $formatted === '' ) {
+				continue;
+			}
+			$parts[] = $formatted;
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}
 
 	private function format_date_value($value) {

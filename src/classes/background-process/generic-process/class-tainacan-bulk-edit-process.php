@@ -143,19 +143,53 @@ class Bulk_Edit_Process extends Generic_Process {
 		return delete_post_meta( $item->get_id(), $this->meta_key, $this->get_group_id());
 	}
 
+	/**
+	 * Maximum number of times the process will wait for another process to
+	 * finish creating the control metadata before aborting to prevent an
+	 * infinite loop (see issue #1008).
+	 *
+	 * @var int
+	 */
+	const MAX_CONTROL_METADATA_WAIT_RETRIES = 30;
+
 	public function add_control_metadata() {
 		$params = $this->get_options();
 
-		if( !isset($params['control_metadata']) ) {
+		// Guard against null/empty params which can happen if the option was
+		// deleted by a cache plugin or DB cleanup (root cause of issue #1008).
+		if ( !is_array($params) ) {
+			$params = [];
+		}
+
+		if( !isset($params['control_metadata']) || empty($params['control_metadata']) ) {
 			$params['control_metadata'] = $this->get_id();
+			$params['control_metadata_wait_retries'] = 0;
 			$this->save_options($params);
 		} elseif ($params['control_metadata'] === true) {
 			$this->add_log( __('Bulk edit control metadata has already been created', 'tainacan') );
 			return false;
 		} elseif( is_numeric($params['control_metadata']) && $params['control_metadata'] != $this->get_id() ) {
-			/* translators: %d is the ID of the process that is creating the control metadata */
-			$this->add_log( sprintf( __( 'Waiting creating bulk edit control metadata by process ID: "%d"', 'tainacan' ), $params['control_metadata'] ) );
-			return true;
+			// Another process is creating the control metadata. Wait for it, but
+			// only up to MAX_CONTROL_METADATA_WAIT_RETRIES iterations to prevent
+			// an infinite loop if that other process has died or its data was lost.
+			$retries = isset($params['control_metadata_wait_retries']) ? (int)$params['control_metadata_wait_retries'] : 0;
+			$retries++;
+			$params['control_metadata_wait_retries'] = $retries;
+			$this->save_options($params);
+
+			if ( $retries > self::MAX_CONTROL_METADATA_WAIT_RETRIES ) {
+				$this->add_error_log( sprintf(
+					/* translators: %d is the number of retries exceeded */
+					__( 'Bulk edit process aborted after %d retries waiting for control metadata creation by another process.', 'tainacan' ),
+					self::MAX_CONTROL_METADATA_WAIT_RETRIES
+				) );
+				$this->abort();
+				return false;
+			}
+
+			/* translators: 1: ID of the process that is creating the control metadata, 2: current attempt number, 3: maximum number of attempts */
+			$this->add_log( sprintf( __( 'Waiting creating bulk edit control metadata by process ID: "%1$d" (attempt %2$d/%3$d)', 'tainacan' ), $params['control_metadata'], $retries, self::MAX_CONTROL_METADATA_WAIT_RETRIES ) );
+			return 0;
 		}
 
 		if (isset($params['query']) && is_array($params['query'])) {
@@ -213,6 +247,15 @@ class Bulk_Edit_Process extends Generic_Process {
 
 	private function get_total_items() {
 		if (!$this->get_group_id()) return 0;
+
+		// An explicit ID list is the number of iterations, including items whose
+		// status is not registered. Query-based edits keep the post count, so a
+		// duplicate control-metadata row does not change their progress total.
+		$params = $this->get_options();
+		if ( is_array( $params ) && isset( $params['items_ids'] ) && is_array( $params['items_ids'] ) ) {
+			return count( array_filter( $params['items_ids'], 'is_integer' ) );
+		}
+
 		$args = [
 			'post_status' => array('publish', 'pending', 'draft', 'auto-draft', 'future', 'private', 'inherit', 'trash'),
 			'meta_query' => array(
@@ -229,7 +272,15 @@ class Bulk_Edit_Process extends Generic_Process {
 
 	private function bulk_list_get_item($count) {
 		global $wpdb;
-		$results = $wpdb->get_results( "select post_id, meta_key from $wpdb->postmeta where meta_key = '{$this->meta_key}' AND meta_value = '" . $this->get_group_id() . "' ORDER BY post_id DESC LIMIT $count, 1", ARRAY_A );
+		$results = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT post_id, meta_key FROM $wpdb->postmeta WHERE meta_key = %s AND meta_value = %s ORDER BY post_id DESC LIMIT %d, 1",
+				$this->meta_key,
+				$this->get_group_id(),
+				$count
+			),
+			ARRAY_A
+		);
 		foreach($results as $meta) {
 			$item = $this->items_repository->fetch((int)$meta['post_id'], [], 'OBJECT');
 			if($item instanceof \Tainacan\Entities\Item) {
@@ -296,7 +347,7 @@ class Bulk_Edit_Process extends Generic_Process {
 		$metadatum = $this->metadatum_repository->fetch($this->bulk_edit_data['metadatum_id']);
 		$parent_meta_id = $this->get_parent_meta_id($item, $metadatum);
 		$item_metadata = new Entities\Item_Metadata_Entity( $item, $metadatum, null, $parent_meta_id );
-		$item_metadata->set_value("");
+		$item_metadata->set_value( $item_metadata->is_multiple() ? array() : '' );
 		return $this->save_item_metadata($item_metadata, $item);
 	}
 

@@ -46,20 +46,43 @@
 
                     <!-- Description -------------------------------- --> 
                     <b-field
-                            :addons="false" 
-                            :label="$i18n.get('label_description')"
-                            :type="editFormErrors['description'] != undefined ? 'is-danger' : ''" 
+                            :addons="false"
+                            :label-for="isRichTextEditorAllowed ? undefined : 'tainacan-text-description'"
+                            :type="editFormErrors['description'] != undefined ? 'is-danger' : ''"
                             :message="editFormErrors['description'] != undefined ? editFormErrors['description'] : ''">
-                        <help-button 
-                                :title="$i18n.getHelperTitle('collections', 'description')" 
+                        <template #label>
+                            <span id="tainacan-text-description-label">
+                                {{ $i18n.get('label_description') }}
+                            </span>
+                        </template>
+                        <help-button
+                                :title="$i18n.getHelperTitle('collections', 'description')"
                                 :message="$i18n.getHelperMessage('collections', 'description')" />
+                        <component
+                                :is="'tainacan-rich-text-editor'"
+                                v-if="isRichTextEditorAllowed"
+                                id="tainacan-text-description"
+                                v-model="form.description"
+                                :invalid="editFormErrors['description'] != undefined"
+                                aria-labelledby="tainacan-text-description-label"
+                                :aria-describedby="editFormErrors['description'] != undefined ? 'tainacan-text-description-error' : undefined"
+                                :placeholder="$i18n.get('instruction_collection_description')"
+                                @focus="clearErrors('description')" />
                         <b-input
+                                v-else
                                 id="tainacan-text-description"
                                 v-model="form.description"
                                 type="textarea"
                                 rows="4"
                                 :placeholder="$i18n.get('instruction_collection_description')"
                                 @focus="clearErrors('description')" />
+                        <template
+                                v-if="editFormErrors['description'] != undefined"
+                                #message>
+                            <span id="tainacan-text-description-error">
+                                {{ editFormErrors['description'] }}
+                            </span>
+                        </template>
                     </b-field>
 
                     <!-- Collection Taxonomies options ------------------------ -->
@@ -341,7 +364,7 @@
                                     </div>
                                 </b-field>
                                 <b-field
-                                        v-if="Object.values(form.item_enabled_document_types).some((aDocumentType) => aDocumentType.enabled === 'yes')"
+                                        v-if="hasSomeDocumentTypeEnabled"
                                         :addons="false" 
                                         :label="$i18n.getHelperTitle('collections', 'item_document_label')">
                                     <help-button 
@@ -350,6 +373,21 @@
                                     <b-input
                                             id="tainacan-text-item-document-label"
                                             v-model="form.item_document_label" />
+                                </b-field>
+                                <b-field
+                                        v-if="hasSomeDocumentTypeEnabled"
+                                        :addons="false"
+                                        :label="$i18n.getHelperTitle('collections', 'item_require_document')">
+                                    &nbsp;
+                                    <b-switch
+                                            id="tainacan-checkbox-item-require-document"
+                                            v-model="form.item_require_document"
+                                            size="is-small"
+                                            true-value="yes"
+                                            false-value="no" />
+                                    <help-button
+                                            :title="$i18n.getHelperTitle('collections', 'item_require_document')"
+                                            :message="$i18n.getHelperMessage('collections', 'item_require_document')" />
                                 </b-field>
                             </div>
 
@@ -646,7 +684,7 @@
                                                 :title="$i18n.getHelperTitle('collections', 'submission_use_recaptcha')" 
                                                 :message="$i18n.getHelperMessage('collections', 'submission_use_recaptcha')" />
                                         <p 
-                                                v-if="form.submission_use_recaptcha == 'yes'" 
+                                                v-if="form.submission_use_recaptcha == 'yes' && $userCaps.hasCapability('manage_tainacan')" 
                                                 v-html="$i18n.getWithVariables('info_recaptcha_link_%s', [ reCAPTCHASettingsPagePath ])" />        
                                     </b-field>
                                     
@@ -923,49 +961,33 @@
                                 :message="$i18n.getHelperMessage('collections', 'cover_page_id')" />
                         <template v-if="form.enable_cover_page == 'yes'">
                             <b-autocomplete
-                                    v-if="coverPage == undefined || coverPage.title == undefined"
                                     id="tainacan-text-cover-page"
                                     v-model="coverPageTitle"
-                                    v-a11y-autocomplete
+                                    v-a11y-autocomplete="{ appendToBody: true }"
                                     :placeholder="$i18n.get('instruction_cover_page')"
                                     :data="coverPages"
+                                    field="name"
+                                    clearable
+                                    icon-right="menu-down"
                                     :loading="isFetchingPages"
+                                    :append-to-body="true"
+                                    open-on-focus
+                                    expanded
                                     check-infinite-scroll
-                                    @select="onSelectCoverPage($event)"
-                                    @update:model-value="fecthCoverPages"
-                                    @focus="clearErrors('cover_page_id')"
+                                    @select="onSelectCoverPage"
+                                    @focus="onFocusCoverPageSearch"
+                                    @active="onCoverPageSuggestionsActive"
+                                    @typing="fecthCoverPages"
                                     @infinite-scroll="fetchMoreCoverPages">
                                 <template #default="props">
-                                    {{ props.option.title.rendered }}
+                                    {{ props.option.name }}
                                 </template>
                                 <template #empty>
                                     {{ $i18n.get('info_no_page_found') }}
                                 </template>
                             </b-autocomplete>
-    
-                            <div 
-                                    v-if="coverPage != undefined && coverPage.title != undefined"
-                                    class="control selected-cover-page">
-                                <span v-html="coverPage.title.rendered" />
-                                <span class="selected-cover-page-control">
-                                    <a 
-                                            target="_blank"
-                                            @click.prevent="removeCoverPage()">
-                                        <span 
-                                                v-tooltip="{
-                                                    content: $i18n.get('remove_value'),
-                                                    autoHide: true,
-                                                    placement: 'bottom',
-                                                    popperClass: ['tainacan-tooltip', 'tooltip']  
-                                                }"
-                                                class="icon is-small">
-                                            <i class="tainacan-icon tainacan-icon-close" />
-                                        </span>
-                                    </a>
-                                </span>
-                            </div>
                             <span 
-                                    :class="{'disabled': form.enable_cover_page != 'yes' || coverPage == undefined || coverPage.title == undefined}"
+                                    :class="{'disabled': !hasCoverPage}"
                                     class="selected-cover-page-buttons">
                                 <a 
                                         target="_blank" 
@@ -1064,9 +1086,9 @@
                             type="button"
                             @click="cancelBack">{{ $i18n.get('cancel') }}</button>
                 </div>
-                <p class="help is-danger">
+                <span class="help is-danger">
                     {{ formErrorMessage }}
-                </p>
+                </span>
                 <div 
                         style="margin-inline-start: auto;"
                         class="control is-hidden-mobile">
@@ -1120,7 +1142,7 @@ import { mapGetters, mapActions } from 'vuex';
 import wpMediaFrames from '../../js/wp-media-frames';
 import FileItem from '../other/file-item.vue';
 import { permalinkGetter, formHooks } from '../../js/mixins';
-
+import { CancelToken, isCancel } from '../../js/axios/axios';
 export default {
     name: 'CollectionEditionForm',
     components: {
@@ -1173,6 +1195,7 @@ export default {
                 },
                 item_publication_label: this.$i18n.get('label_publication_data'),
                 item_document_label: this.$i18n.get( 'Document', 'tainacan' ),
+                item_require_document: 'no',
                 item_thumbnail_label: this.$i18n.get( 'Thumbnail', 'tainacan' ),
                 item_enable_thumbnail: 'yes',
                 item_attachment_label: this.$i18n.get( 'Attachments', 'tainacan' ),
@@ -1190,15 +1213,19 @@ export default {
             isFetchingPages: false,
             coverPages: [],
             coverPagesSearchQuery: '',
-            coverPagesSearchPage: 0,
-            coverPage: '',
+            coverPagesSearchPage: 1,
+            coverPageSearchCancel: null,
+            coverPage: {},
             coverPageTitle: '',
+            committedCoverPageTitle: '',
             coverPageEditPath: '',
+            totalPages: 0,
             editFormErrors: {},
             formErrorMessage: '',
             isNewCollection: false,
             isMapped: false,
             mapper: false,
+            isRichTextEditorAllowed: tainacan_plugin.tainacan_allow_rich_text_editor === '1',
             headerPlaceholderPath: tainacan_plugin.base_url + '/assets/images/placeholder_rectangle.png',
             //collections: [],              DISABLED IN 0.18 AS WE DISCUSS BETTER IMPLEMENTATION FOR COLLECTIONS HIERARCHY
             //isFetchingCollections: true,  DISABLED IN 0.18 AS WE DISCUSS BETTER IMPLEMENTATION FOR COLLECTIONS HIERARCHY
@@ -1207,7 +1234,7 @@ export default {
             viewModesList: [],
             fromImporter: '',
             repositoryEnabledViewModes: tainacan_plugin.enabled_view_modes,
-            reCAPTCHASettingsPagePath: tainacan_plugin.admin_url + '?page=tainacan_item_submission',
+            reCAPTCHASettingsPagePath: tainacan_plugin.admin_url + '?page=tainacan_settings#tainacan-settings-section-tainacan_item_submission_recaptcha_id',
             newPagePath: tainacan_plugin.wp_admin_url + 'post-new.php?post_type=page',
             isUpdatingSlug: false,
             entityName: 'collection',
@@ -1223,6 +1250,12 @@ export default {
         }
     },
     computed: {
+        hasCoverPage() {
+            return !!(this.coverPage && this.coverPage.id && this.coverPage.title);
+        },
+        hasSomeDocumentTypeEnabled() {
+            return Object.values(this.form.item_enabled_document_types).some((aDocumentType) => aDocumentType.enabled === 'yes');
+        },
         ...mapGetters('metadata', {
             'metadata': 'getMetadata'
         }),
@@ -1239,24 +1272,18 @@ export default {
             return opts.sort((a, b) => a - b);
         },
         registeredAndNotDisabledViewModes() {
-            let registered = tainacan_plugin.registered_view_modes;
-            for (let key in registered) {
-                if ( tainacan_plugin.enabled_view_modes.indexOf(key) == -1 )
-                    delete registered[key];
-            }
-            return registered;
+            const registered = tainacan_plugin.registered_view_modes || {};
+            const enabled = tainacan_plugin.enabled_view_modes || [];
+
+            return Object.fromEntries(Object.entries(registered).filter(([key, viewMode]) => (
+                enabled.includes(key)
+                && (this.form.hide_items_thumbnail_on_lists != 'yes' || !viewMode.requires_thumbnail)
+            )));
         },
     },
     watch: {
         'form.hide_items_thumbnail_on_lists' (newValue) {
             if (newValue == 'yes') {
-                const validViewModes = {};
-                Object.keys(tainacan_plugin.registered_view_modes).forEach((viewModeKey) => {
-                    if (!tainacan_plugin.registered_view_modes[viewModeKey]['requires_thumbnail']) 
-                        validViewModes[viewModeKey] = tainacan_plugin.registered_view_modes[viewModeKey];
-                });
-                this.registeredAndNotDisabledViewModes = validViewModes;
-                
                 this.form.enabled_view_modes = this.form.enabled_view_modes.filter((aViewMode) => this.registeredAndNotDisabledViewModes[aViewMode] != undefined );
 
                 this.updateDefaultViewModeBasedOnEnabled();           
@@ -1264,9 +1291,6 @@ export default {
                 // Setting initial view mode
                 if (this.$userPrefs.get('admin_view_mode_' + this.collectionId) == 'masonry' || this.$userPrefs.get('admin_view_mode_' + this.collectionId) == 'grid')
                     this.$userPrefs.set('admin_view_mode_' + this.collectionId, 'table');
-
-            } else {
-                this.registeredAndNotDisabledViewModes = tainacan_plugin.registered_view_modes;
             }
         },
         localDefaultOrderBy(newValue) {
@@ -1275,7 +1299,14 @@ export default {
                 if (sortingMetadatumIndex >= 0)
                     this.form.default_orderby = this.$orderByHelper.getOrderByForMetadatum(this.sortingMetadata[sortingMetadatumIndex].metadata_type ? this.sortingMetadata[sortingMetadatumIndex] : this.sortingMetadata[sortingMetadatumIndex].id);
             }
+        },
+        coverPageTitle(title) {
+            if (!title)
+                this.onSelectCoverPage(null);
         }
+    },
+    beforeUnmount() {
+        this.cancelCoverPageSearch();
     },
     mounted(){
 
@@ -1330,6 +1361,7 @@ export default {
                 this.form.item_enabled_document_types = this.collection.item_enabled_document_types;
                 this.form.item_publication_label = this.collection.item_publication_label;
                 this.form.item_document_label = this.collection.item_document_label;
+                this.form.item_require_document = this.collection.item_require_document;
                 this.form.item_thumbnail_label = this.collection.item_thumbnail_label;
                 this.form.item_enable_thumbnail = this.collection.item_enable_thumbnail;
                 this.form.item_attachment_label = this.collection.item_attachment_label;
@@ -1349,9 +1381,7 @@ export default {
                     
                     this.fetchPage(this.form.cover_page_id)
                     .then((page) => {
-                        this.coverPage = page;
-                        this.coverPageTitle = this.coverPage.title.rendered;
-                        this.coverPageEditPath = tainacan_plugin.wp_admin_url + 'post.php?post=' + page.id + '&action=edit';
+                        this.applyCoverPage(page);
                         this.isFetchingPages = false;
                     })
                     .catch((error) => {
@@ -1359,24 +1389,6 @@ export default {
                         this.isFetchingPages = false;
                     }); 
                 }
-
-                // Generates options for parent collection
-                // DISABLED IN 0.18 AS WE DISCUSS BETTER IMPLEMENTATION FOR COLLECTIONS HIERARCHY
-                // this.isFetchingCollections = true;
-                // this.fetchAllCollectionNames()
-                //     .then((resp) => {
-                //         resp.request.then((collections) => {
-                //             this.collections = collections;
-                //             this.isFetchingCollections = false;
-                //         })
-                //         .catch((error) => {
-                //             this.$console.error(error);
-                //             this.isFetchingCollections = false;
-                //         }); 
-                //     })
-                //     .catch(() => {
-                //         this.isFetchingCollections = false;
-                //     }); 
 
                 // Prepares list of metadata available for sorting
                 this.getMetadataForSorting();
@@ -1412,7 +1424,6 @@ export default {
             'updateHeaderImage',
             'fetchPages',
             'fetchPage',
-            'fetchAllCollectionNames',
             'fetchCollectionTaxonomies',
             'updateCollectionTaxonomyValues'
         ]),
@@ -1468,6 +1479,8 @@ export default {
                 item_enabled_document_types: this.form.item_enabled_document_types,
                 item_publication_label: this.form.item_publication_label,
                 item_document_label: this.form.item_document_label,
+                // The switch is hidden when no document type is enabled, so the document can not be required
+                item_require_document: this.hasSomeDocumentTypeEnabled ? this.form.item_require_document : 'no',
                 item_thumbnail_label: this.form.item_thumbnail_label,
                 item_enable_thumbnail: this.form.item_enable_thumbnail,
                 item_attachment_label: this.form.item_attachment_label,
@@ -1512,6 +1525,7 @@ export default {
                     this.form.item_enabled_document_types = this.collection.item_enabled_document_types;
                     this.form.item_publication_label = this.collection.item_publication_label;
                     this.form.item_document_label = this.collection.item_document_label;
+                    this.form.item_require_document = this.collection.item_require_document;
                     this.form.item_thumbnail_label = this.collection.item_thumbnail_label;
                     this.form.item_enable_thumbnail = this.collection.item_enable_thumbnail;
                     this.form.item_attachment_label = this.collection.item_attachment_label;
@@ -1538,13 +1552,16 @@ export default {
                             this.$router.push(this.$routerHelper.getCollectionPath(this.collectionId));
                     }
                 })
-                .catch((errors) => {
-                    
-                    for (let error of errors.errors) {     
-                        for (let attribute of Object.keys(error))
-                            this.editFormErrors[attribute] = error[attribute];
+                .catch((error) => {
+                    const errors = error.response && error.response.data;
+                    if (errors && errors.errors) {
+                        this.$claimApiError(error);
+                        for (let fieldError of errors.errors) {
+                            for (let attribute of Object.keys(fieldError))
+                                this.editFormErrors[attribute] = fieldError[attribute];
+                        }
+                        this.formErrorMessage = errors.error_message;
                     }
-                    this.formErrorMessage = errors.error_message;
 
                     this.isLoading = false;
                 });     
@@ -1588,6 +1605,7 @@ export default {
                 this.form.item_enabled_document_types = this.collection.item_enabled_document_types;
                 this.form.item_publication_label = this.collection.item_publication_label;
                 this.form.item_document_label = this.collection.item_document_label;
+                this.form.item_require_document = this.collection.item_require_document;
                 this.form.item_thumbnail_label = this.collection.item_thumbnail_label;
                 this.form.item_enable_thumbnail = this.collection.item_enable_thumbnail;
                 this.form.item_attachment_label = this.collection.item_attachment_label;
@@ -1601,25 +1619,6 @@ export default {
 
                 // Pre-fill status with publish to incentivate it
                 this.form.status = 'publish';
-
-                // Generates options for parent collection
-                // DISABLED IN 0.18 AS WE DISCUSS BETTER IMPLEMENTATION FOR COLLECTIONS HIERARCHY
-                // this.isFetchingCollections = true;
-                // this.fetchAllCollectionNames()
-                //     .then((resp) => {
-                //         resp.request.then((collections) => {
-                //             this.collections = collections;
-                //             this.isFetchingCollections = false;
-                //         })
-                //         .catch((error) => {
-                //             this.$console.error(error);
-                //             this.isFetchingCollections = false;
-                //         });
-                //     })
-                //     .catch((error) => {
-                //         this.$console.error(error);
-                //         this.isFetchingCollections = false;
-                //     });
 
                 // Prepares list of metadata available for sorting
                 this.getMetadataForSorting();
@@ -1662,58 +1661,106 @@ export default {
         checkIfViewModeEnabled(viewMode) {
             return this.form.enabled_view_modes.includes(viewMode);
         },
-        fecthCoverPages: _.debounce(function(search) {
+        coverPageLabel(page) {
+            const rendered = page && page.title && page.title.rendered ? page.title.rendered : '';
+            const el = document.createElement('textarea');
+            el.innerHTML = rendered;
+            return el.value;
+        },
+        applyCoverPage(page) {
+            this.coverPage = page && page.id ? page : {};
+            const title = this.coverPageLabel(page);
+            this.committedCoverPageTitle = title;
+            this.coverPageTitle = title;
+            this.coverPageEditPath = page && page.id ? tainacan_plugin.wp_admin_url + 'post.php?post=' + page.id + '&action=edit' : '';
+            this.form.cover_page_id = page && page.id ? page.id : '';
+        },
+        onFocusCoverPageSearch() {
+            this.clearErrors('cover_page_id');
+            this.browseCoverPages();
+        },
+        onCoverPageSuggestionsActive(isOpen) {
+            if (isOpen)
+                return;
 
-            // String update
-            if (search != this.coverPagesSearchQuery) {
-                this.coverPagesSearchQuery = search;
-                this.coverPages = [];
+            if (this.form.cover_page_id && this.committedCoverPageTitle && this.coverPageTitle !== this.committedCoverPageTitle)
+                this.coverPageTitle = this.committedCoverPageTitle;
+        },
+        cancelCoverPageSearch() {
+            if (this.coverPageSearchCancel) {
+                this.coverPageSearchCancel.cancel('Cover page search canceled.');
+                this.coverPageSearchCancel = null;
+            }
+        },
+        browseCoverPages() {
+            this.coverPagesSearchQuery = '';
+            this.coverPagesSearchPage = 1;
+            this.totalPages = 0;
+            this.isFetchingPages = true;
+            this.requestCoverPages('');
+        },
+        fecthCoverPages: _.debounce(function(search) {
+            const query = search || '';
+
+            if (this.committedCoverPageTitle && query === this.committedCoverPageTitle)
+                return;
+
+            if (query !== this.coverPagesSearchQuery) {
+                this.coverPagesSearchQuery = query;
                 this.coverPagesSearchPage = 1;
-            } 
-            
-            // String cleared
-            if (!search.length) {
-                this.coverPagesSearchQuery = search;
-                this.coverPages = [];
-                this.coverPagesSearchPage = 1;
+                this.totalPages = 0;
             }
 
-            // No need to load more
-            if (this.coverPagesSearchPage > 1 && this.coverPages.length > this.totalPages*12)
+            if (this.coverPagesSearchPage > 1 && this.coverPages.length >= Number(this.totalPages))
                 return;
 
             this.isFetchingPages = true;
-            this.fetchPages({ search: this.coverPagesSearchQuery, page: this.coverPagesSearchPage })
-                .then((res) => {
-                    if (res.pages) {
-                        for (let page of res.pages)
-                            this.coverPages.push(page); 
-                    }
-                    if (res.totalPages)
-                        this.totalPages = res.totalPages;
+            this.requestCoverPages(query);
+        }, 500),
+        requestCoverPages(query) {
+            this.cancelCoverPageSearch();
+            const source = CancelToken.source();
+            this.coverPageSearchCancel = source;
 
+            this.fetchPages({ search: query, page: this.coverPagesSearchPage, cancelToken: source.token })
+                .then((res) => {
+                    const pageList = (res.pages ? res.pages : []).map(page => ({
+                        ...page,
+                        name: this.coverPageLabel(page)
+                    }));
+                    if (this.coverPagesSearchPage === 1)
+                        this.coverPages = pageList;
+                    else {
+                        for (let page of pageList)
+                            this.coverPages.push(page);
+                    }
+
+                    this.totalPages = res.totalPages ? Number(res.totalPages) : this.coverPages.length;
                     this.coverPagesSearchPage++;
                     this.isFetchingPages = false;
                 })
                 .catch((error) => {
+                    const cause = error && error.error ? error.error : error;
+                    if (isCancel(cause))
+                        return;
+
                     this.$console.error(error);
                     this.isFetchingPages = false;
                 });
-        }, 500),
+        },
         fetchMoreCoverPages: _.debounce(function () {
             this.fecthCoverPages(this.coverPagesSearchQuery)
         }, 250),
-        onSelectCoverPage(selectedPage) { 
-            this.form.cover_page_id = selectedPage.id; 
-            this.coverPage = selectedPage;
-            this.coverPageTitle = this.coverPage.title.rendered;
-            this.coverPageEditPath = tainacan_plugin.wp_admin_url + 'post.php?post=' + selectedPage.id + '&action=edit';
-        },
-        removeCoverPage() {
-            this.coverPage = {};
-            this.coverPageTitle = '';
-            this.form.enable_cover_page = 'no';
-            this.form.cover_page_id = '';
+        onSelectCoverPage(selectedPage) {
+            if (!selectedPage || !selectedPage.id) {
+                if (this.coverPageTitle || !this.form.cover_page_id)
+                    return;
+
+                this.applyCoverPage(null);
+                return;
+            }
+
+            this.applyCoverPage(selectedPage);
         },
         deleteThumbnail() {
 
@@ -1814,7 +1861,13 @@ export default {
                             // Not every metadata can be used for sorting
                             this.sortingMetadata = JSON.parse(JSON.stringify(this.metadata));
 
-                            // Adds creation date as it is the default
+                            // Core dates are not metadata, so they are appended as sort options.
+                            this.sortingMetadata.push({
+                                name: this.$i18n.get('label_modification_date'),
+                                metadata_type: undefined,
+                                slug: 'modification_date',
+                                id: 'modified'
+                            });
                             this.sortingMetadata.push({
                                 name: this.$i18n.get('label_creation_date'),
                                 metadata_type: undefined,
@@ -1859,9 +1912,6 @@ export default {
             const taxonomyTermValues = Object.values(this.form.collection_taxonomies[taxonomySlug]['terms']).map(aTerm => aTerm.id || aTerm.slug || aTerm);
 
             this.updateCollectionTaxonomyValues({ collectionId: this.collection.id, taxonomyValues: { [taxonomyRestBase]: taxonomyTermValues } })
-                .then(() => {
-                    this.$console.log('Collection Taxonomy Values updated successfully');
-                })
                 .catch((error) => {
                     this.$console.error(error);
                 });
@@ -2103,23 +2153,6 @@ export default {
         position: relative;
         top: -1px;
     }
-    .selected-cover-page {
-        border: 1px solid var(--tainacan-gray2);
-        padding: calc(0.57em - 1px) 8px;
-        font-size: .875em;
-        height: auto;
-        line-height: 1em;
-        min-height: 32px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-
-        .span { vertical-align: middle;}
-
-        .selected-cover-page-control {
-            float: inline-end;
-        }
-    }
     .selected-cover-page-buttons {
         float: inline-end;
         padding: 4px 6px;  
@@ -2284,7 +2317,7 @@ export default {
 
         .help {
             display: inline-flex;
-            font-size: 1.0em;
+            font-size: 0.813em;
             margin-top: 0;
             margin-inline-start: 24px;
 
@@ -2316,4 +2349,3 @@ export default {
     }
 
 </style>
-

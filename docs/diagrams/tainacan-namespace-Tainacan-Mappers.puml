@@ -20,16 +20,15 @@
     +allow_extra_metadata : 
     +__construct()
   }
-  class "Inbcm_Bibliographic" as Inbcm_Bibliographic {
+  class "Dublin_Core\n<b>Support Dublin Core Mapping </b>" as Dublin_Core {
     +slug : 
     +name : 
     +allow_extra_metadata : 
-    +__construct()
-  }
-  class "Inbcm_Museological" as Inbcm_Museological {
-    +slug : 
-    +name : 
-    +allow_extra_metadata : 
+    +context_url : 
+    +header : 
+    +prefixes : 
+    +XML_namespace : 
+    +XML_append_root : 
     +__construct()
   }
   class "Mappers_Handler" as Mappers_Handler {
@@ -42,6 +41,7 @@
     +unregister_mapper(class_name)
     +get_mappers(output)
     +get_mapper(slug)
+    +normalize_mapping_value(mapping, mapper)
     +mappers_i18n(i18n_strings)
     {static} +get_mapper_from_request(request)
     #map_metadatum(item_arr, mapper)
@@ -51,15 +51,16 @@
     +create_mapped_collection(collection, request)
     +filter_item_api_response(item_arr, item, request)
   }
-  class "Dublin_Core\n<b>Support Dublin Core Mapping </b>" as Dublin_Core {
+  class "Inbcm_Bibliographic" as Inbcm_Bibliographic {
     +slug : 
     +name : 
     +allow_extra_metadata : 
-    +context_url : 
-    +header : 
-    +prefixes : 
-    +XML_namespace : 
-    +XML_append_root : 
+    +__construct()
+  }
+  class "Inbcm_Museological" as Inbcm_Museological {
+    +slug : 
+    +name : 
+    +allow_extra_metadata : 
     +__construct()
   }
   Mapper <|-- Dublin_Core

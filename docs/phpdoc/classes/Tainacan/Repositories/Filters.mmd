@@ -14,7 +14,7 @@ classDiagram
         +get_name()
         +insert(obj)
         +insert_metadata(obj, prop, diffs)
-        +maybe_add_slashes(value)
+        +maybe_add_slashes(value, remove_links)
         +fetch_output(WP_Query, output)
         +parse_fetch_args(args)
         +get_default_properties(map)
@@ -35,7 +35,7 @@ classDiagram
         -insert_thumbnail(obj, diffs)
         +get_descendants_ids(id, depth)
         +get_capabilities()
-        #sanitize_value(content)
+        #sanitize_value(content, remove_links)
     }
     class Filters {
         +entities_type : mixed
@@ -56,6 +56,7 @@ classDiagram
         +order_result(result, collection, include_disabled)
         +hook_delete_when_metadata_deleted(metadatum, permanent)
         +hook_update_when_metadata_saved_as_private(metadatum)
+        +fetch_by_collections(args, collection_ids)
     }
     Repository ..> Filters
     Repository ..> Repository

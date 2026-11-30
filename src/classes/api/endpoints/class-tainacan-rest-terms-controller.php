@@ -141,7 +141,11 @@ class REST_Terms_Controller extends REST_Controller {
 		$attributes = $to_prepare[0];
 		$taxonomy = $to_prepare[1];
 
+		$readonly = $this->get_readonly_fields();
 		foreach ($attributes as $attribute => $value){
+			if ( in_array($attribute, $readonly, true) ) {
+				continue;
+			}
 			$this->term->set($attribute, $value);
 		}
 
@@ -158,17 +162,39 @@ class REST_Terms_Controller extends REST_Controller {
 		$body = json_decode($request->get_body(), true);
 
 		if( is_array($body) ){
+			if ( count($body) > TAINACAN_API_MAX_BATCH_TERMS ) {
+				$message = sprintf(
+					/* translators: %d: maximum number of terms allowed in one batch. */
+					__('Batch size exceeds the maximum allowed (%d).', 'tainacan'),
+					TAINACAN_API_MAX_BATCH_TERMS
+				);
+				// Same shape as per-term validation errors returned below (array of objects).
+				return new \WP_REST_Response([
+					[
+						'error_message' => $message,
+						'errors'        => [
+							[ 'name' => $message ],
+						],
+						'term_name'     => '',
+					],
+				], 400);
+			}
+
 			$taxonomy = $this->taxonomy_repository->fetch($taxonomy_id);
 			$taxonomy_db_identifier = $taxonomy->get_db_identifier();
 			$terms_errors = [];
 			$to_insert_terms = [];
 			$new_terms = [];
 
+			$readonly = $this->get_readonly_fields();
 			foreach($body as $item) {
 				$term = new Entities\Term();
 				$term->set_taxonomy($taxonomy_db_identifier);
 
 				foreach ($item as $attribute => $value){
+					if ( in_array($attribute, $readonly, true) ) {
+						continue;
+					}
 					$term->set($attribute, $value);
 				}
 
@@ -248,10 +274,10 @@ class REST_Terms_Controller extends REST_Controller {
 
 			$body = json_decode($request->get_body(), true);
 
-			if ( isset( $body['metadatum_id'] ) && isset( $body['item_id'] ) ) {
+			if ( isset( $body['metadatum_id'] ) && isset( $body['item_id'] ) && is_numeric( $body['item_id'] ) ) {
 				$metadatum = \tainacan_metadata()->fetch( $body['metadatum_id'] );
 				$item = \tainacan_items()->fetch( $body['item_id'] );
-				if ( $metadatum instanceof Entities\Metadatum ) {
+				if ( $metadatum instanceof Entities\Metadatum && $item instanceof Entities\Item ) {
 					$options = $metadatum->get_metadata_type_options();
 					if ( isset( $options['allow_new_terms'] ) && $options['allow_new_terms'] == 'yes' ) {
 						return $item->can_edit() && $taxonomy->get_allow_insert() == 'yes';
@@ -274,6 +300,11 @@ class REST_Terms_Controller extends REST_Controller {
 		$args = $this->prepare_filters($request);
 
 		$terms = $this->terms_repository->fetch($args, $taxonomy);
+
+		// Skip the capability walk. delete_items() returns the limit error before changing any term.
+		if ( $this->terms_batch_exceeds_limit( $terms ) )
+			return true;
+
 		foreach ($terms as $term) {
 			if (!$term instanceof Entities\Term || !$term->can_delete()) {
 				return false ;
@@ -296,6 +327,16 @@ class REST_Terms_Controller extends REST_Controller {
 		$args = $this->prepare_filters($request);
 
 		$terms = $this->terms_repository->fetch($args, $taxonomy);
+
+		if ( $this->terms_batch_exceeds_limit( $terms ) ) {
+			return new \WP_REST_Response([
+				'error_message' => sprintf(
+					/* translators: %d: maximum number of terms allowed in one batch. */
+					__( 'Batch size exceeds the maximum allowed (%d).', 'tainacan' ),
+					TAINACAN_API_MAX_BATCH_TERMS
+				),
+			], 400);
+		}
 
 		$response = [];
 		foreach ($terms as $term) {
@@ -367,6 +408,11 @@ class REST_Terms_Controller extends REST_Controller {
 		$args = $this->prepare_filters($request);
 
 		$terms = $this->terms_repository->fetch($args, $taxonomy);
+
+		// Skip the capability walk. update_parent_terms() returns the limit error before changing any term.
+		if ( $this->terms_batch_exceeds_limit( $terms ) )
+			return true;
+
 		foreach ($terms as $term) {
 			if (!$term instanceof Entities\Term || !$term->can_edit()) {
 				return false ;
@@ -391,6 +437,16 @@ class REST_Terms_Controller extends REST_Controller {
 		$args = $this->prepare_filters($request);
 
 		$terms = $this->terms_repository->fetch($args, $taxonomy);
+
+		if ( $this->terms_batch_exceeds_limit( $terms ) ) {
+			return new \WP_REST_Response([
+				'error_message' => sprintf(
+					/* translators: %d: maximum number of terms allowed in one batch. */
+					__( 'Batch size exceeds the maximum allowed (%d).', 'tainacan' ),
+					TAINACAN_API_MAX_BATCH_TERMS
+				),
+			], 400);
+		}
 
 		$response = [];
 		foreach ($terms as $term) {
@@ -552,6 +608,12 @@ class REST_Terms_Controller extends REST_Controller {
 						$item_arr['total_children'] = count($children);
 					}
 				}
+			}
+
+			if ( ! isset( $item_arr['ancestors'] ) ) {
+				$term_id  = isset( $item_arr['id'] ) ? $item_arr['id'] : $item->get_id();
+				$taxonomy = isset( $item_arr['taxonomy'] ) ? $item_arr['taxonomy'] : $item->get_taxonomy();
+				$item_arr['ancestors'] = get_ancestors( (int) $term_id, $taxonomy, 'taxonomy' );
 			}
 
 			if(isset($request['fetch_preview_image_items']) && $request['fetch_preview_image_items'] != 0) {
@@ -783,6 +845,14 @@ class REST_Terms_Controller extends REST_Controller {
 		return $query_params;
 	}
 
+	/**
+	 * @param array $terms
+	 * @return bool
+	 */
+	private function terms_batch_exceeds_limit( $terms ) {
+		return is_array( $terms ) && count( $terms ) > TAINACAN_API_MAX_BATCH_TERMS;
+	}
+
 	function get_schema() {
 		$schema = [
 			'$schema'  => 'http://json-schema.org/draft-04/schema#',
@@ -799,6 +869,14 @@ class REST_Terms_Controller extends REST_Controller {
 			$main_schema,
 			$permissions_schema
 		);
+
+		$schema['properties']['ancestors'] = [
+			'type'        => 'array',
+			'description' => __( 'Ancestor term ids, nearest parent first.', 'tainacan' ),
+			'items'       => [
+				'type' => 'integer',
+			],
+		];
 
 		return $schema;
 	}

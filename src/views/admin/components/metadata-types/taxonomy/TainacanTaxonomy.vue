@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div :id="inputId">
         <tainacan-taxonomy-tag-input
                 v-if="getComponent == 'tainacan-taxonomy-tag-input'"
                 v-model:value="valueComponent"
@@ -13,7 +13,7 @@
                 @show-add-new-term="openTermCreationModal" />
         <checkbox-radio-metadata-input
                 v-else
-                :id="'tainacan-item-metadatum_id-' + itemMetadatum.metadatum.id + (itemMetadatum.parent_meta_id ? ('_parent_meta_id-' + itemMetadatum.parent_meta_id) : '')"
+                :input-id="inputId"
                 :is-modal="false"
                 :parent="0"
                 :allow-new="allowNewFromOptions"
@@ -87,8 +87,7 @@
                         :taxonomy-id="taxonomyId"
                         :original-form="{ id: 'new', name: newTermName ? newTermName : '' }"
                         @on-edition-finished="($event) => addTermToBeCreated($event)"
-                        @on-edition-canceled="() => isTermCreationPanelOpen = false"
-                        @on-error-found="($event) => $console.log('Form with errors: ' + $event)" />
+                        @on-edition-canceled="() => isTermCreationPanelOpen = false" />
             </transition>
         </template>
     </div>
@@ -97,7 +96,8 @@
 <script>
     import TainacanTaxonomyTagInput from './TainacanTaxonomyTaginput.vue';
     import CheckboxRadioMetadataInput from '../../other/checkbox-radio-metadata-input.vue';
-    import { tainacanApi } from '../../../js/axios';
+    import { tainacanApi } from '../../../js/axios/axios';
+    import { rememberTermAncestors, rememberTerms } from '../../../js/conditional-sections';
     import { mapActions } from 'vuex';
     import { defineAsyncComponent } from 'vue';
 
@@ -109,6 +109,7 @@
         },
         props: {
             itemMetadatum: Object,
+            inputId: String,
             value: [ Number, String, Array, Object, Boolean ],
             disabled: false,
             forcedComponentType: '',
@@ -198,6 +199,7 @@
 
 
                 if ( this.value && this.itemMetadatum.metadatum && this.getComponent != 'tainacan-taxonomy-tag-input' ) {
+                    rememberTerms(Array.isArray(this.value) ? this.value : [this.value]);
                     values = this.value.map(term => term.id).filter(term => term !== undefined);
                     this.valueComponent = (values.length > 0 && this.itemMetadatum.metadatum && this.itemMetadatum.metadatum.multiple === 'no') ? values[0] : values;
 
@@ -205,6 +207,7 @@
                     
                     // This first scenario happens in the item edition form, as the item metadata returns the terms as objects
                     const valuesInArray = Array.isArray(this.value) ? this.value : [this.value];
+                    rememberTerms(valuesInArray);
                     if ( valuesInArray[0] && valuesInArray[0] && valuesInArray[0].id ) {
                         values = valuesInArray.map((term) => { return { label: term.name, value: term.id } });
                         this.valueComponent = values;
@@ -223,6 +226,7 @@
                             all: true,
                             include: valuesInArray
                         }).then((res) => {
+                            rememberTerms(res.terms);
                             values = res.terms.map((term) => { return { label: term.name, value: term.id } });
                             this.valueComponent = values;
                             this.isFetchingTerms = false;    
@@ -236,6 +240,7 @@
                 }
             },
             addRecentlyCreatedTerm(term) {
+                rememberTermAncestors(term);
                 if (term && term.id) {
 
                     this.isAddingNewTermVaue = true;
