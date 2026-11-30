@@ -596,6 +596,7 @@
       class "Term_Importer" as background-process_importer_Term_Importer {
         #steps : 
         +__construct(attributes)
+        +validate_options()
         #open_tmp_file()
         +options_form()
         +process_item(index, collection_definition)
@@ -701,6 +702,7 @@
       class "CSV" as background-process_importer_CSV {
         -items_repo : 
         +__construct(attributes)
+        +validate_options()
         #open_tmp_file()
         +set_option(key, value)
         -get_csv_enclosure()
@@ -1049,6 +1051,7 @@
       class "Term_Exporter" as background-process_exporter_Term_Exporter {
         #steps : 
         +__construct(attributes)
+        +validate_options()
         +get_output()
         +str_putcsv(item, delimiter, enclosure)
         +output_header()
@@ -1113,6 +1116,7 @@
       }
       package traits as background-process.exporter.traits {
         class "Exporter_Handler_Cell" as background-process_exporter_traits_Exporter_Handler_Cell {
+          +validate_options()
           +str_putcsv(input, delimiter, enclosure)
           +get_thumbnail_cell(item)
           +get_document_cell(item)
@@ -2061,8 +2065,10 @@
       +get_multivalue_prefix()
       +get_multivalue_suffix()
       +get_multivalue_separator()
+      +get_multivalue_separator_html()
       +get_value_as_html()
       +get_value_as_string()
+      -plain_scalar(value)
       +get_value_as_array()
       +_toArray(formatted_values, cascade)
       +set_item(item)
@@ -2682,6 +2688,7 @@
   background-process_exporter_XLSX_Exporter ..> entities_Item
   background-process_exporter_XLSX_Exporter ..> repositories_Collections
   background-process_exporter_XLSX_Exporter ..> repositories_Items
+  background-process_exporter_traits_Exporter_Handler_Cell ..> background-process_exporter_XLSX_Exporter
   background-process_exporter_traits_Exporter_Handler_Cell ..> entities_Metadata_Section
   background-process_generic-process_Bulk_Edit_Process ..> entities_Collection
   background-process_generic-process_Bulk_Edit_Process ..> entities_Item

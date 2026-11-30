@@ -177,6 +177,50 @@ The HTML representation of the value, containing one or multiple terms, separate
 
 ***
 
+### get_value_as_string
+
+Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
+### resolve_term
+
+```php
+private resolve_term(mixed $term): mixed
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description             |
+|-----------|-----------|-------------------------|
+| `$term`   | **mixed** | Term entity or term id. |
+
+***
+
+### get_term_hierarchy_string
+
+```php
+private get_term_hierarchy_string(\Tainacan\Entities\Term $term): string
+```
+
+**Parameters:**
+
+| Parameter | Type                        | Description |
+|-----------|-----------------------------|-------------|
+| `$term`   | **\Tainacan\Entities\Term** |             |
+
+***
+
 ### render_terms_flat_list
 
 Renders a flat <ul><li> list of the given terms only (no ancestors, no nesting).

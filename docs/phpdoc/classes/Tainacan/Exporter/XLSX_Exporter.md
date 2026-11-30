@@ -1170,6 +1170,14 @@ public run(): mixed
 
 ***
 
+### validate_options
+
+```php
+public validate_options(): mixed
+```
+
+***
+
 ### str_putcsv
 
 ```php
