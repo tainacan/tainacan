@@ -867,6 +867,28 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		} finally {
 			remove_filter('tainacan-terms-hierarchy-html-separator', $replace_separator);
 		}
+
+		$loop = $this->tainacan_entity_factory->create_entity(
+			'term',
+			array(
+				'taxonomy' => $taxonomy->get_db_identifier(),
+				'name'     => 'Loop',
+			),
+			true
+		);
+		global $wpdb;
+		$loop_id = (int) $loop->get_id();
+		$wpdb->update(
+			$wpdb->term_taxonomy,
+			array( 'parent' => $loop_id ),
+			array(
+				'term_id'  => $loop_id,
+				'taxonomy' => $taxonomy->get_db_identifier(),
+			)
+		);
+		clean_term_cache( $loop_id, $taxonomy->get_db_identifier() );
+		$item_metadata->set_value( array( $loop ) );
+		$this->assertSame( 'Loop', $item_metadata->get_value_as_string() );
 	}
 
 	function test_relationship_value_as_string_is_the_label() {

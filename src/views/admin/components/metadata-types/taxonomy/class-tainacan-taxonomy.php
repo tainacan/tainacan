@@ -474,9 +474,12 @@ class Taxonomy extends Metadata_Type {
 
 		$taxonomy = $term->get_taxonomy();
 		$term_id = (int) $term->get_id();
-		// Closest parent first. get_ancestors() stops if a parent id repeats.
+		// Closest parent first, so the reverse is root to leaf. A parent that
+		// points back at this term is already in the list; do not append it again.
 		$ids = array_reverse( get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
-		$ids[] = $term_id;
+		if ( ! in_array( $term_id, $ids, true ) ) {
+			$ids[] = $term_id;
+		}
 
 		$names = array();
 		foreach ( $ids as $id ) {
