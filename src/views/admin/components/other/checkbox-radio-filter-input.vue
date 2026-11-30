@@ -934,8 +934,7 @@
                 this.pendingColumnRequests[requestKey] = true;
 
                 const queryItems = { current_query: this.query };
-                const hideEmpty = Number(parent) > 0 ? 'hideempty=0&' : '';
-                let query = `?order=asc&parent=${parent}&number=${this.maxNumOptionsCheckboxFinderColumns}&offset=${offset}&${hideEmpty}${qs.stringify(queryItems)}`;
+                let query = `?order=asc&parent=${parent}&number=${this.maxNumOptionsCheckboxFinderColumns}&offset=${offset}&${qs.stringify(queryItems)}`;
                 if (column.lastTerm)
                     query += '&last_term=' + encodeURIComponent(column.lastTerm);
 
@@ -1025,7 +1024,7 @@
                 const requestKey = `${columnIndex}|${parent}|0`;
                 this.pendingColumnRequests[requestKey] = true;
 
-                let query = `?order=asc&parent=${parent}&number=${this.maxNumOptionsCheckboxFinderColumns}&offset=0&${Number(parent) > 0 ? 'hideempty=0&' : ''}${qs.stringify(query_items)}`;
+                let query = `?order=asc&parent=${parent}&number=${this.maxNumOptionsCheckboxFinderColumns}&offset=0&${qs.stringify(query_items)}`;
 
                 this.isColumnLoading = true;
 
