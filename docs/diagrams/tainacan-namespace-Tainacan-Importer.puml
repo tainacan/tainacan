@@ -30,6 +30,7 @@
   class "Term_Importer" as Term_Importer {
     #steps : 
     +__construct(attributes)
+    +validate_options()
     #open_tmp_file()
     +options_form()
     +process_item(index, collection_definition)
@@ -135,6 +136,7 @@
   class "CSV" as CSV {
     -items_repo : 
     +__construct(attributes)
+    +validate_options()
     #open_tmp_file()
     +set_option(key, value)
     -get_csv_enclosure()

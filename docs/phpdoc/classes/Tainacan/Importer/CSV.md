@@ -13,6 +13,7 @@ classDiagram
     class CSV {
         -items_repo : mixed
         +__construct(attributes)
+        +validate_options()
         #open_tmp_file()
         +set_option(key, value)
         -get_csv_enclosure()
@@ -159,6 +160,14 @@ public __construct(mixed $attributes = array()): mixed
 | Parameter     | Type      | Description |
 |---------------|-----------|-------------|
 | `$attributes` | **mixed** |             |
+
+***
+
+### validate_options
+
+```php
+public validate_options(): mixed
+```
 
 ***
 

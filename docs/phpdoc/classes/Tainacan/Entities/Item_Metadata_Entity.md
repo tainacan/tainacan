@@ -23,8 +23,10 @@ classDiagram
         +get_multivalue_prefix()
         +get_multivalue_suffix()
         +get_multivalue_separator()
+        +get_multivalue_separator_html()
         +get_value_as_html()
         +get_value_as_string()
+        -plain_scalar(value)
         +get_value_as_array()
         +_toArray(formatted_values, cascade)
         +set_item(item)
@@ -212,11 +214,22 @@ public get_multivalue_suffix(): string
 
 ### get_multivalue_separator
 
-Gets the string used in between each value when concatenating multiple values
-to display item metadata value as html or string
+Plain text placed between values of a multivalued metadatum.
 
 ```php
 public get_multivalue_separator(): string
+```
+
+HTML display wraps this in get_multivalue_separator_html(). List formatting does not use it.
+
+***
+
+### get_multivalue_separator_html
+
+Inline HTML for the multivalue separator.
+
+```php
+public get_multivalue_separator_html(): string
 ```
 
 ***
@@ -238,6 +251,26 @@ Get the value as a plain text string
 ```php
 public get_value_as_string(): string
 ```
+
+***
+
+### plain_scalar
+
+Plain text for one stored value that has no type-specific string renderer.
+
+```php
+private plain_scalar(mixed $value): string
+```
+
+Paragraphs, line breaks and list items become lines. One paragraph stays
+one line, and adjacent blocks are separated by a single newline. Text
+without tags is returned as stored. Other markup is reduced to its text.
+
+**Parameters:**
+
+| Parameter | Type      | Description   |
+|-----------|-----------|---------------|
+| `$value`  | **mixed** | Stored value. |
 
 ***
 

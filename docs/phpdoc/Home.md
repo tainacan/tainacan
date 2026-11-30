@@ -440,6 +440,7 @@ classDiagram
     Exporter <|-- XLSX_Exporter
     Exporter_Handler ..> Background_Exporter
     Exporter_Handler ..> Exporter
+    traits_Exporter_Handler_Cell ..> XLSX_Exporter
 ```
 #### Classes
 

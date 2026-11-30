@@ -87,6 +87,22 @@ public get_value_as_html(\Tainacan\Entities\Item_Metadata_Entity $item_metadata)
 
 ***
 
+### get_value_as_string
+
+Formatted dates joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
 ### format_date_value
 
 ```php

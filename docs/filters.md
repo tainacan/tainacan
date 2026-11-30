@@ -1683,6 +1683,34 @@ Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/mast
 ---------------------------------
 <br>
 
+## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$name` |  | 
+`$this` |  | 
+
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 213](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L213-L213)
+
+---------------------------------
+<br>
+
+## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
+
+*Display names joined by the plain multivalue separator.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$return` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 197](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L197-L223)
+
+---------------------------------
+<br>
+
 ## `tainacan-item-metadata-get-value-as-html--type-textarea` <!-- {docsify-ignore} -->
 
 *Filter the HTML representation of the value of a textarea metadatum*
@@ -1779,6 +1807,33 @@ Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/
 ---------------------------------
 <br>
 
+## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
+
+*Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$return` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 432](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L432-L452)
+
+---------------------------------
+<br>
+
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`' > '` |  | 
+
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 466](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L466-L496)
+
+---------------------------------
+<br>
+
 ## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
 *Class TainacanMetadatumType*
@@ -1788,7 +1843,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `'<span class="hierarchy-separator"> > </span>'` |  | 
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L11-L576)
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L11-L645)
 
 ---------------------------------
 <br>
@@ -1804,6 +1859,21 @@ Argument | Type | Description
 `$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
 Source: [class-tainacan-date.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php), [line 121](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php#L121-L129)
+
+---------------------------------
+<br>
+
+## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
+
+*Formatted dates joined by the plain multivalue separator.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$return` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-date.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php), [line 132](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php#L132-L156)
 
 ---------------------------------
 <br>
@@ -1969,6 +2039,23 @@ Source: [class-tainacan-relationship.php](https://github.com/tainacan/tainacan/b
 ---------------------------------
 <br>
 
+## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
+
+*Related item labels joined by the plain multivalue separator.*
+
+The label is the search metadatum plain text, or the item title.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$return` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-relationship.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/relationship/class-tainacan-relationship.php), [line 293](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/relationship/class-tainacan-relationship.php#L293-L335)
+
+---------------------------------
+<br>
+
 ## `tainacan-item-metadata-relationship-get-item-thumbnail` <!-- {docsify-ignore} -->
 
 *Filter the image size of the thumbnail to be displayed*
@@ -1978,7 +2065,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `'tainacan-small'` |  | 
 
-Source: [class-tainacan-relationship.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/relationship/class-tainacan-relationship.php), [line 367](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/relationship/class-tainacan-relationship.php#L367-L374)
+Source: [class-tainacan-relationship.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/relationship/class-tainacan-relationship.php), [line 418](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/relationship/class-tainacan-relationship.php#L418-L425)
 
 ---------------------------------
 <br>
@@ -3067,7 +3154,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$last_user->display_name` |  | 
 
-Source: [class-tainacan-exporter-handler-cell.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php), [line 87](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php#L87-L87)
+Source: [class-tainacan-exporter-handler-cell.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php), [line 110](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php#L110-L110)
 
 ---------------------------------
 <br>
@@ -4893,8 +4980,9 @@ Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/ta
 
 ## `tainacan-item-metadata-get-multivalue-separator` <!-- {docsify-ignore} -->
 
-*Gets the string used in between each value when concatenating multiple values
-to display item metadata value as html or string*
+*Plain text placed between values of a multivalued metadatum.*
+
+HTML display wraps this in get_multivalue_separator_html(). List formatting does not use it.
 
 
 Argument | Type | Description
@@ -4902,7 +4990,7 @@ Argument | Type | Description
 `$value` |  | 
 `$this` |  | 
 
-Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 120](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L120-L139)
+Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 120](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L120-L140)
 
 ---------------------------------
 <br>
@@ -4917,7 +5005,7 @@ Argument | Type | Description
 `$return` | `string` | the item metadatum value HTML string
 `$this` | `\Tainacan\Entities\Item_Metadata_Entity` | the item metadatum entity
 
-Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 199](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L199-L207)
+Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 209](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L209-L217)
 
 ---------------------------------
 <br>
@@ -4929,10 +5017,10 @@ Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/ta
 
 Argument | Type | Description
 -------- | ---- | -----------
-`wp_strip_all_tags($this->get_value_as_html())` |  | 
+`$return` | `string` | the item metadatum value string
 `$this` | `\Tainacan\Entities\Item_Metadata_Entity` | the item metadatum entity
 
-Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 226](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L226-L234)
+Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 249](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L249-L257)
 
 ---------------------------------
 <br>
@@ -4947,7 +5035,7 @@ Argument | Type | Description
 `$as_array` |  | 
 `$this` |  | 
 
-Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 316](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L316-L344)
+Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 379](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L379-L407)
 
 ---------------------------------
 <br>
@@ -4959,7 +5047,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$validation_statuses` |  | 
 
-Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 576](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L576-L576)
+Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 639](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L639-L639)
 
 ---------------------------------
 <br>
