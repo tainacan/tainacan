@@ -472,23 +472,24 @@ class Taxonomy extends Metadata_Type {
 			return (string) $term->get_name();
 		}
 
-		$names = array( (string) $term->get_name() );
-		$seen = array( (int) $term->get_id() => true );
-		while ( $term->get_parent() > 0 ) {
-			$parent_id = (int) $term->get_parent();
-			if ( isset( $seen[ $parent_id ] ) ) {
-				break;
+		$taxonomy = $term->get_taxonomy();
+		$term_id = (int) $term->get_id();
+		// Closest parent first. get_ancestors() stops if a parent id repeats.
+		$ids = array_reverse( get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
+		$ids[] = $term_id;
+
+		$names = array();
+		foreach ( $ids as $id ) {
+			if ( (int) $id === $term_id ) {
+				$names[] = (string) $term->get_name();
+				continue;
 			}
-			$seen[ $parent_id ] = true;
-			$parent = \Tainacan\Repositories\Terms::get_instance()->fetch( $parent_id, $term->get_taxonomy() );
-			if ( ! $parent instanceof \Tainacan\Entities\Term ) {
-				break;
+			$ancestor = get_term( (int) $id, $taxonomy );
+			if ( $ancestor instanceof \WP_Term ) {
+				$names[] = (string) $ancestor->name;
 			}
-			$term = $parent;
-			$names[] = (string) $term->get_name();
 		}
 
-		$names = array_reverse( $names );
 		$glue = apply_filters( 'tainacan-terms-hierarchy-html-separator', ' > ' );
 
 		return implode( wp_strip_all_tags( (string) $glue ), $names );
