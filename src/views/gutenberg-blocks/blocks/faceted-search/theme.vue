@@ -1168,6 +1168,7 @@
         },
         created() {
             this.$userPrefs.init();
+            window.addEventListener('tainacan:search-update', this.handleSearchUpdate);
             
             this.isRepositoryLevel = (this.collectionId == undefined || this.collectionId == '' || this.collectionId == null);
 
@@ -1329,6 +1330,7 @@
             }
         },
         beforeUnmount() {
+            window.removeEventListener('tainacan:search-update', this.handleSearchUpdate);
             this.removeEventListeners();
             
             // Removes intersection listener, if it was set up
@@ -1347,6 +1349,18 @@
 
         },
         methods: {
+            handleSearchUpdate(event) {
+                const detail = event.detail;
+                if (detail && detail.param && detail.value) {
+                    this.$router.replace({
+                        query: {
+                            ...this.$route.query,
+                            [detail.param]: detail.value,
+                            paged: 1
+                        }
+                    }).catch(() => undefined);
+                }
+            },
             onOpenAdvancedSearch(openAdvancedSearch) {
                 this.openAdvancedSearch = openAdvancedSearch;
             },
