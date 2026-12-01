@@ -394,7 +394,7 @@ class Taxonomy extends Metadata_Type {
 					$total = sizeof($value);
 					$prefix = $item_metadata->get_multivalue_prefix();
 					$suffix = $item_metadata->get_multivalue_suffix();
-					$separator = $item_metadata->get_multivalue_separator_html();
+					$separator = $item_metadata->get_multivalue_separator();
 					foreach ( $value as $term ) {
 						$count++;
 						if ( is_integer($term) ) {
@@ -447,7 +447,7 @@ class Taxonomy extends Metadata_Type {
 			}
 		}
 
-		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+		$return = implode( $item_metadata->get_multivalue_separator_as_string(), $parts );
 
 		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}

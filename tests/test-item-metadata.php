@@ -626,6 +626,105 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		remove_filter('tainacan-item-metadata-get-multivalue-separator', $replace_separator);
 	}
 
+	/**
+	 * The separator a theme concatenates is HTML. Its text, with the tags
+	 * removed, is what a string gets. Markup with no text must not glue the values,
+	 * and the plain-text filter does not change the HTML.
+	 */
+	function test_separator_markup_stays_in_the_html_and_out_of_the_string() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Separator markup',
+				'collection_id' => $this->collection->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+		$item_metadata->set_value(array('First', 'Second'));
+
+		$this->assertSame('<span class="multivalue-separator"> | </span>', $item_metadata->get_multivalue_separator());
+		$this->assertSame(' | ', $item_metadata->get_multivalue_separator_as_string());
+		$this->assertSame('First | Second', $item_metadata->get_value_as_string());
+		$this->assertStringNotContainsString('<', $item_metadata->get_value_as_string());
+		$this->assertStringContainsString($this->separator, $item_metadata->get_value_as_html());
+		$this->assertStringNotContainsString('&lt;', $item_metadata->get_value_as_html());
+
+		$markup = function() {
+			return '<span class="custom-separator"> / </span>';
+		};
+		add_filter('tainacan-item-metadata-get-multivalue-separator', $markup);
+		try {
+			$this->assertSame('First / Second', $item_metadata->get_value_as_string());
+			$this->assertStringNotContainsString('<', $item_metadata->get_value_as_string());
+			$html = $item_metadata->get_value_as_html();
+			$this->assertStringContainsString('<span class="custom-separator"> / </span>', $html);
+			$this->assertStringNotContainsString('&lt;span', $html);
+		} finally {
+			remove_filter('tainacan-item-metadata-get-multivalue-separator', $markup);
+		}
+
+		$empty_markup = function() {
+			return '<span class="multivalue-separator"></span>';
+		};
+		add_filter('tainacan-item-metadata-get-multivalue-separator', $empty_markup);
+		try {
+			$this->assertSame('First | Second', $item_metadata->get_value_as_string());
+			$this->assertStringContainsString('<span class="multivalue-separator"></span>', $item_metadata->get_value_as_html());
+		} finally {
+			remove_filter('tainacan-item-metadata-get-multivalue-separator', $empty_markup);
+		}
+
+		$delimiter = function() {
+			return '||';
+		};
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', $delimiter);
+		try {
+			$this->assertSame('First||Second', $item_metadata->get_value_as_string());
+			$this->assertStringContainsString($this->separator, $item_metadata->get_value_as_html());
+		} finally {
+			remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', $delimiter);
+		}
+	}
+
+	/**
+	 * The CSV exporter's delimiter is the plain separator, at the priority
+	 * process_item() registers and removes. It never replaces the HTML.
+	 */
+	function test_csv_delimiter_is_the_plain_separator_only() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Exported text',
+				'collection_id' => $this->collection->get_id(),
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+
+		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
+		$item_metadata->set_value(array('First', 'Second'));
+
+		$exporter = new \Tainacan\Exporter\CSV();
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', array($exporter, 'filter_multivalue_separator'), 20);
+		try {
+			$this->assertSame('||', $exporter->filter_multivalue_separator(' | '));
+			$this->assertSame('First||Second', $item_metadata->get_value_as_string());
+			$this->assertStringContainsString($this->separator, $item_metadata->get_value_as_html());
+		} finally {
+			remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', array($exporter, 'filter_multivalue_separator'), 20);
+		}
+
+		$this->assertSame('First | Second', $item_metadata->get_value_as_string());
+		$this->assertFalse(has_filter('tainacan-item-metadata-get-multivalue-separator-as-string', array($exporter, 'filter_multivalue_separator')));
+	}
+
 	function test_value_as_string_does_not_render_html() {
 		$collection = $this->tainacan_entity_factory->create_entity(
 			'collection',

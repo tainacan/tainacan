@@ -174,7 +174,7 @@ class User extends Metadata_Type {
 					}
 					$return .= '</ul>';
 				} else {
-					$multivalue_separator = $item_metadata->get_multivalue_separator_html();
+					$multivalue_separator = $item_metadata->get_multivalue_separator();
 					$return = implode($multivalue_separator, $response);
 				}
 			} else {
@@ -218,7 +218,7 @@ class User extends Metadata_Type {
 			}
 		}
 
-		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+		$return = implode( $item_metadata->get_multivalue_separator_as_string(), $parts );
 
 		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}
