@@ -298,10 +298,12 @@ class Taxonomies extends Repository {
 					$this->insert( $tax );
 			}
 		}
-		$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
+		//$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
+		// issue #1346: explicitly register the taxonomy when it is added to a collection.
+		$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, false );
 	}
 
-	public function removed_collection( $taxonomy_id, $collection_id ) {
+	/*public function removed_collection( $taxonomy_id, $collection_id ) {
 		$id = $taxonomy_id;
 		if ( ! empty( $id ) && is_numeric( $id ) && is_numeric($collection_id) ) {
 			$tax = $this->fetch( (int) $id );
@@ -314,12 +316,63 @@ class Taxonomies extends Repository {
 			}
 		}
 		$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
+	}*/
+
+	public function removed_collection( $taxonomy_id, $collection_id ) {
+		$id = $taxonomy_id;
+
+		if ( ! empty( $id ) && is_numeric( $id ) && is_numeric( $collection_id ) ) {
+
+			// issue #1346: only remove the collection from the taxonomy if
+			// there is no other active taxonomy metadatum in the same collection
+			// still using this taxonomy.
+			$remaining_metadata = \Tainacan\Repositories\Metadata::get_instance()->fetch( [
+				'posts_per_page' => 1,
+				'post_status'    => [ 'publish', 'private', 'draft', 'pending', 'future' ],
+				'meta_query'     => [
+					[
+						'key'     => 'collection_id',
+						'value'   => $collection_id,
+						'compare' => '='
+					],
+					[
+						'key'     => 'metadata_type',
+						'value'   => 'Tainacan\Metadata_Types\Taxonomy',
+						'compare' => '='
+					],
+					[
+						'key'     => '_option_taxonomy_id',
+						'value'   => $taxonomy_id,
+						'compare' => '='
+					]
+				]
+			], 'OBJECT' );
+
+			if ( empty( $remaining_metadata ) ) {
+				$tax = $this->fetch( (int) $id );
+
+				if ( $tax instanceof Entities\Taxonomy ) {
+					$tax->remove_collection_id( $collection_id );
+
+					if ( $tax->validate() ) {
+						$this->insert( $tax );
+					}
+				}
+			}
+		}
+
+		//$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id );
+		// issue #1346: explicitly unregister the taxonomy when it is no longer used by the collection.
+		$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, true );
 	}
 	
-	public function update_taxonomy_registry_for_collection($taxonomy_id, $collection_id) {
+	/*public function update_taxonomy_registry_for_collection($taxonomy_id, $collection_id) {
 		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
 		// if repository level metadatum, update all collections
-		if ( $collection_id = $Tainacan_Metadata->get_default_metadata_attribute() ) {
+		
+		// issue 1346: compare the collection ID instead of assigning the default metadata value.
+		//if ( $collection_id = $Tainacan_Metadata->get_default_metadata_attribute() ) {
+		if ( $collection_id === $Tainacan_Metadata->get_default_metadata_attribute() ) {
 			$this->register_taxonomies_for_all_collections();
 		} else {
 			// get all children, grand children, etc.
@@ -335,7 +388,37 @@ class Taxonomies extends Repository {
 		
 		
 		
+	}*/
+
+	public function update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, $remove = false ) {
+		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
+
+		// issue #1346: repository-level taxonomy metadata affects all collections.
+		if ( $collection_id === $Tainacan_Metadata->get_default_metadata_attribute() ) {
+			$this->register_taxonomies_for_all_collections();
+			return;
+		}
+
+		$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
+		$children_ids = $Tainacan_Collections->get_descendants_ids( $collection_id );
+
+		$tax_slug = Entities\Taxonomy::$db_identifier_prefix . $taxonomy_id;
+
+		foreach ( $children_ids as $child_id ) {
+			$collection_slug =
+				Entities\Collection::$db_identifier_prefix .
+				$child_id .
+				Entities\Collection::$db_identifier_sufix;
+
+			// issue #1346: removal must unregister the taxonomy instead of registering it again.
+			if ( $remove ) {
+				unregister_taxonomy_for_object_type( $tax_slug, $collection_slug );
+			} else {
+				register_taxonomy_for_object_type( $tax_slug, $collection_slug );
+			}
+		}
 	}
+
 	
 	public function register_taxonomies_for_all_collections($all_collections = null) {
 		global $wpdb;
@@ -347,7 +430,7 @@ class Taxonomies extends Repository {
 			return;
 		}
 
-		$taxonomies_res = $wpdb->get_results("
+		/*$taxonomies_res = $wpdb->get_results("
 			SELECT 
 				meta.post_id as meta_id, meta.meta_value as tax_id, col.meta_value as collection_id 
 			FROM 
@@ -357,6 +440,33 @@ class Taxonomies extends Repository {
 			WHERE 
 				meta.meta_key='_option_taxonomy_id' 
 				AND meta.post_id IN (SELECT post_id FROM $wpdb->postmeta WHERE meta_key='metadata_type' and meta_value='Tainacan\\\Metadata_Types\\\Taxonomy');
+		");*/
+		// issue 1346: ignore taxonomy metadata that has already been moved to trash.
+		// WordPress keeps postmeta when a post is trashed, so querying postmeta alone
+		// may incorrectly register a taxonomy as still being used by a collection.
+		$taxonomies_res = $wpdb->get_results("
+			SELECT 
+				meta.post_id as meta_id,
+				meta.meta_value as tax_id,
+				col.meta_value as collection_id
+			FROM 
+				$wpdb->postmeta meta
+				INNER JOIN (
+					SELECT post_id, meta_value
+					FROM $wpdb->postmeta
+					WHERE meta_key='collection_id'
+				) as col ON meta.post_id = col.post_id
+				INNER JOIN $wpdb->posts metadata_post
+					ON metadata_post.ID = meta.post_id
+			WHERE 
+				meta.meta_key='_option_taxonomy_id'
+				AND metadata_post.post_status NOT IN ('trash', 'auto-draft')
+				AND meta.post_id IN (
+					SELECT post_id
+					FROM $wpdb->postmeta
+					WHERE meta_key='metadata_type'
+						AND meta_value='Tainacan\\\Metadata_Types\\\Taxonomy'
+				);
 		");
 
 		foreach ($taxonomies_res as $tax_res) {
