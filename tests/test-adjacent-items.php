@@ -459,6 +459,206 @@ class Test_Adjacent_Items extends TAINACAN_UnitTestCase {
 	}
 
 	/**
+	 * A term link limited to some collections opens the term list with a
+	 * collection_id clause. That clause names the item's own collection, not a
+	 * metadatum, and it must keep choosing the neighbor for a visitor who is
+	 * not a manager. It also has to follow the link, or the next page walks
+	 * every collection again.
+	 */
+	public function test_collection_filter_of_a_term_list_stays_for_an_anonymous_visitor() {
+		$this->set_permalink_structure( '/%postname%/' );
+
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'         => 'Genre',
+				'allow_insert' => 'no',
+				'status'       => 'publish',
+			),
+			true
+		);
+		$taxonomy = \Tainacan\Repositories\Taxonomies::get_instance()->fetch( $taxonomy->get_id() );
+		$term     = $this->tainacan_entity_factory->create_entity(
+			'term',
+			array(
+				'taxonomy' => $taxonomy->get_db_identifier(),
+				'name'     => 'Poetry',
+				'user'     => get_current_user_id(),
+			),
+			true
+		);
+
+		$first  = $this->create_collection( 'Term list A' );
+		$second = $this->create_collection( 'Term list B' );
+		$items  = array();
+		foreach ( array(
+			'Alpha' => $first,
+			'Beta'  => $second,
+			'Gamma' => $first,
+		) as $title => $collection ) {
+			$items[ $title ] = $this->create_items( $collection, array( $title => 'publish' ) )[ $title ];
+		}
+		foreach ( array( $first, $second ) as $collection ) {
+			$metadatum = $this->tainacan_entity_factory->create_entity(
+				'metadatum',
+				array(
+					'name'                  => 'Genre',
+					'collection'            => $collection,
+					'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+					'status'                => 'publish',
+					'metadata_type_options' => array(
+						'taxonomy_id'     => $taxonomy->get_id(),
+						'allow_new_terms' => 'no',
+					),
+				),
+				true
+			);
+			foreach ( $items as $item ) {
+				if ( (int) $item->get_collection_id() === (int) $collection->get_id() ) {
+					$this->tainacan_item_metadata_factory->create_item_metadata( $item, $metadatum, $term );
+				}
+			}
+		}
+
+		$args = array(
+			'pos'              => 0,
+			'source_list'      => 'term',
+			'source_entity_id' => $term->get_id(),
+			'orderby'          => 'title',
+			'order'            => 'ASC',
+		);
+		wp_set_current_user( 0 );
+
+		// Without the collection clause the term list spans both collections.
+		$this->open_item_from_list( $items['Alpha'], $args );
+		$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+		$this->assertSame( 'Beta', $adjacent['next']['title'] );
+
+		$args['metaquery'] = array(
+			array(
+				'key'     => 'collection_id',
+				'compare' => 'IN',
+				'value'   => array( (string) $first->get_id() ),
+			),
+		);
+		$this->open_item_from_list( $items['Alpha'], $args );
+		$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+
+		$this->assertSame( 'Gamma', $adjacent['next']['title'] );
+		$this->assert_neighbor_url( $items['Gamma'], $adjacent['next']['url'], array(
+			'pos'         => '1',
+			'source_list' => 'term',
+			'metaquery'   => $args['metaquery'],
+		) );
+
+		$this->go_to( $adjacent['next']['url'] );
+		$from_next = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+
+		$this->assertSame( 'Alpha', $from_next['previous']['title'] );
+		$this->assertNull( $from_next['next'] );
+	}
+
+	/**
+	 * Naming a collection the visitor cannot read finds nothing. The list
+	 * already leaves that collection out, so the clause can only narrow it.
+	 */
+	public function test_collection_filter_does_not_reach_a_private_collection() {
+		$this->set_permalink_structure( '/%postname%/' );
+
+		$public  = $this->create_collection( 'Public shelf' );
+		$private = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Private shelf',
+				'status' => 'private',
+			),
+			true
+		);
+		$shown  = $this->create_items( $public, array( 'Alpha' => 'publish' ) );
+		$hidden = $this->create_items( $private, array( 'Beta' => 'publish' ) );
+
+		$args = array(
+			'pos'         => 1,
+			'source_list' => 'repository',
+			'orderby'     => 'title',
+			'order'       => 'ASC',
+			'metaquery'   => array(
+				array(
+					'key'     => 'collection_id',
+					'compare' => 'IN',
+					'value'   => array( (string) $private->get_id() ),
+				),
+			),
+		);
+
+		// A manager does get that item with the same query, so the item is there to be found.
+		$this->open_item_from_list( $shown['Alpha'], $args );
+		$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+		$this->assertTrue( current_user_can( 'manage_tainacan' ) );
+		$this->assertSame( $hidden['Beta']->get_title(), $adjacent['previous']['title'] );
+
+		wp_set_current_user( 0 );
+		$this->open_item_from_list( $shown['Alpha'], $args );
+		$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+
+		$this->assertNull( $adjacent['previous'] );
+		$this->assertNull( $adjacent['next'] );
+
+		$args['metaquery'][0]['compare'] = 'NOT IN';
+		$args['metaquery'][0]['value']   = array( (string) $public->get_id() );
+		$this->open_item_from_list( $shown['Alpha'], $args );
+		$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+
+		$this->assertNull( $adjacent['previous'] );
+		$this->assertNull( $adjacent['next'] );
+	}
+
+	/**
+	 * collection_id is the only post meta key a visitor may name that is not
+	 * a metadatum. Any other one is still dropped, from the query and from the URL.
+	 */
+	public function test_anonymous_visitor_does_not_filter_by_other_item_post_meta() {
+		$this->set_permalink_structure( '/%postname%/' );
+
+		$collection = $this->create_collection( 'Post meta adjacent' );
+		$items      = $this->create_items( $collection, array(
+			'Alpha' => 'publish',
+			'Beta'  => 'publish',
+			'Gamma' => 'publish',
+		) );
+		update_post_meta( $items['Beta']->get_id(), '_internal_note', 'hidden' );
+
+		wp_set_current_user( 0 );
+		foreach ( array( '_internal_note', 'document', 'collection_id ', 'Collection_ID' ) as $key ) {
+			$args = $this->list_args( $collection->get_id(), 0 );
+			$args['metaquery'] = array(
+				array(
+					'key'     => $key,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+			$this->open_item_from_list( $items['Alpha'], $args );
+
+			$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+
+			$this->assertSame( 'Beta', $adjacent['next']['title'], $key );
+			$this->assertArrayNotHasKey( 'metaquery', $this->query_vars_from_url( $adjacent['next']['url'] ), $key );
+
+			$args = $this->list_args( $collection->get_id(), 0 );
+			$args['metakey']   = $key;
+			$args['metavalue'] = 'hidden';
+			$this->open_item_from_list( $items['Alpha'], $args );
+
+			$adjacent = \Tainacan\Theme_Helper::get_instance()->get_adjacent_items();
+			$vars     = $this->query_vars_from_url( $adjacent['next']['url'] );
+
+			$this->assertSame( 'Beta', $adjacent['next']['title'], $key );
+			$this->assertArrayNotHasKey( 'metakey', $vars, $key );
+			$this->assertArrayNotHasKey( 'metavalue', $vars, $key );
+		}
+	}
+
+	/**
 	 * @param string $name Collection name.
 	 * @return \Tainacan\Entities\Collection
 	 */

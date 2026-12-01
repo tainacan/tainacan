@@ -1465,7 +1465,8 @@ class Theme_Helper {
 	 * The query string is the list the visitor came from. Unless they may edit
 	 * other people's items in that collection (or manage Tainacan), filters on
 	 * a status, an author, or a metadatum or taxonomy they cannot read are
-	 * removed before the query runs. An unreadable row is skipped, and the
+	 * removed before the query runs. A filter on the item's collection stays,
+	 * since that is not a private field. An unreadable row is skipped, and the
 	 * neighbor is the next item they can read, at that item's own index. The
 	 * neighbor URL is built from that same narrowed query, so a dropped status
 	 * or metakey is not forwarded either.
@@ -1828,6 +1829,12 @@ class Theme_Helper {
 	/**
 	 * Whether the visitor may filter or sort by this metadata key.
 	 *
+	 * collection_id is the one key that is not a metadatum. It is the item's
+	 * own collection, which the permalink of any item the visitor can read
+	 * already names, and a term link limited to some collections sends it.
+	 * Items::fetch() leaves out the collections the visitor cannot read, so
+	 * this clause can only narrow the list. No other post meta key passes.
+	 *
 	 * @param mixed                    $key        Meta key.
 	 * @param Entities\Collection|null $collection List collection.
 	 * @return bool
@@ -1837,6 +1844,9 @@ class Theme_Helper {
 			return false;
 		}
 		$key = (string) $key;
+		if ( 'collection_id' === $key ) {
+			return true;
+		}
 		if ( 'tainacan_core_title' === $key || 'tainacan_core_description' === $key ) {
 			return $this->navigation_core_key_is_queryable( $key, $collection );
 		}
