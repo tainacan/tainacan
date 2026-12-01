@@ -1092,6 +1092,12 @@ return apply_filters( 'tainacan-i18n', [
 	'info_editing_items_in_bulk'                     => __( 'Bulk edit items', 'tainacan' ),
 	'info_by_inner'                                  => __( 'by', 'tainacan' ),
 	'info_bulk_edit_process_added'				 	 => __( 'Bulk edit added to process queue.', 'tainacan' ),
+	/* translators: %s is the unrecognized status, for example `empty` */
+	'info_unmanaged_item_status_one_%s'              => __( '1 item in this collection is in a status Tainacan does not recognize (%s).', 'tainacan' ),
+	/* translators: 1: number of items, 2: unrecognized statuses, for example `empty` */
+	'info_unmanaged_item_status_%1$s_%2$s'           => __( '%1$s items in this collection are in a status Tainacan does not recognize (%2$s).', 'tainacan' ),
+	'label_move_unmanaged_items_to_draft'            => __( 'Move to draft', 'tainacan' ),
+	'info_confirm_move_unmanaged_items_to_draft'     => __( 'These items will be moved to draft so you can review them.', 'tainacan' ),
 	'info_no_parent_term_found'                      => __( 'No valid parent term was found with this name.', 'tainacan' ),
 	'info_warning_changing_parent_term'              => __( 'Warning! Changing parent term will reload the terms list, thus unchecking any selection.', 'tainacan' ),
 	'info_warning_selected_items_remove_from_trash'  => __( 'Do you really want to remove from trash the selected items?', 'tainacan' ),
@@ -1246,6 +1252,9 @@ return apply_filters( 'tainacan-i18n', [
 	'info_thumbnail_alt_ai_decorative'               => __( 'The image was identified as decorative. Alternative text was cleared.', 'tainacan' ),
 	/* translators: %s: maximum document content size in kilobytes */
 	'info_document_content_index_truncated_%s'    => __( 'The document content exceeded the maximum size (%s characters) and was truncated.', 'tainacan' ),
+	'info_collection_key_disabled_by_multiple'       => __( 'Cannot be enabled when multiple values are allowed.', 'tainacan' ),
+	'info_multiple_disabled_by_collection_key'       => __( 'Cannot be enabled when unique value across items is enabled.', 'tainacan' ),
+	'info_collection_key_and_multiple_error'         => __( 'Metadata cannot have unique value and allow multiple values at the same time', 'tainacan' ),
 	
 	/* Activity actions */
 	'action_update-metadata-value'	=> __( 'Item Metadata Value Updates', 'tainacan'),
@@ -1345,7 +1354,7 @@ return apply_filters( 'tainacan-i18n', [
 		],
 		'collection-settings' => [
 			'title'   => __( 'Collection settings', 'tainacan' ),
-			'content' => '<p>' . __( 'These are the settings of this collection: name, description, status, images, address and moderators, and which metadata it inherits from a parent collection. Public collections are visible to visitors; private ones stay limited to their author and moderators.', 'tainacan' ) . '</p>',
+			'content' => '<p>' . __( 'Here you set this collection\'s name, description, slug and status, its thumbnail and header image, and an optional cover page. The same screen sets how the item list is shown, how the item form behaves, and whether visitors can submit items. A published collection is visible to everyone; a private one is visible only to you and to people with permission.', 'tainacan' ) . '</p>',
 			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/collections'
 		],
 		'taxonomies' => [

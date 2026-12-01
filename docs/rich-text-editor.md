@@ -18,7 +18,7 @@ When the setting is enabled, or the constant is defined as the boolean `true`, t
 - Filter description
 - Item text-document content
 
-The first time a stored value opens in the formatted text editor, the editor prepares paragraphs and links in the browser when the string has no `<p>`, `<ul>`, or `<ol>` tag. Opening or canceling the editor does not change the stored value. The next save stores the HTML the editor produced. A later open sees those tags and loads the value as it is stored. A list-only value is treated as already converted, because TinyMCE can save a list without a paragraph.
+The first time a stored value opens in the formatted text editor, the editor prepares paragraphs and links in the browser when the string has no block tag such as `<p>`, `<ul>`, `<ol>`, or a heading. Opening or canceling the editor does not change the stored value. The next save stores the HTML the editor produced. A later open sees those tags and loads the value as it is stored. A list-only or heading-only value is treated as already converted, because TinyMCE can save those blocks without a paragraph.
 
 It also adds a **Use formatted text editor** switch to the metadata-type options for Textarea and Core Description metadata.
 

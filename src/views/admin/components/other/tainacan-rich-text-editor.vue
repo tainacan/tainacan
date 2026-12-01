@@ -45,7 +45,9 @@ import 'tinymce/skins/ui/oxide/skin.css';
 import contentCss from 'tinymce/skins/content/default/content.css';
 import contentUiCss from 'tinymce/skins/ui/oxide/content.css';
 
-const editorBlockTag = /<(p|ul|ol)(\s[^>]*)?>/i;
+// Block tags TinyMCE accepts as root. Wrapping them in <p> makes TinyMCE split
+// the invalid nest (e.g. <p><h1>…</h1></p> → empty paragraphs around the heading).
+const editorBlockTag = /<(p|ul|ol|h[1-6]|blockquote|table|pre|hr)(\s[^>]*)?>/i;
 
 function linkBareUrls(text) {
     return text.split(/(<a\b[^>]*>[\s\S]*?<\/a>)/gi).map((part, index) => {

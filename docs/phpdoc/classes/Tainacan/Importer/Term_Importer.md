@@ -10,6 +10,17 @@
 ```mermaid
 classDiagram
     direction TB
+    class Term_Importer {
+        #steps : mixed
+        +__construct(attributes)
+        +validate_options()
+        #open_tmp_file()
+        +options_form()
+        +process_item(index, collection_definition)
+        +create_terms()
+        +create_taxonomy()
+        +get_output()
+    }
     class Importer {
         -id : identifier
         #tmp_file : string
@@ -93,16 +104,6 @@ classDiagram
         +run()
         +create_new_metadata(metadata_description, collection_id, parent_id)
     }
-    class Term_Importer {
-        #steps : mixed
-        +__construct(attributes)
-        #open_tmp_file()
-        +options_form()
-        +process_item(index, collection_definition)
-        +create_terms()
-        +create_taxonomy()
-        +get_output()
-    }
     Importer <|-- Term_Importer
 ```
 
@@ -137,6 +138,14 @@ public __construct(mixed $attributes = array()): mixed
 | Parameter     | Type      | Description |
 |---------------|-----------|-------------|
 | `$attributes` | **mixed** |             |
+
+***
+
+### validate_options
+
+```php
+public validate_options(): mixed
+```
 
 ***
 

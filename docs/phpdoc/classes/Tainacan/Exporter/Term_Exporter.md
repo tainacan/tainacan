@@ -104,6 +104,7 @@ classDiagram
     class Term_Exporter {
         #steps : mixed
         +__construct(attributes)
+        +validate_options()
         +get_output()
         +str_putcsv(item, delimiter, enclosure)
         +output_header()
@@ -147,6 +148,14 @@ public __construct(mixed $attributes = array()): mixed
 | Parameter     | Type      | Description |
 |---------------|-----------|-------------|
 | `$attributes` | **mixed** |             |
+
+***
+
+### validate_options
+
+```php
+public validate_options(): mixed
+```
 
 ***
 

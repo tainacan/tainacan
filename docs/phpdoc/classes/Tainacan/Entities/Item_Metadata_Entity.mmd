@@ -8,8 +8,10 @@ classDiagram
         +get_multivalue_prefix()
         +get_multivalue_suffix()
         +get_multivalue_separator()
+        +get_multivalue_separator_html()
         +get_value_as_html()
         +get_value_as_string()
+        -plain_scalar(value)
         +get_value_as_array()
         +_toArray(formatted_values, cascade)
         +set_item(item)
@@ -28,6 +30,7 @@ classDiagram
         +is_collection_key()
         +is_required()
         +validate()
+        -resolve_term_id(term_value, taxonomy_slug)
     }
     class Entity {
         #repository : Repository
@@ -69,4 +72,5 @@ classDiagram
     }
     Entity ..> Entity
     Entity <|-- Item_Metadata_Entity
+    Item_Metadata_Entity ..> Entity
     Item_Metadata_Entity ..> Item_Metadata_Entity

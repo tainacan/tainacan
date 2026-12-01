@@ -430,6 +430,85 @@ class Taxonomy extends Metadata_Type {
 	}
 
 	/**
+	 * Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.
+	 *
+	 * @param Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( Item_Metadata_Entity $item_metadata ) {
+		$value = $item_metadata->get_value();
+		$values = $item_metadata->is_multiple() ? (array) $value : array( $value );
+		$parts = array();
+
+		foreach ( $values as $term ) {
+			$term = $this->resolve_term( $term );
+			if ( $term instanceof \Tainacan\Entities\Term ) {
+				$parts[] = $this->get_term_hierarchy_string( $term );
+			}
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator_as_string(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
+	}
+
+	/**
+	 * @param mixed $term Term entity or term id.
+	 * @return mixed
+	 */
+	private function resolve_term( $term ) {
+		if ( $term instanceof \Tainacan\Entities\Term || ! is_numeric( $term ) ) {
+			return $term;
+		}
+		return \Tainacan\Repositories\Terms::get_instance()->fetch( (int) $term, $this->get_option( 'taxonomy_id' ) );
+	}
+
+	/**
+	 * @param \Tainacan\Entities\Term $term
+	 * @return string
+	 */
+	private function get_term_hierarchy_string( \Tainacan\Entities\Term $term ) {
+		if ( $this->get_option( 'hide_hierarchy_path' ) == 'yes' ) {
+			return (string) $term->get_name();
+		}
+
+		$taxonomy = $term->get_taxonomy();
+		$term_id = (int) $term->get_id();
+		// Closest parent first, so the reverse is root to leaf. A parent that
+		// points back at this term is already in the list; do not append it again.
+		$ids = array_reverse( get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
+		if ( ! in_array( $term_id, $ids, true ) ) {
+			$ids[] = $term_id;
+		}
+
+		$names = array();
+		foreach ( $ids as $id ) {
+			if ( (int) $id === $term_id ) {
+				$names[] = (string) $term->get_name();
+				continue;
+			}
+			$ancestor = get_term( (int) $id, $taxonomy );
+			if ( $ancestor instanceof \WP_Term ) {
+				$names[] = (string) $ancestor->name;
+			}
+		}
+
+		$glue = apply_filters( 'tainacan-terms-hierarchy-html-separator', ' > ' );
+		// wp_strip_all_tags() trims, and the spaces in " > " belong to the separator.
+		// A character that is not whitespace is added on each side and removed after the trim.
+		if ( ! is_string( $glue ) ) {
+			$glue = '';
+		} else {
+			$glue = substr( wp_strip_all_tags( 'X' . $glue . 'X' ), 1, -1 );
+		}
+		if ( '' === trim( $glue ) ) {
+			$glue = ' > ';
+		}
+
+		return implode( $glue, $names );
+	}
+
+	/**
 	 * Renders a flat <ul><li> list of the given terms only (no ancestors, no nesting).
 	 * Used when html_formatting is list and hide_hierarchy_path is yes.
 	 *

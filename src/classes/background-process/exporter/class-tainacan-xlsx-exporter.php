@@ -177,7 +177,7 @@ class XLSX_Exporter extends Exporter {
 			$line[] = $item->get_id();
 		}
 
-		add_filter('tainacan-item-metadata-get-multivalue-separator', [$this, 'filter_multivalue_separator'], 20);
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, 'filter_multivalue_separator'], 20);
 		add_filter('tainacan-terms-hierarchy-html-separator', [$this, 'filter_hierarchy_separator'], 20);
 		
 		foreach ($metadata as $meta_key => $meta) {
@@ -197,9 +197,9 @@ class XLSX_Exporter extends Exporter {
 				if (is_object($metadatum)) {
 					$fto = $metadatum->get_metadata_type_object();
 					if (is_object($fto)) {
-						if ( method_exists($fto, 'get_value_as_html') ) {
+						if ( method_exists($fto, 'get_value_as_string') ) {
 							$fto->output_date_format = 'Y-m-d';
-							$date_value = $fto->get_value_as_html($meta);
+							$date_value = $fto->get_value_as_string($meta);
 						}
 					}
 				} 
@@ -209,7 +209,7 @@ class XLSX_Exporter extends Exporter {
 			}
 		}
 	
-		remove_filter('tainacan-item-metadata-get-multivalue-separator', [$this, 'filter_multivalue_separator']);
+		remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, 'filter_multivalue_separator'], 20);
 		remove_filter('tainacan-terms-hierarchy-html-separator', [$this, 'filter_hierarchy_separator']);
 	
 		if(!$mapper) {
@@ -389,7 +389,7 @@ class XLSX_Exporter extends Exporter {
 					</div>
 			</span>
 			<div class="control is-clearfix">
-				<input class="input" type="text" name="delimiter" maxlength="1" value="<?php echo esc_attr($this->get_option('delimiter')); ?>">
+				<input class="input" type="text" name="delimiter" maxlength="1" required value="<?php echo esc_attr($this->get_option('delimiter')); ?>">
 			</div>
 		</div>
 
@@ -411,7 +411,7 @@ class XLSX_Exporter extends Exporter {
 					</div>
 			</span>
 			<div class="control is-clearfix">
-				<input class="input" type="text" name="enclosure" value="<?php echo esc_attr($this->get_option('enclosure')); ?>">
+				<input class="input" type="text" name="enclosure" maxlength="1" required value="<?php echo esc_attr($this->get_option('enclosure')); ?>">
 			</div>
 		</div>
 
