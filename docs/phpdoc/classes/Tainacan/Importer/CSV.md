@@ -15,10 +15,15 @@ classDiagram
         +__construct(attributes)
         #open_tmp_file()
         +set_option(key, value)
+        -get_csv_enclosure()
+        -read_csv_row(handle)
+        -read_header_row()
         +get_source_metadata()
         +get_source_file_name()
         +get_source_special_fields()
         +raw_source_metadata()
+        -find_mapped_column(headers, header)
+        -log_missing_mapped_columns(headers, mapping)
         +process_item(index, collection_definition)
         +after_inserted_item(inserted_item, collection_index)
         +get_source_number_of_items()
@@ -27,7 +32,6 @@ classDiagram
         -handle_document(column_value, item_inserted)
         -handle_thumbnail(column_value, item_inserted)
         -handle_attachment(column_value, item_inserted)
-        -handle_enclosure(file)
         -handle_item_status(status, item_inserted)
         -handle_item_comment_status(comment_status, item_inserted)
         -handle_item_author_id(author, item_inserted)
@@ -193,6 +197,61 @@ public set_option(mixed $key, mixed $value): mixed
 
 ***
 
+### get_csv_enclosure
+
+Quote character passed to fgetcsv() and str_getcsv().
+
+```php
+private get_csv_enclosure(): string
+```
+
+An empty option keeps the usual double quote. fgetcsv() accepts only one
+byte, so any other length uses that double quote as well.
+
+***
+
+### read_csv_row
+
+Reads one CSV record. A quoted field may span more than one line.
+
+```php
+private read_csv_row(resource $handle): array|false
+```
+
+The escape argument is the historical backslash. Omitting it warns on
+PHP 8.4 and newer. An empty escape would stop treating "\" as an escape,
+which changes values such as a Windows path.
+
+fgetcsv() throws on PHP 8 when the delimiter is not one byte. Return
+false instead, so the caller logs an unreadable row and the import stops.
+
+**Parameters:**
+
+| Parameter | Type         | Description                                      |
+|-----------|--------------|--------------------------------------------------|
+| `$handle` | **resource** | File handle positioned at the start of a record. |
+
+***
+
+### read_header_row
+
+Reads the header row and converts each name with the file encoding option.
+
+```php
+private read_header_row(): array|false
+```
+
+Column names must go through the same conversion as cell values. A
+Windows-1252 header such as "Título" is not valid UTF-8, so the mapping
+response would otherwise store the sanitized "T?tulo" and the import
+would never match that column.
+
+**Return Value:**
+
+Header cells, or false when the file cannot be read.
+
+***
+
 ### get_source_metadata
 
 get the metadata of file/url to allow mapping
@@ -231,6 +290,43 @@ returns all header including special
 ```php
 public raw_source_metadata(): mixed
 ```
+
+***
+
+### find_mapped_column
+
+Index of the file column a mapped header names, or null when it is absent.
+
+```php
+private find_mapped_column(array $headers, string|array $header): int|null
+```
+
+**Parameters:**
+
+| Parameter  | Type              | Description                                                   |
+|------------|-------------------|---------------------------------------------------------------|
+| `$headers` | **array**         | Header cells already converted to the file encoding.          |
+| `$header`  | **string\|array** | Mapped column name, or a compound map whose key is that name. |
+
+***
+
+### log_missing_mapped_columns
+
+Records each mapped column that is not in the file header.
+
+```php
+private log_missing_mapped_columns(array $headers, array $mapping): mixed
+```
+
+The header does not change between rows. Call this for the first row only,
+and before a short row returns, so a bad match is not lost for the whole file.
+
+**Parameters:**
+
+| Parameter  | Type      | Description                                          |
+|------------|-----------|------------------------------------------------------|
+| `$headers` | **array** | Header cells already converted to the file encoding. |
+| `$mapping` | **array** | Metadatum id => source header.                       |
 
 ***
 
@@ -362,21 +458,10 @@ private handle_attachment(mixed $column_value, mixed $item_inserted): mixed
 
 ***
 
-### handle_enclosure
-
-```php
-private handle_enclosure(mixed& $file): mixed
-```
-
-**Parameters:**
-
-| Parameter | Type      | Description                    |
-|-----------|-----------|--------------------------------|
-| `$file`   | **mixed** | resource the csv file uploaded |
-
-***
-
 ### handle_item_status
+
+Sets the item status. Accepts any non-internal registered post status
+(so `trash`, `auto-draft`, `inherit`, etc. are rejected); anything else falls back to `draft`.
 
 ```php
 private handle_item_status(mixed $status, mixed $item_inserted): mixed

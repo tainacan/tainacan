@@ -199,7 +199,7 @@ class XLSX_Exporter extends Exporter {
 					if (is_object($fto)) {
 						if ( method_exists($fto, 'get_value_as_html') ) {
 							$fto->output_date_format = 'Y-m-d';
-							$date_value = $fto->get_value_as_html($meta);
+							$date_value = $meta->get_value_as_plain_text($fto);
 						}
 					}
 				} 
@@ -389,7 +389,7 @@ class XLSX_Exporter extends Exporter {
 					</div>
 			</span>
 			<div class="control is-clearfix">
-				<input class="input" type="text" name="delimiter" maxlength="1" value="<?php echo esc_attr($this->get_option('delimiter')); ?>">
+				<input class="input" type="text" name="delimiter" maxlength="1" required value="<?php echo esc_attr($this->get_option('delimiter')); ?>">
 			</div>
 		</div>
 
@@ -411,7 +411,7 @@ class XLSX_Exporter extends Exporter {
 					</div>
 			</span>
 			<div class="control is-clearfix">
-				<input class="input" type="text" name="enclosure" value="<?php echo esc_attr($this->get_option('enclosure')); ?>">
+				<input class="input" type="text" name="enclosure" maxlength="1" required value="<?php echo esc_attr($this->get_option('enclosure')); ?>">
 			</div>
 		</div>
 
