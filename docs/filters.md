@@ -4980,9 +4980,9 @@ Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/ta
 
 ## `tainacan-item-metadata-get-multivalue-separator` <!-- {docsify-ignore} -->
 
-*Plain text placed between values of a multivalued metadatum.*
+*HTML placed between values when a multivalued metadatum is displayed inline.*
 
-HTML display wraps this in get_multivalue_separator_html(). List formatting does not use it.
+The default is a span.multivalue-separator, which themes style. The filter receives and returns that HTML. Plain text uses `tainacan-item-metadata-get-multivalue-separator-as-string`.
 
 
 Argument | Type | Description
@@ -4991,6 +4991,23 @@ Argument | Type | Description
 `$this` |  | 
 
 Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 120](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L120-L140)
+
+---------------------------------
+<br>
+
+## `tainacan-item-metadata-get-multivalue-separator-as-string` <!-- {docsify-ignore} -->
+
+*Plain text placed between values of a multivalued metadatum.*
+
+Read from the HTML separator with the tags removed. Nothing left after that falls back to " | ". This filter can then replace it, and its return is kept as given.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$value` |  | 
+`$this` |  | 
+
+Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php), [line 157](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item-metadata-entity.php#L157-L170)
 
 ---------------------------------
 <br>

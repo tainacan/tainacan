@@ -88,7 +88,7 @@ class Textarea extends Metadata_Type {
 				$count = 0;
 				$prefix = $item_metadata->get_multivalue_prefix();
 				$suffix = $item_metadata->get_multivalue_suffix();
-				$separator = $item_metadata->get_multivalue_separator_html();
+				$separator = $item_metadata->get_multivalue_separator();
 				foreach ( $value as $el ) {
 					$return .= $prefix;
 					$return .= wpautop($this->make_clickable_links($el));

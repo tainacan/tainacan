@@ -99,7 +99,7 @@ class Date extends Metadata_Type {
 				$count = 0;
 				$prefix = $item_metadata->get_multivalue_prefix();
 				$suffix = $item_metadata->get_multivalue_suffix();
-				$separator = $item_metadata->get_multivalue_separator_html();
+				$separator = $item_metadata->get_multivalue_separator();
 				foreach ( $value as $el ) {
 					if ( empty( $el ) ) {
 						continue;
@@ -151,7 +151,7 @@ class Date extends Metadata_Type {
 			$parts[] = $formatted;
 		}
 
-		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+		$return = implode( $item_metadata->get_multivalue_separator_as_string(), $parts );
 
 		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}

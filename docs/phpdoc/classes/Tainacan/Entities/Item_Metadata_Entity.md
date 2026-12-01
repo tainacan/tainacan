@@ -23,7 +23,7 @@ classDiagram
         +get_multivalue_prefix()
         +get_multivalue_suffix()
         +get_multivalue_separator()
-        +get_multivalue_separator_html()
+        +get_multivalue_separator_as_string()
         +get_value_as_html()
         +get_value_as_string()
         -plain_scalar(value)
@@ -214,23 +214,25 @@ public get_multivalue_suffix(): string
 
 ### get_multivalue_separator
 
-Plain text placed between values of a multivalued metadatum.
+HTML placed between values when a multivalued metadatum is displayed inline.
 
 ```php
 public get_multivalue_separator(): string
 ```
 
-HTML display wraps this in get_multivalue_separator_html(). List formatting does not use it.
+The default is a span.multivalue-separator, which themes style. The filter receives and returns that HTML. Plain text, such as an export or the API field value_as_string, uses get_multivalue_separator_as_string().
 
 ***
 
-### get_multivalue_separator_html
+### get_multivalue_separator_as_string
 
-Inline HTML for the multivalue separator.
+Plain text placed between values of a multivalued metadatum.
 
 ```php
-public get_multivalue_separator_html(): string
+public get_multivalue_separator_as_string(): string
 ```
+
+Read from get_multivalue_separator() with the tags removed. Nothing left after that falls back to " | ". The text filter can then replace it, and its return is kept as given.
 
 ***
 

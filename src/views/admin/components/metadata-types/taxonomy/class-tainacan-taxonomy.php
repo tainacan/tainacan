@@ -394,7 +394,7 @@ class Taxonomy extends Metadata_Type {
 					$total = sizeof($value);
 					$prefix = $item_metadata->get_multivalue_prefix();
 					$suffix = $item_metadata->get_multivalue_suffix();
-					$separator = $item_metadata->get_multivalue_separator_html();
+					$separator = $item_metadata->get_multivalue_separator();
 					foreach ( $value as $term ) {
 						$count++;
 						if ( is_integer($term) ) {
@@ -447,7 +447,7 @@ class Taxonomy extends Metadata_Type {
 			}
 		}
 
-		$return = implode( $item_metadata->get_multivalue_separator(), $parts );
+		$return = implode( $item_metadata->get_multivalue_separator_as_string(), $parts );
 
 		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
 	}
@@ -494,8 +494,18 @@ class Taxonomy extends Metadata_Type {
 		}
 
 		$glue = apply_filters( 'tainacan-terms-hierarchy-html-separator', ' > ' );
+		// wp_strip_all_tags() trims, and the spaces in " > " belong to the separator.
+		// A character that is not whitespace is added on each side and removed after the trim.
+		if ( ! is_string( $glue ) ) {
+			$glue = '';
+		} else {
+			$glue = substr( wp_strip_all_tags( 'X' . $glue . 'X' ), 1, -1 );
+		}
+		if ( '' === trim( $glue ) ) {
+			$glue = ' > ';
+		}
 
-		return implode( wp_strip_all_tags( (string) $glue ), $names );
+		return implode( $glue, $names );
 	}
 
 	/**

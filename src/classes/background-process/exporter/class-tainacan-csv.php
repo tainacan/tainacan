@@ -46,7 +46,7 @@ class CSV extends Exporter {
 			$line[] = $item->get_id();
 		}
 		
-		add_filter('tainacan-item-metadata-get-multivalue-separator', [$this, 'filter_multivalue_separator'], 20);
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, 'filter_multivalue_separator'], 20);
 		add_filter('tainacan-terms-hierarchy-html-separator', [$this, 'filter_hierarchy_separator'], 20);
 		
 		foreach ($metadata as $meta_key => $meta) {
@@ -83,7 +83,7 @@ class CSV extends Exporter {
 			}
 		}
 		
-		remove_filter('tainacan-item-metadata-get-multivalue-separator', [$this, 'filter_multivalue_separator']);
+		remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, 'filter_multivalue_separator'], 20);
 		remove_filter('tainacan-terms-hierarchy-html-separator', [$this, 'filter_hierarchy_separator']);
 		
 		

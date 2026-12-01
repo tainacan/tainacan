@@ -118,15 +118,17 @@ class Item_Metadata_Entity extends Entity {
 	}
 	
 	/**
-	 * Plain text placed between values of a multivalued metadatum.
+	 * HTML placed between values when a multivalued metadatum is displayed inline.
 	 *
-	 * HTML display wraps this in get_multivalue_separator_html(). List formatting does not use it.
+	 * The default is a span.multivalue-separator, which themes style. The filter
+	 * receives and returns that HTML. Plain text, such as an export or the API
+	 * field value_as_string, uses get_multivalue_separator_as_string().
 	 *
 	 * @return string
 	 */
 	public function get_multivalue_separator() {
 		$metadatum = $this->get_metadatum();
-		$value = ' | ';
+		$value = '<span class="multivalue-separator"> | </span>';
 		if (is_object($metadatum)) {
 			$fto = $metadatum->get_metadata_type_object();
 			if (is_object($fto)) {
@@ -141,12 +143,33 @@ class Item_Metadata_Entity extends Entity {
 	}
 
 	/**
-	 * Inline HTML for the multivalue separator.
+	 * Plain text placed between values of a multivalued metadatum.
+	 *
+	 * Read from get_multivalue_separator() with the tags removed, so a filter
+	 * that still returns the span keeps reaching exports and other strings.
+	 * Nothing left after that falls back to " | ", and the values are never
+	 * joined with an empty string. The text filter can then replace it, and
+	 * its return is kept as given: exporters set their own delimiter there.
+	 * List or inline is a display choice and does not change this text.
 	 *
 	 * @return string
 	 */
-	public function get_multivalue_separator_html() {
-		return '<span class="multivalue-separator">' . esc_html( $this->get_multivalue_separator() ) . '</span>';
+	public function get_multivalue_separator_as_string() {
+		$value = $this->get_multivalue_separator();
+		// wp_strip_all_tags() trims, and the spaces in " | " belong to the separator.
+		// A character that is not whitespace is added on each side and removed after the trim.
+		$value = is_string( $value ) ? substr( wp_strip_all_tags( 'X' . $value . 'X' ), 1, -1 ) : '';
+		if ( '' === trim( $value ) ) {
+			$value = ' | ';
+		}
+
+		/**
+		 * Filters the plain text placed between values of a multivalued metadatum.
+		 *
+		 * @param string                $value Plain separator.
+		 * @param Item_Metadata_Entity $this  The item metadatum.
+		 */
+		return apply_filters( 'tainacan-item-metadata-get-multivalue-separator-as-string', $value, $this );
 	}
 
 	/**
@@ -190,7 +213,7 @@ class Item_Metadata_Entity extends Entity {
 				$count = 0;
 				$prefix = $this->get_multivalue_prefix();
 				$suffix = $this->get_multivalue_suffix();
-				$separator = $this->get_multivalue_separator_html();
+				$separator = $this->get_multivalue_separator();
 				foreach ( $value as $v ) {
 					$return .= $prefix;
 					$return .= (string) $v;
@@ -240,7 +263,7 @@ class Item_Metadata_Entity extends Entity {
 			foreach ( (array) $value as $part ) {
 				$parts[] = $this->plain_scalar( $part );
 			}
-			$return = implode( $this->get_multivalue_separator(), $parts );
+			$return = implode( $this->get_multivalue_separator_as_string(), $parts );
 		} else {
 			$return = $this->plain_scalar( $value );
 		}
