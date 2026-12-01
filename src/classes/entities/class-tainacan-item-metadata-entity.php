@@ -156,8 +156,9 @@ class Item_Metadata_Entity extends Entity {
 	 */
 	public function get_multivalue_separator_as_string() {
 		$value = $this->get_multivalue_separator();
-		// strip_tags(), not wp_strip_all_tags(): that one trims, and the spaces in " | " belong to the separator.
-		$value = is_string( $value ) ? strip_tags( $value ) : '';
+		// wp_strip_all_tags() trims, and the spaces in " | " belong to the separator.
+		// A character that is not whitespace is added on each side and removed after the trim.
+		$value = is_string( $value ) ? substr( wp_strip_all_tags( 'X' . $value . 'X' ), 1, -1 ) : '';
 		if ( '' === trim( $value ) ) {
 			$value = ' | ';
 		}

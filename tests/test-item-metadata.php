@@ -943,10 +943,10 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 		$item_metadata = new Item_Metadata_Entity($this->item, $metadatum);
 		$item_metadata->set_value(array($parent, $child));
 		$this->assertTrue($item_metadata->validate());
-		$this->assertSame('Poesia | Poesia>Soneto', $item_metadata->get_value_as_string());
+		$this->assertSame('Poesia | Poesia > Soneto', $item_metadata->get_value_as_string());
 
 		$metadatum->set_html_formatting('list');
-		$this->assertSame('Poesia | Poesia>Soneto', $item_metadata->get_value_as_string());
+		$this->assertSame('Poesia | Poesia > Soneto', $item_metadata->get_value_as_string());
 
 		$options = $metadatum->get_metadata_type_options();
 		$options['hide_hierarchy_path'] = 'yes';
@@ -965,6 +965,17 @@ class Item_Metadata extends TAINACAN_UnitTestCase {
 			$this->assertSame('Poesia | Poesia>>Soneto', $item_metadata->get_value_as_string());
 		} finally {
 			remove_filter('tainacan-terms-hierarchy-html-separator', $replace_separator);
+		}
+
+		$html_separator = function() {
+			return '<span class="hierarchy-separator"> > </span>';
+		};
+		add_filter('tainacan-terms-hierarchy-html-separator', $html_separator);
+		try {
+			$this->assertSame('Poesia | Poesia > Soneto', $item_metadata->get_value_as_string());
+			$this->assertStringNotContainsString('<', $item_metadata->get_value_as_string());
+		} finally {
+			remove_filter('tainacan-terms-hierarchy-html-separator', $html_separator);
 		}
 
 		$loop = $this->tainacan_entity_factory->create_entity(
