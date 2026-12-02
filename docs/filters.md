@@ -2320,7 +2320,7 @@ Argument | Type | Description
 `$args` | `array` | WP_Query args \|\| int $args the collection id
 `'collections'` |  | 
 
-Source: [class-tainacan-collections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php), [line 668](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php#L668-L712)
+Source: [class-tainacan-collections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php), [line 667](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php#L667-L711)
 
 ---------------------------------
 <br>
@@ -4011,7 +4011,7 @@ Argument | Type | Description
 `$exclude` | `null` | 
 `$this` |  | 
 
-Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 232](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L232-L255)
+Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 231](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L231-L254)
 
 ---------------------------------
 <br>
@@ -4024,7 +4024,7 @@ Argument | Type | Description
 `$name` |  | 
 `$this` |  | 
 
-Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 258](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L258-L263)
+Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 257](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L257-L262)
 
 ---------------------------------
 <br>
@@ -4037,7 +4037,7 @@ Argument | Type | Description
 `$thumbs` |  | 
 `$this` |  | 
 
-Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 266](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L266-L279)
+Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 265](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L265-L278)
 
 ---------------------------------
 <br>
@@ -4050,7 +4050,7 @@ Argument | Type | Description
 `$header_image` |  | 
 `$this` |  | 
 
-Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 282](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L282-L287)
+Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 281](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L281-L286)
 
 ---------------------------------
 <br>
@@ -4062,7 +4062,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private', 'pending']` |  | 
 
-Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 1243](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L1243-L1248)
+Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php), [line 1242](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-collection.php#L1242-L1247)
 
 ---------------------------------
 <br>
@@ -4573,18 +4573,20 @@ Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/mast
 
 ## `tainacan-item-get-attachment-as-html` <!-- {docsify-ignore} -->
 
-*Gets the attachment as a html. May be an iframe, image, audio.*
+*Filters the rendered attachment, allowing integrations to identify the file.*
 
-..
+The returned HTML is printed as-is. wp_kses() runs only on the default HTML,
+before this filter, so a callback that returns HTML is responsible for escaping it.
 
 
 Argument | Type | Description
 -------- | ---- | -----------
 `wp_kses($output, wp_kses_allowed_html('tainacan_content'))` |  | 
-`$img_size` |  | 
+`$img_size` | `string` | Requested image size.
 `$this` |  | 
+`(int) $attachment` |  | 
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 968](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L968-L996)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 996](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L996-L1008)
 
 ---------------------------------
 <br>
@@ -4599,7 +4601,7 @@ Argument | Type | Description
 `$args` | `array` | The arguments passed to the function
 `$metadata_section` | `object` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1288](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1288-L1293)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1300](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1300-L1305)
 
 ---------------------------------
 <br>
@@ -4618,7 +4620,7 @@ Argument | Type | Description
 `$before` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1311)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1323)
 
 ---------------------------------
 <br>
@@ -4637,7 +4639,7 @@ Argument | Type | Description
 `$before` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1312)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1324)
 
 ---------------------------------
 <br>
@@ -4656,7 +4658,7 @@ Argument | Type | Description
 `$before` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1314)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1326)
 
 ---------------------------------
 <br>
@@ -4675,7 +4677,7 @@ Argument | Type | Description
 `$before_name` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1329)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1341)
 
 ---------------------------------
 <br>
@@ -4694,7 +4696,7 @@ Argument | Type | Description
 `$before_name` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1330)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1342)
 
 ---------------------------------
 <br>
@@ -4713,7 +4715,7 @@ Argument | Type | Description
 `$before_name` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1332)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1344)
 
 ---------------------------------
 <br>
@@ -4732,7 +4734,7 @@ Argument | Type | Description
 `$after_name` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1339)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1351)
 
 ---------------------------------
 <br>
@@ -4751,7 +4753,7 @@ Argument | Type | Description
 `$after_name` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1340)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1352)
 
 ---------------------------------
 <br>
@@ -4770,7 +4772,7 @@ Argument | Type | Description
 `$after_name` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1342)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1354)
 
 ---------------------------------
 <br>
@@ -4789,7 +4791,7 @@ Argument | Type | Description
 `$before_metadata_list` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1364)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1376)
 
 ---------------------------------
 <br>
@@ -4808,7 +4810,7 @@ Argument | Type | Description
 `$before_metadata_list` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1365)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1377)
 
 ---------------------------------
 <br>
@@ -4827,7 +4829,7 @@ Argument | Type | Description
 `$before_metadata_list` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1367)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1379)
 
 ---------------------------------
 <br>
@@ -4846,7 +4848,7 @@ Argument | Type | Description
 `$after_metadata_list` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1400)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1412)
 
 ---------------------------------
 <br>
@@ -4865,7 +4867,7 @@ Argument | Type | Description
 `$after_metadata_list` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1401)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1413)
 
 ---------------------------------
 <br>
@@ -4884,7 +4886,7 @@ Argument | Type | Description
 `$after_metadata_list` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1403)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1415)
 
 ---------------------------------
 <br>
@@ -4903,7 +4905,7 @@ Argument | Type | Description
 `$after` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1414)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1426)
 
 ---------------------------------
 <br>
@@ -4922,7 +4924,7 @@ Argument | Type | Description
 `$after` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1416)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1428)
 
 ---------------------------------
 <br>
@@ -4941,7 +4943,7 @@ Argument | Type | Description
 `$after` |  | 
 `$metadata_section` | `\Tainacan\Entities\Metadata_Section` | The Metadata Section object
 
-Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1213](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1213-L1417)
+Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-item.php#L1225-L1429)
 
 ---------------------------------
 <br>
@@ -5402,6 +5404,24 @@ Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/mas
 ---------------------------------
 <br>
 
+## `tainacan-get-attachment-html-url` <!-- {docsify-ignore} -->
+
+*Filters the attachment viewer URL used by the media gallery lightbox.*
+
+The returned URL must not expose a file the current user cannot read.
+Core does not re-validate it.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$default_url` |  | 
+`$attachment_id` | `int` | Attachment ID.
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 848](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L848-L857)
+
+---------------------------------
+<br>
+
 ## `tainacan-default-image-blurhash` <!-- {docsify-ignore} -->
 
 *Handles media functionality for Tainacan.*
@@ -5420,7 +5440,7 @@ Version | Description
 ------- | -----------
 `0.1.0` | 
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L7-L898)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L7-L932)
 
 ---------------------------------
 <br>
