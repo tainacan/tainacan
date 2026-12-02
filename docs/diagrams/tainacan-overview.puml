@@ -2065,7 +2065,7 @@
       +get_multivalue_prefix()
       +get_multivalue_suffix()
       +get_multivalue_separator()
-      +get_multivalue_separator_html()
+      +get_multivalue_separator_as_string()
       +get_value_as_html()
       +get_value_as_string()
       -plain_scalar(value)
