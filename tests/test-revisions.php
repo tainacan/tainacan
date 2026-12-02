@@ -71,7 +71,8 @@ class Revisions extends TAINACAN_UnitTestCase {
 	/**
 	 * The collection post type and item post types are registered without 'revisions'.
 	 *
-	 * Editor support still implies autosave, so the autosave routes stay registered.
+	 * Since WordPress 6.4, editor support implies autosave, so the autosave routes
+	 * stay registered. WordPress 5.9, still in the CI matrix, has no autosave feature.
 	 */
 	public function test_collection_and_item_post_types_do_not_support_revisions() {
 		list( $collection ) = $this->create_collection_and_item();
@@ -82,8 +83,10 @@ class Revisions extends TAINACAN_UnitTestCase {
 		$this->assertFalse( post_type_supports( $collection_post_type, 'revisions' ) );
 		$this->assertFalse( post_type_supports( $item_post_type, 'revisions' ) );
 
-		$this->assertTrue( post_type_supports( $collection_post_type, 'autosave' ) );
-		$this->assertTrue( post_type_supports( $item_post_type, 'autosave' ) );
+		if ( post_type_supports( 'post', 'autosave' ) ) {
+			$this->assertTrue( post_type_supports( $collection_post_type, 'autosave' ) );
+			$this->assertTrue( post_type_supports( $item_post_type, 'autosave' ) );
+		}
 	}
 
 	/**
