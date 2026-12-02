@@ -19,7 +19,7 @@
                 <span
                         v-if="(item != null && item != undefined && item.status != undefined && !isLoading)"
                         class="status-tag is-hidden-mobile"
-                        @mouseenter="$emit('toggleItemEditionFooterDropdown')">
+                        @mouseenter="toggleStatusFooterDropdown">
                     {{ $statusHelper.getStatusLabel(item.status) }}
                 </span>
             </h1>
@@ -31,14 +31,14 @@
                 <span
                         v-if="(item != null && item != undefined && item.status != undefined && !isLoading)"
                         class="status-tag is-hidden-mobile"
-                        @mouseenter="$emit('toggleItemEditionFooterDropdown')">
+                        @mouseenter="toggleStatusFooterDropdown">
                     {{ $statusHelper.getStatusLabel(item.status) }}
                 </span>
                 <span
                         v-if="$adminOptions.itemEditionStatusOptionOnFooterDropdown && (item != null && item != undefined && item.status != undefined && item.status != 'autodraft' && !isLoading)"
                         class="icon has-text-dark"
                         style="margin-inline-start: 0.5em;"
-                        @mouseenter="$emit('toggleItemEditionFooterDropdown')">
+                        @mouseenter="toggleStatusFooterDropdown">
                     <i 
                             aria-hidden="true"
                             class="tainacan-icon tainacan-icon-1em"
@@ -574,10 +574,13 @@
                                             :item="item"
                                             :form="form"
                                             :collection="collection"
+                                            :upload-progress="documentUploadProgress"
+                                            :is-drop-busy="isDocumentDropBusy"
                                             :error-message="documentErrorMessage"
                                             @on-set-document="setDocument"
                                             @on-remove-document="removeDocument"
                                             @on-set-file-document="setFileDocument"
+                                            @on-drop-file-document="onDropFileDocument"
                                             @on-set-text-document="setTextDocument"
                                             @on-set-url-document="setURLDocument"
                                             @on-edit-document-content-index="editDocumentContentIndex" />
@@ -659,10 +662,13 @@
                                     :item="item"
                                     :form="form"
                                     :collection="collection"
+                                    :upload-progress="documentUploadProgress"
+                                    :is-drop-busy="isDocumentDropBusy"
                                     :error-message="documentErrorMessage"
                                     @on-set-document="setDocument"
                                     @on-remove-document="removeDocument"
                                     @on-set-file-document="setFileDocument"
+                                    @on-drop-file-document="onDropFileDocument"
                                     @on-set-text-document="setTextDocument"
                                     @on-set-url-document="setURLDocument"
                                     @on-edit-document-content-index="editDocumentContentIndex" />
@@ -802,6 +808,7 @@
                     :current-user-can-delete="item && item.current_user_can_delete"
                     :current-user-can-publish="collection && collection.current_user_can_publish_items"
                     :is-editing-item-metadata-inside-iframe="isEditingItemMetadataInsideIframe"
+                    :is-document-drop-busy="isDocumentDropBusy"
                     @on-submit="onSubmit"
                     @on-discard="onDiscard"
                     @on-prev-in-sequence="onPrevInSequence"
@@ -852,8 +859,20 @@ export default {
         TainacanFormItem: defineAsyncComponent(() => import('../metadata-types/tainacan-form-item.vue')),
     },
     mixins: [ formHooks, permalinkGetter, itemMetadataMixin ],
+    beforeRouteUpdate ( to, from, next ) {
+        // Sequence previous and next reuse this component, so they arrive here instead of beforeRouteLeave
+        if (this.isDocumentDropBusy && to.path !== from.path) {
+            this.showDocumentDropInProgressDialog();
+            next(false);
+        } else {
+            next();
+        }
+    },
     beforeRouteLeave ( to, from, next ) {
-        if (this.item.status == 'auto-draft') {
+        if (this.isDocumentDropBusy) {
+            this.showDocumentDropInProgressDialog();
+            next(false);
+        } else if (this.item.status == 'auto-draft') {
             const modalTrigger = this.$modalFocusA11y.captureTrigger();
             this.$buefy.modal.open({
                 component: CustomDialog,
@@ -912,6 +931,9 @@ export default {
             thumbnailMediaFrame: undefined,
             attachmentsMediaFrame: undefined,
             fileMediaFrame: undefined,
+            documentUploadProgress: null,
+            isConfirmingDocumentReplace: false,
+            isSavingDroppedDocument: false,
             urlLink: '',
             textContent: '',
             isUpdatingValues: false,
@@ -1036,6 +1058,9 @@ export default {
                 )
             );
         },
+        isDocumentDropBusy() {
+            return this.documentUploadProgress !== null || this.isConfirmingDocumentReplace || this.isSavingDroppedDocument;
+        },
         documentErrorMessage() {
             const existingError = this.errors.find(error => error.metadatum_id == 'document');
             return existingError ? existingError.errors : '';
@@ -1061,6 +1086,10 @@ export default {
         },
     },
     watch: {
+        isDocumentDropBusy(isBusy) {
+            this.toggleFileDropNavigationGuard(isBusy);
+            this.toggleDocumentUploadUnloadGuard(isBusy);
+        },
         '$route.params.itemPosition'(newItemPosition, oldItemPosition) {
             if (oldItemPosition == undefined || oldItemPosition == newItemPosition)
                 this.sequenceRightDirection = undefined;
@@ -1224,6 +1253,8 @@ export default {
         this.$emitter.off('isOnLastMetadatumOfCompoundNavigation');
         window.removeEventListener('resize', this.handleWindowResize);
         window.removeEventListener('TainacanReloadItemMetadataForm', this.handleExternalMetadataReloadEvent);
+        this.toggleFileDropNavigationGuard(false);
+        this.toggleDocumentUploadUnloadGuard(false);
         if (typeof this.swiper.destroy == 'function')
             this.swiper.destroy();
     },
@@ -1238,6 +1269,7 @@ export default {
             'fetchItem',
             'cleanItemMetadata',
             'sendAttachments',
+            'sendDocumentFile',
             'deletePermanentlyAttachment',
             'updateThumbnail',
             'cleanLastUpdated',
@@ -1292,6 +1324,12 @@ export default {
                 });
         },
         onSubmit(status, alternativeDestination) {
+
+            // The submit response would overwrite the document fields while the dropped file is still being set
+            if (this.isDocumentDropBusy) {
+                this.showDocumentDropInProgressDialog();
+                return;
+            }
 
             // Puts loading on Item edition
             this.isLoading = true;
@@ -1591,6 +1629,11 @@ export default {
                 })
         },
         setDocument(event, documentType) {
+            if ( this.isDocumentDropBusy ) {
+                this.showDocumentDropInProgressDialog();
+                return;
+            }
+
             if (documentType === 'attachment')
                 this.setFileDocument(event);
             else if (documentType === 'text')
@@ -1599,8 +1642,233 @@ export default {
                 this.setURLDocument();
         },
         setFileDocument(event) {
+            if ( this.isDocumentDropBusy ) {
+                this.showDocumentDropInProgressDialog();
+                return;
+            }
+
             this._mediaTrigger = this.$modalFocusA11y.captureTrigger();
             this.fileMediaFrame.openFrame(event);
+        },
+        onDropFileDocument(files) {
+            // A drop is ignored while an upload or the replace confirmation is in progress
+            if ( !files || !files.length || this.isDocumentDropBusy )
+                return;
+
+            const file = files[0];
+            const hasMultipleFiles = files.length > 1;
+
+            const validationError = this.validateDocumentFile(file);
+            if ( validationError ) {
+                this.$showApiError(null, validationError);
+                return;
+            }
+
+            const hasDocument = this.form.document && this.form.document_type && this.form.document_type !== 'empty';
+
+            if ( !hasDocument ) {
+                this.uploadFileAsDocument(file, hasMultipleFiles);
+                return;
+            }
+
+            this.isConfirmingDocumentReplace = true;
+            const modalTrigger = this.$modalFocusA11y.captureTrigger();
+
+            // The dialog's own buttons emit beforeClose, while Escape and the backdrop go through
+            // the modal's onCancel instead, so both have to release the drop zone and the focus
+            const onReplaceDialogClosed = () => {
+                this.isConfirmingDocumentReplace = false;
+                this.$modalFocusA11y.restoreFocus(modalTrigger, this);
+            };
+
+            this.$buefy.modal.open({
+                component: CustomDialog,
+                props: {
+                    icon: 'alert',
+                    title: this.$i18n.get('label_warning'),
+                    message: this.$i18n.get('info_warning_document_replace'),
+                    onConfirm: () => this.uploadFileAsDocument(file, hasMultipleFiles)
+                },
+                trapFocus: true,
+                customClass: 'tainacan-modal',
+                canCancel: ['escape', 'outside'],
+                onCancel: onReplaceDialogClosed,
+                events: {
+                    beforeClose: onReplaceDialogClosed
+                }
+            });
+        },
+        // Same checks the WordPress media modal (Plupload) runs before sending any bytes
+        validateDocumentFile(file) {
+            if ( !file.size )
+                return this.$i18n.getWithVariables('info_error_upload_empty_file_%s', [file.name]);
+
+            const maxUploadSize = Number(tainacan_plugin.wp_max_upload_size);
+            if ( maxUploadSize && file.size > maxUploadSize )
+                return this.$i18n.getWithVariables('info_error_upload_file_too_big_%s', [file.name]);
+
+            const allowedExtensions = tainacan_plugin.wp_allowed_file_extensions;
+            const extension = file.name.lastIndexOf('.') > 0 ? file.name.split('.').pop().toLowerCase() : '';
+            if ( Array.isArray(allowedExtensions) && allowedExtensions.length && !allowedExtensions.includes(extension) )
+                return this.$i18n.getWithVariables('info_error_upload_file_type_not_allowed_%s', [file.name]);
+
+            return '';
+        },
+        uploadFileAsDocument(file, hasMultipleFiles) {
+            this.documentUploadProgress = 0;
+
+            this.sendDocumentFile({
+                    item_id: this.itemId,
+                    file: file,
+                    onUploadProgress: (progressEvent) => {
+                        if ( progressEvent.total )
+                            this.documentUploadProgress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                    }
+                })
+                .then((attachment) => {
+                    this.documentUploadProgress = null;
+
+                    // Keeps the drop zone busy, and the user on this item, until the document is saved
+                    this.isSavingDroppedDocument = true;
+
+                    return this.setAttachmentAsDocument(attachment.id).then((isDocumentSet) => {
+                        if ( isDocumentSet && hasMultipleFiles ) {
+                            this.$buefy.toast.open({
+                                message: this.$i18n.get('info_warning_only_first_file_used_as_document'),
+                                type: 'is-warning',
+                                position: 'is-bottom',
+                                duration: 3500
+                            });
+                        }
+                    }).finally(() => {
+                        this.isSavingDroppedDocument = false;
+                    });
+                }, (error) => {
+                    this.documentUploadProgress = null;
+                    this.showDocumentUploadError(error, file);
+                });
+        },
+        // The upload and the document save target the item on screen, so leaving it or saving it
+        // has to wait. There is no "leave anyway": the response would land on whatever item is loaded next.
+        showDocumentDropInProgressDialog() {
+            const modalTrigger = this.$modalFocusA11y.captureTrigger();
+            const isOnlyConfirmingReplace = this.isConfirmingDocumentReplace &&
+                this.documentUploadProgress === null &&
+                !this.isSavingDroppedDocument;
+
+            this.$buefy.modal.open({
+                component: CustomDialog,
+                props: {
+                    icon: 'alert',
+                    title: this.$i18n.get('label_warning'),
+                    message: this.$i18n.get(
+                        isOnlyConfirmingReplace
+                            ? 'info_warning_document_replace_pending'
+                            : 'info_warning_document_upload_in_progress'
+                    ),
+                    hideCancel: true
+                },
+                trapFocus: true,
+                customClass: 'tainacan-modal',
+                canCancel: ['escape', 'outside'],
+                onCancel: () => this.$modalFocusA11y.restoreFocus(modalTrigger, this),
+                events: {
+                    beforeClose: () => this.$modalFocusA11y.restoreFocus(modalTrigger, this)
+                }
+            });
+        },
+        toggleStatusFooterDropdown() {
+            if ( this.isDocumentDropBusy )
+                return;
+
+            // The footer listens on the event bus; the Vue emit is kept for any parent that still uses it
+            this.$emit('toggleItemEditionFooterDropdown');
+            this.$emitter.emit('toggleItemEditionFooterDropdown');
+        },
+        // Links outside the Vue router, such as the WordPress admin menu, only get the browser's own prompt
+        preventUnloadDuringDocumentUpload(event) {
+            event.preventDefault();
+            event.returnValue = '';
+        },
+        toggleDocumentUploadUnloadGuard(isEnabled) {
+            const method = isEnabled ? 'addEventListener' : 'removeEventListener';
+            window[method]('beforeunload', this.preventUnloadDuringDocumentUpload);
+        },
+        // While a dropped document is being handled, the box may be hidden or covered by the replace dialog.
+        // A file dropped anywhere else would make the browser leave the editor to open it.
+        preventFileDropNavigation(event) {
+            if ( !event.dataTransfer || !Array.from(event.dataTransfer.types || []).includes('Files') )
+                return;
+
+            event.preventDefault();
+            if ( event.type === 'dragover' )
+                event.dataTransfer.dropEffect = 'none';
+        },
+        toggleFileDropNavigationGuard(isEnabled) {
+            const method = isEnabled ? 'addEventListener' : 'removeEventListener';
+            window[method]('dragover', this.preventFileDropNavigation, true);
+            window[method]('drop', this.preventFileDropNavigation, true);
+        },
+        showDocumentUploadError(error, file) {
+            // Outside of the admin error plugin the request error may still come wrapped by tainacanErrorHandler
+            const requestError = error && error.error ? error.error : error;
+            const data = requestError && requestError.response && requestError.response.data;
+
+            // The WordPress REST message (disallowed type, no data supplied...) explains the failure best
+            if ( data && typeof data.message === 'string' && data.message ) {
+                this.$showApiError(requestError, file.name + ': ' + data.message);
+                return;
+            }
+
+            // Then the message for the status (e.g. 413, request over the server limit)
+            if ( error && error.errorMessage ) {
+                this.$showApiError(requestError, error.errorMessage);
+                return;
+            }
+
+            // Status and connectivity failures without a REST message are shown by the admin error
+            // plugin's status snackbar, which has the details. Anything else gets the generic message.
+            if ( !(requestError && requestError.config && (requestError.response || requestError.request)) )
+                this.$showApiError(requestError, this.$i18n.get('info_error_upload') + ': ' + file.name);
+
+            this.$console.error(error);
+        },
+        setAttachmentAsDocument(attachmentId) {
+            const previousDocument = this.form.document;
+            const previousDocumentType = this.form.document_type;
+
+            this.isLoading = true;
+            this.form.document_type = 'attachment';
+            this.form.document = attachmentId + '';
+
+            return this.updateItemDocument({ item_id: this.itemId, document: this.form.document, document_type: this.form.document_type })
+                .then((item) => {
+                    this.clearDocumentError();
+                    this.isLoading = false;
+                    this.item.document_as_html = item.document_as_html;
+                    this.item.document_mimetype = item.document_mimetype;
+
+                    let oldThumbnail = this.item.thumbnail;
+                    if (item.document_type == 'attachment' && oldThumbnail != item.thumbnail ) {
+                        this.item.thumbnail = item.thumbnail;
+                        this.item.thumbnail_id = item.thumbnail_id;
+                    }
+
+                    this.shouldLoadAttachments = !this.shouldLoadAttachments;
+
+                    return true;
+                }, (error) => {
+                    // Only a failed request lands here, not an error in the success handler above.
+                    // The server kept the previous document, and the new file is only an attachment now
+                    this.form.document = previousDocument;
+                    this.form.document_type = previousDocumentType;
+                    this.shouldLoadAttachments = !this.shouldLoadAttachments;
+
+                    this.applyDocumentApiError(error);
+                    this.isLoading = false;
+
+                    return false;
+                });
         },
         onOpenThumbnailFrame(event) {
             this._mediaTrigger = this.$modalFocusA11y.captureTrigger();
@@ -1729,6 +1997,11 @@ export default {
                 });
         },
         removeDocument() {
+            if ( this.isDocumentDropBusy ) {
+                this.showDocumentDropInProgressDialog();
+                return;
+            }
+
             this.textContent = '';
             this.urlLink = '';
             this.form.document_type = 'empty';
@@ -1816,32 +2089,7 @@ export default {
                     },
                     relatedPostId: this.itemId,
                     onClose: () => this.$modalFocusA11y.restoreFocus(this._mediaTrigger, this),
-                    onSave: (file) => {
-                        this.isLoading = true;
-                        this.form.document_type = 'attachment';
-                        this.form.document = file.id + '';
-                        
-                        this.updateItemDocument({ item_id: this.itemId, document: this.form.document, document_type: this.form.document_type })
-                            .then((item) => {
-                                this.clearDocumentError();
-                                this.isLoading = false;
-                                this.item.document_as_html = item.document_as_html;
-                                this.item.document_mimetype = item.document_mimetype;
-
-                                let oldThumbnail = this.item.thumbnail;
-                                if (item.document_type == 'attachment' && oldThumbnail != item.thumbnail ) {
-                                    this.item.thumbnail = item.thumbnail;
-                                    this.item.thumbnail_id = item.thumbnail_id;
-                                }
-
-                                this.shouldLoadAttachments = !this.shouldLoadAttachments;
-
-                            })
-                            .catch((error) => {
-                                this.applyDocumentApiError(error);
-                                this.isLoading = false;
-                            });
-                    }
+                    onSave: (file) => this.setAttachmentAsDocument(file.id)
                 }
             );
 
@@ -2134,6 +2382,11 @@ export default {
             }
         },
         exitToMobileApp() {
+            if ( this.isDocumentDropBusy ) {
+                this.showDocumentDropInProgressDialog();
+                return;
+            }
+
             // In Mobile app, we send a message to inform updates
             if (
                 this.$adminOptions.mobileAppMode &&
@@ -2601,7 +2854,10 @@ export default {
 
         .section-box {
             position: relative;
-            padding: 0 0.75em 0 1.75em;
+            // Logical paddings so the document buttons stay inside the box in RTL and in both layouts
+            padding-block: 0;
+            padding-inline-start: 1.75em;
+            padding-inline-end: 0.75em;
             margin-bottom: 16px;
         }
 
