@@ -70,12 +70,20 @@ class Revisions extends TAINACAN_UnitTestCase {
 
 	/**
 	 * The collection post type and item post types are registered without 'revisions'.
+	 *
+	 * Editor support still implies autosave, so the autosave routes stay registered.
 	 */
 	public function test_collection_and_item_post_types_do_not_support_revisions() {
 		list( $collection ) = $this->create_collection_and_item();
 
-		$this->assertFalse( post_type_supports( Entities\Collection::get_post_type(), 'revisions' ) );
-		$this->assertFalse( post_type_supports( $collection->get_db_identifier(), 'revisions' ) );
+		$collection_post_type = Entities\Collection::get_post_type();
+		$item_post_type       = $collection->get_db_identifier();
+
+		$this->assertFalse( post_type_supports( $collection_post_type, 'revisions' ) );
+		$this->assertFalse( post_type_supports( $item_post_type, 'revisions' ) );
+
+		$this->assertTrue( post_type_supports( $collection_post_type, 'autosave' ) );
+		$this->assertTrue( post_type_supports( $item_post_type, 'autosave' ) );
 	}
 
 	/**
@@ -113,31 +121,50 @@ class Revisions extends TAINACAN_UnitTestCase {
 
 	/**
 	 * Sites that want revisions back can add them with the core register_post_type_args filter.
+	 *
+	 * The filter is removed in a finally block so a failed save cannot leave it
+	 * attached. Collection support is also removed explicitly: register_post_type()
+	 * only adds features, and the collection post type is not unregistered first.
 	 */
 	public function test_revisions_can_be_enabled_through_register_post_type_args() {
 		list( $collection, $item ) = $this->create_collection_and_item();
 
-		$item_post_type = $collection->get_db_identifier();
-		$add_revisions  = function ( $args, $post_type ) use ( $item_post_type ) {
-			if ( $item_post_type === $post_type ) {
+		$item_collection      = $collection;
+		$item_post_type       = $collection->get_db_identifier();
+		$collection_post_type = Entities\Collection::get_post_type();
+		$add_revisions        = function ( $args, $post_type ) use ( $item_post_type, $collection_post_type ) {
+			if ( $item_post_type === $post_type || $collection_post_type === $post_type ) {
 				$args['supports'][] = 'revisions';
 			}
 			return $args;
 		};
 
 		add_filter( 'register_post_type_args', $add_revisions, 10, 2 );
-		$collection->register_collection_item_post_type();
 
-		$this->assertTrue( post_type_supports( $item_post_type, 'revisions' ) );
+		try {
+			$collection->register_collection_item_post_type();
+			Repositories\Collections::get_instance()->register_post_type();
 
-		$item->set_title( 'Changed title' );
-		$this->assertTrue( $item->validate(), print_r( $item->get_errors(), true ) );
-		$item = Repositories\Items::get_instance()->update( $item );
+			$this->assertTrue( post_type_supports( $item_post_type, 'revisions' ) );
+			$this->assertTrue( post_type_supports( $collection_post_type, 'revisions' ) );
 
-		remove_filter( 'register_post_type_args', $add_revisions, 10 );
-		$collection->register_collection_item_post_type();
+			$item->set_title( 'Changed title' );
+			$this->assertTrue( $item->validate(), print_r( $item->get_errors(), true ) );
+			$item = Repositories\Items::get_instance()->update( $item );
 
-		$this->assertGreaterThan( 0, $this->count_revisions( $item->get_id() ) );
+			$collection->set_name( 'Changed collection' );
+			$this->assertTrue( $collection->validate(), print_r( $collection->get_errors(), true ) );
+			$collection = Repositories\Collections::get_instance()->update( $collection );
+
+			$this->assertSame( 1, $this->count_revisions( $item->get_id() ) );
+			$this->assertSame( 1, $this->count_revisions( $collection->get_id() ) );
+		} finally {
+			remove_filter( 'register_post_type_args', $add_revisions, 10 );
+			remove_post_type_support( $collection_post_type, 'revisions' );
+			$item_collection->register_collection_item_post_type();
+		}
+
 		$this->assertFalse( post_type_supports( $item_post_type, 'revisions' ) );
+		$this->assertFalse( post_type_supports( $collection_post_type, 'revisions' ) );
 	}
 }
