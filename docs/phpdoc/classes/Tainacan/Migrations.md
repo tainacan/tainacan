@@ -242,3 +242,18 @@ still be run from the Management Tools screen or with `wp tainacan logs migrate`
 
 * This method is **static**.
 ***
+
+### remove_public_routes_for_filters_and_metadata_sections
+
+Drops public routes for filters and metadata sections.
+
+```php
+public static remove_public_routes_for_filters_and_metadata_sections(): mixed
+```
+
+These post types are configuration records, like metadata. They no longer
+have a public archive or public singles. Existing sites keep the old
+rewrite rules until they are flushed.
+
+* This method is **static**.
+***

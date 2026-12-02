@@ -850,7 +850,8 @@ public get_adjacent_items(): array{next: array|null, previous: array|null}
 The query string is the list the visitor came from. Unless they may edit
 other people's items in that collection (or manage Tainacan), filters on
 a status, an author, or a metadatum or taxonomy they cannot read are
-removed before the query runs. An unreadable row is skipped, and the
+removed before the query runs. A filter on the item's collection stays,
+since that is not a private field. An unreadable row is skipped, and the
 neighbor is the next item they can read, at that item's own index. The
 neighbor URL is built from that same narrowed query, so a dropped status
 or metakey is not forwarded either.
@@ -1023,6 +1024,12 @@ Whether the visitor may filter or sort by this metadata key.
 ```php
 private navigation_metadatum_is_queryable(mixed $key, \Tainacan\Entities\Collection|null $collection): bool
 ```
+
+collection_id is the one key that is not a metadatum. It is the item's
+own collection, which the permalink of any item the visitor can read
+already names, and a term link limited to some collections sends it.
+Items::fetch() leaves out the collections the visitor cannot read, so
+this clause can only narrow the list. No other post meta key passes.
 
 **Parameters:**
 
