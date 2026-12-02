@@ -839,6 +839,7 @@ Argument | Type | Description
     'instruction_select_a_mapper' => __('Select a mapper', 'tainacan'),
     'instruction_select_an_importer_type' => __('Select an importer from the options below:', 'tainacan'),
     'instruction_drop_file_or_click_to_upload' => __('Drop your source file or click here to upload.', 'tainacan'),
+    'instruction_drop_file_to_set_document' => __('Drop the file here to set it as the item document.', 'tainacan'),
     'instruction_select_metadatum_type' => __('Select a metadatum type', 'tainacan'),
     'instruction_configure_new_metadatum' => __('Configure new metadatum', 'tainacan'),
     'instruction_configure_the_metadatum' => __('Configure the metadatum', 'tainacan'),
@@ -970,6 +971,17 @@ Argument | Type | Description
     'info_item_deleted' => __('Item deleted.', 'tainacan'),
     'info_taxonomy_deleted' => __('Taxonomy deleted', 'tainacan'),
     'info_warning_attachment_delete' => __('Do you really want to delete this attachment?', 'tainacan'),
+    'info_warning_document_replace' => __('This item already has a document. Do you really want to replace it with the dropped file?', 'tainacan'),
+    'info_warning_only_first_file_used_as_document' => __('Only one file can be the item document. The first dropped file was used.', 'tainacan'),
+    'info_uploading_document' => __('Uploading document', 'tainacan'),
+    'info_warning_document_upload_in_progress' => __('The item document is still being uploaded. Please wait until it finishes before leaving or saving this item.', 'tainacan'),
+    'info_warning_document_replace_pending' => __('Please finish or cancel replacing the document before leaving or saving this item.', 'tainacan'),
+    /* translators: %s is the file name */
+    'info_error_upload_empty_file_%s' => __('"%s" is empty. Please try another file.', 'tainacan'),
+    /* translators: %s is the file name */
+    'info_error_upload_file_too_big_%s' => __('"%s" exceeds the maximum upload size for this site.', 'tainacan'),
+    /* translators: %s is the file name */
+    'info_error_upload_file_type_not_allowed_%s' => __('Sorry, you are not allowed to upload "%s" because of its file type.', 'tainacan'),
     /* translators: %s is the collection name */
     'info_warning_collection_delete_%s' => __('Do you really want to permanently delete the collection "%s"?', 'tainacan'),
     /* translators: %s is the collection name */
@@ -1336,7 +1348,7 @@ Argument | Type | Description
     'help_tabs' => ['default' => ['title' => __('Tainacan Help', 'tainacan'), 'content' => '<p>' . __('This screen has no specific guidance yet. The documentation link lists the available guides.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/'], 'collections' => ['title' => __('Collections', 'tainacan'), 'content' => '<p>' . __('A collection is a group of items that share one set of metadata. Each item belongs to a single collection. From this list you create a collection and open it to configure its items, metadata and filters.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/collections'], 'collection-settings' => ['title' => __('Collection settings', 'tainacan'), 'content' => '<p>' . __('Here you set this collection\'s name, description, slug and status, its thumbnail and header image, and an optional cover page. The same screen sets how the item list is shown, how the item form behaves, and whether visitors can submit items. A published collection is visible to everyone; a private one is visible only to you and to people with permission.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/collections'], 'taxonomies' => ['title' => __('Taxonomies', 'tainacan'), 'content' => '<p>' . __('A taxonomy is a vocabulary shared by several collections, such as countries or genres. It is made of terms, which can be nested. A collection uses it through a taxonomy metadata field, so the same term can describe items in different collections.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/taxonomies'], 'metadata' => ['title' => __('Metadata', 'tainacan'), 'content' => '<p>' . __('Metadata are the fields used to describe items, like the fields of a catalog card. Fields created for the whole repository are inherited by every collection; the others belong only to this collection. The type of a field, such as text, date or taxonomy, cannot be changed after you create it.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/metadata'], 'filters' => ['title' => __('Filters', 'tainacan'), 'content' => '<p>' . __('A filter lets people narrow the item list by the values of one metadata field. Any metadata field can become a filter, and the filter control depends on that field\'s type. Removing a filter removes the browsing option only; the field and its values remain.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/filters'], 'items' => ['title' => __('Items', 'tainacan'), 'content' => '<p>' . __('An item is one record: a document (file, URL or text), the metadata that describes it, and any attachments. Here you browse, create and edit items. An item cannot be moved to another collection.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/items'], 'my-items' => ['title' => __('My items', 'tainacan'), 'content' => '<p>' . __('These are the items you created, in this collection or across the repository.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/items'], 'activities' => ['title' => __('Activities', 'tainacan'), 'content' => '<p>' . __('Activities are the log of creations, edits and deletions, for the repository, for one collection, or for one item. Open an entry to compare the values before and after the change.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/activities'], 'capabilities' => ['title' => __('Capabilities', 'tainacan'), 'content' => '<p>' . __('Capabilities decide what each WordPress role can do in the whole repository, or in this collection only. A change made for one collection does not apply to the others. Editing which capabilities a role has, for every collection, is done on the User roles page.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/capabilities'], 'reports' => ['title' => __('Reports', 'tainacan'), 'content' => '<p>' . __('Reports chart how the repository or one collection is filled in: totals by status, how complete the metadata is, how terms are used, and who has been editing. The figures are kept for about a week; reload a chart to recalculate it. Each chart can be exported as an image or a CSV file.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/reports'], 'importers' => ['title' => __('Importers', 'tainacan'), 'content' => '<p>' . __('Importers bring items or taxonomy terms in from an external file, such as a CSV. You map the file columns to metadata, then run the import as a background process and follow it under Processes. The mapping step can also create metadata that does not exist yet.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/importers'], 'exporters' => ['title' => __('Exporters', 'tainacan'), 'content' => '<p>' . __('Exporters build a file from a collection or from the whole repository. Choose an exporter, set its options, and follow the file creation under Processes.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/exporters'], 'processes' => ['title' => __('Processes', 'tainacan'), 'content' => '<p>' . __('Imports, exports and bulk edits run here in the background. Each process stays in the list so you can follow its progress and open its log when it finishes.', 'tainacan') . '</p>', 'link' => 'https://tainacan.github.io/tainacan-wiki/#/activities']],
 ]` |  | 
 
-Source: [tainacan-i18n.php](https://github.com/tainacan/tainacan/blob/master/src/views/tainacan-i18n.php), [line 5](https://github.com/tainacan/tainacan/blob/master/src/views/tainacan-i18n.php#L5-L1416)
+Source: [tainacan-i18n.php](https://github.com/tainacan/tainacan/blob/master/src/views/tainacan-i18n.php), [line 5](https://github.com/tainacan/tainacan/blob/master/src/views/tainacan-i18n.php#L5-L1428)
 
 ---------------------------------
 <br>
@@ -1429,7 +1441,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$admin_request_options` |  | 
 
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 282](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L282-L430)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 282](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L282-L433)
 
 ---------------------------------
 <br>
@@ -1443,7 +1455,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `false` |  | 
 
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 587](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L587-L594)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 590](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L590-L597)
 
 ---------------------------------
 <br>
@@ -1457,7 +1469,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `plugin_dir_url(__DIR__) . '/assets/images/' . ($navigation_logo_use_white ? 'tainacan_logo_header_white.svg' : 'tainacan_logo_header.svg')` |  | 
 
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 596](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L596-L606)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 599](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L599-L609)
 
 ---------------------------------
 <br>
@@ -1471,7 +1483,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `plugin_dir_url(__DIR__) . '/assets/images/' . ($navigation_logo_use_white ? 'tainacan_logo_symbol.svg' : 'tainacan_logo_icon.svg')` |  | 
 
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 608](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L608-L618)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 611](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L611-L621)
 
 ---------------------------------
 <br>
@@ -1485,7 +1497,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$breadcrumbs` |  | 
 
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 737](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L737-L740)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 740](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L740-L743)
 
 ---------------------------------
 <br>
@@ -1500,7 +1512,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `array_merge(self::$admin_ui_options, $sanitized_get)` |  | 
 
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 819](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L819-L870)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 822](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L822-L873)
 
 ---------------------------------
 <br>
