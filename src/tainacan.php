@@ -7,7 +7,7 @@ Author: Tainacan.org
 Author URI: https://tainacan.org/
 Version: 1.5.1
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.5.1
 Text Domain: tainacan
