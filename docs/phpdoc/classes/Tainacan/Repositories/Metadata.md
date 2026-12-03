@@ -85,6 +85,8 @@ classDiagram
         +get_core_title_metadatum(collection)
         +get_core_description_metadatum(collection)
         +insert_array_metadatum(data)
+        -remove_current_clause_from_query(query, field, current)
+        -add_clause_to_query(query, clause)
         +fetch_all_metadatum_values(metadatum_id, args)
         +_process_terms_tree(tree, search_value, search_type)
         -pre_update_taxonomy_metadatum(metadatum)
@@ -691,6 +693,53 @@ the metadatum id inserted
 
 - [`ErrorException`](../../ErrorException)
 - [`Exception`](../../Exception)
+
+***
+
+### remove_current_clause_from_query
+
+Removes from a meta_query/tax_query (one level, as sent by the REST API) the clauses that
+refer to the current metadatum, keeping the root 'relation' key.
+
+```php
+private remove_current_clause_from_query(array $query, string $field, mixed $current): array
+```
+
+In an OR group every clause only widens the result, so the current metadatum clauses are
+kept as long as at least one clause on something else survives: removing a disjunct would
+narrow the set. When the group has no other clause, OR, AND and no relation match the same
+items, so the current clauses are removed exactly as in an AND group.
+
+Only the root level is handled. Nested groups (for example the ones built by
+parse_core_metadata_for_advanced_search() for core title and description) are kept as they
+are and count as "another clause"; a current metadatum clause inside them is not removed.
+
+**Parameters:**
+
+| Parameter  | Type       | Description                                            |
+|------------|------------|--------------------------------------------------------|
+| `$query`   | **array**  | The meta_query or tax_query array                      |
+| `$field`   | **string** | 'key' for meta_query, 'taxonomy' for tax_query         |
+| `$current` | **mixed**  | The metadatum id or taxonomy slug of the current facet |
+
+***
+
+### add_clause_to_query
+
+Adds a clause that must always match (AND) to a meta_query/tax_query. When the
+group's root relation is OR, the group is nested under a new AND group so the new
+clause does not become one more disjunct.
+
+```php
+private add_clause_to_query(array $query, array $clause): array
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description                       |
+|-----------|-----------|-----------------------------------|
+| `$query`  | **array** | The meta_query or tax_query array |
+| `$clause` | **array** | The clause to add                 |
 
 ***
 
