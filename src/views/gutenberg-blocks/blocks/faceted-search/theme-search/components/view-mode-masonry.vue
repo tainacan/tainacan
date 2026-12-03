@@ -1,6 +1,8 @@
 <template>
     <div class="table-container">
-        <div class="table-wrapper">
+        <div
+                ref="tableWrapper"
+                class="table-wrapper">
 
             <!-- Empty result placeholder, rendered in the parent component -->
             <slot />
@@ -102,6 +104,9 @@ export default {
         return {
             masonry: false,
             shouldUseLegacyMasonyCols: false,
+            resizeObserver: null,
+            masonryResizeRafId: null,
+            masonryLastObservedWidth: undefined,
         }
     },
     watch: {
@@ -112,22 +117,18 @@ export default {
                         if (this.masonry !== false)
                             this.masonry.destroy();
                         
+                        // Disable Outlayer's window resize; ResizeObserver handles
+                        // container width changes (including window resizes).
                         this.masonry = new Masonry( this.containerId ? ( '#' + this.containerId + ' .tainacan-masonry-container' ) : '.tainacan-masonry-container', {
                             itemSelector: '.tainacan-masonry-container>li',
                             columnWidth: '.tainacan-masonry-grid-sizer',
                             gutter: 25,
                             percentPosition: true,
-                            transitionDuration: '0.2s'
+                            transitionDuration: '0.2s',
+                            resize: false
                         });
                     });
                 }
-            },
-            immediate: true
-        },
-        filtersModalStateHasChanged: {
-            handler() {
-                if (this.masonry !== false)
-                    this.masonry.layout();
             },
             immediate: true
         }
@@ -135,7 +136,11 @@ export default {
     created() {
         this.shouldUseLegacyMasonyCols = wp !== undefined && wp.hooks !== undefined && wp.hooks.hasFilter('tainacan_use_legacy_masonry_view_mode_cols') && wp.hooks.applyFilters('tainacan_use_legacy_masonry_view_mode_cols', false);
     },
+    mounted() {
+        this.bindMasonryResizeObserver();
+    },
     beforeUnmount() {
+        this.unbindMasonryResizeObserver();
         if (this.masonry !== false)
             this.masonry.destroy();
     },
@@ -145,6 +150,46 @@ export default {
             let max = 380;
 
             return Math.floor(Math.random()*(max-min+1)+min);
+        },
+        // Outlayer only listens to window resize; container queries change item
+        // widths when the list area resizes without a window event (#1405).
+        bindMasonryResizeObserver() {
+            const target = this.$refs.tableWrapper || this.$el;
+            if (!target)
+                return;
+
+            this.unbindMasonryResizeObserver();
+            this.masonryLastObservedWidth = undefined;
+            this.resizeObserver = new ResizeObserver((entries) => {
+                const width = Math.round(entries[0].contentRect.width);
+                if (this.masonryLastObservedWidth === undefined) {
+                    this.masonryLastObservedWidth = width;
+                    return;
+                }
+                if (width === this.masonryLastObservedWidth)
+                    return;
+
+                this.masonryLastObservedWidth = width;
+                if (this.masonryResizeRafId !== null)
+                    cancelAnimationFrame(this.masonryResizeRafId);
+
+                this.masonryResizeRafId = requestAnimationFrame(() => {
+                    this.masonryResizeRafId = null;
+                    if (this.masonry !== false)
+                        this.masonry.layout();
+                });
+            });
+            this.resizeObserver.observe(target);
+        },
+        unbindMasonryResizeObserver() {
+            if (this.masonryResizeRafId !== null) {
+                cancelAnimationFrame(this.masonryResizeRafId);
+                this.masonryResizeRafId = null;
+            }
+            if (this.resizeObserver) {
+                this.resizeObserver.disconnect();
+                this.resizeObserver = null;
+            }
         }
     }
 }
