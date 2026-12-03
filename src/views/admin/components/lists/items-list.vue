@@ -2438,6 +2438,7 @@ export default {
             resizeObserver: null,
             masonryResizeRafId: null,
             masonryLastObservedWidth: undefined,
+            masonryPreviousObservedWidth: undefined,
             shouldUseLegacyMasonyCols: false,
             latitude: -14.4086569,
             longitude: -51.31668,
@@ -3202,16 +3203,45 @@ export default {
 
             this.unbindMasonryResizeObserver();
             this.masonryLastObservedWidth = undefined;
+            this.masonryPreviousObservedWidth = undefined;
             this.resizeObserver = new ResizeObserver((entries) => {
                 const width = Math.round(entries[0].contentRect.width);
-                if (this.masonryLastObservedWidth === undefined) {
-                    this.masonryLastObservedWidth = width;
-                    return;
-                }
-                if (width === this.masonryLastObservedWidth)
+                const previousWidth = this.masonryLastObservedWidth;
+
+                if (previousWidth === width)
                     return;
 
+                // Skip scrollbar-threshold bounce: layout grows/shrinks the box
+                // by a few pixels and the next observation only reverses that.
+                if (
+                    previousWidth !== undefined &&
+                    this.masonryPreviousObservedWidth !== undefined
+                ) {
+                    const previousDelta = previousWidth - this.masonryPreviousObservedWidth;
+                    const currentDelta = width - previousWidth;
+                    const scrollbarBouncePx = 20;
+
+                    if (
+                        previousDelta !== 0 &&
+                        currentDelta !== 0 &&
+                        Math.sign(previousDelta) !== Math.sign(currentDelta) &&
+                        Math.abs(previousDelta) <= scrollbarBouncePx &&
+                        Math.abs(currentDelta) <= scrollbarBouncePx
+                    ) {
+                        this.masonryPreviousObservedWidth = previousWidth;
+                        this.masonryLastObservedWidth = width;
+                        return;
+                    }
+                }
+
+                this.masonryPreviousObservedWidth = previousWidth;
                 this.masonryLastObservedWidth = width;
+
+                // First sample (and any sample before Masonry exists) only
+                // remembers width; layout() when the instance is already up.
+                if (this.masonry === false)
+                    return;
+
                 if (this.masonryResizeRafId !== null)
                     cancelAnimationFrame(this.masonryResizeRafId);
 
