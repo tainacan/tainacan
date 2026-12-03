@@ -3237,8 +3237,8 @@ export default {
                 this.masonryPreviousObservedWidth = previousWidth;
                 this.masonryLastObservedWidth = width;
 
-                // First sample (and any sample before Masonry exists) only
-                // remembers width; layout() when the instance is already up.
+                // No instance yet: the constructor measures the current width.
+                // Once it exists, lay out on this change, including the first one.
                 if (this.masonry === false)
                     return;
 
