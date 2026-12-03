@@ -13,6 +13,7 @@ classDiagram
     class Term_Importer {
         #steps : mixed
         +__construct(attributes)
+        +validate_options()
         #open_tmp_file()
         +options_form()
         +process_item(index, collection_definition)
@@ -137,6 +138,14 @@ public __construct(mixed $attributes = array()): mixed
 | Parameter     | Type      | Description |
 |---------------|-----------|-------------|
 | `$attributes` | **mixed** |             |
+
+***
+
+### validate_options
+
+```php
+public validate_options(): mixed
+```
 
 ***
 

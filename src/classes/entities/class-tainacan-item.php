@@ -993,7 +993,19 @@ class Item extends Entity {
 				$output .= $embed;
 			}
 		}
-		return apply_filters("tainacan-item-get-attachment-as-html", wp_kses($output, wp_kses_allowed_html('tainacan_content')), $img_size, $this);
+		/**
+		 * Filters the rendered attachment, allowing integrations to identify the file.
+		 *
+		 * The returned HTML is printed as-is. wp_kses() runs only on the default HTML,
+		 * before this filter, so a callback that returns HTML is responsible for escaping it.
+		 *
+		 * @param string $output     Attachment HTML.
+		 * @param string $img_size   Requested image size.
+		 * @param Item   $item       Item containing the attachment.
+		 * @param int    $attachment Attachment ID, cast to int. 0 if the value is not numeric
+		 *                           (the document path passes post meta, which is a string).
+		 */
+		return apply_filters("tainacan-item-get-attachment-as-html", wp_kses($output, wp_kses_allowed_html('tainacan_content')), $img_size, $this, (int) $attachment);
 
 	}
 

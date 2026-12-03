@@ -112,7 +112,7 @@ class GeoCoordinate extends Metadata_Type {
 		if ( $item_metadata->is_multiple() ) {
 			$prefix = $item_metadata->get_multivalue_prefix();
 			$suffix = $item_metadata->get_multivalue_suffix();
-			$separator = $item_metadata->get_multivalue_separator();
+			$separator = $item_metadata->get_multivalue_separator_as_string();
 			$total = count($value);
 			$count = 0;
 

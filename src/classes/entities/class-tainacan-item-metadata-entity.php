@@ -118,10 +118,13 @@ class Item_Metadata_Entity extends Entity {
 	}
 	
 	/**
-	 * Gets the string used in between each value when concatenating multiple values 
-	 * to display item metadata value as html or string 
-	 * 
-	 * @return string 
+	 * HTML placed between values when a multivalued metadatum is displayed inline.
+	 *
+	 * The default is a span.multivalue-separator, which themes style. The filter
+	 * receives and returns that HTML. Plain text, such as an export or the API
+	 * field value_as_string, uses get_multivalue_separator_as_string().
+	 *
+	 * @return string
 	 */
 	public function get_multivalue_separator() {
 		$metadatum = $this->get_metadatum();
@@ -138,7 +141,37 @@ class Item_Metadata_Entity extends Entity {
 		}
 		return apply_filters('tainacan-item-metadata-get-multivalue-separator', $value, $this);
 	}
-	
+
+	/**
+	 * Plain text placed between values of a multivalued metadatum.
+	 *
+	 * Read from get_multivalue_separator() with the tags removed, so a filter
+	 * that still returns the span keeps reaching exports and other strings.
+	 * Nothing left after that falls back to " | ", and the values are never
+	 * joined with an empty string. The text filter can then replace it, and
+	 * its return is kept as given: exporters set their own delimiter there.
+	 * List or inline is a display choice and does not change this text.
+	 *
+	 * @return string
+	 */
+	public function get_multivalue_separator_as_string() {
+		$value = $this->get_multivalue_separator();
+		// wp_strip_all_tags() trims, and the spaces in " | " belong to the separator.
+		// A character that is not whitespace is added on each side and removed after the trim.
+		$value = is_string( $value ) ? substr( wp_strip_all_tags( 'X' . $value . 'X' ), 1, -1 ) : '';
+		if ( '' === trim( $value ) ) {
+			$value = ' | ';
+		}
+
+		/**
+		 * Filters the plain text placed between values of a multivalued metadatum.
+		 *
+		 * @param string                $value Plain separator.
+		 * @param Item_Metadata_Entity $this  The item metadatum.
+		 */
+		return apply_filters( 'tainacan-item-metadata-get-multivalue-separator-as-string', $value, $this );
+	}
+
 	/**
 	 * Get the value as a HTML string, with markup and links
 	 * @return string
@@ -221,7 +254,20 @@ class Item_Metadata_Entity extends Entity {
 				}
 			}
 		}
-		
+
+		$value = $this->get_value();
+		if ( $value === false || $value === null ) {
+			$return = '';
+		} elseif ( $this->is_multiple() ) {
+			$parts = [];
+			foreach ( (array) $value as $part ) {
+				$parts[] = $this->plain_scalar( $part );
+			}
+			$return = implode( $this->get_multivalue_separator_as_string(), $parts );
+		} else {
+			$return = $this->plain_scalar( $value );
+		}
+
 		return 
 			/**
 			 * Filter the item metadatum value as string
@@ -231,7 +277,47 @@ class Item_Metadata_Entity extends Entity {
 			 * 
 			 * @return string the item metadatum value string 
 			 */
-			apply_filters( 'tainacan-item-metadata-get-value-as-string', wp_strip_all_tags($this->get_value_as_html()), $this );
+			apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $this );
+	}
+
+	/**
+	 * Plain text for one stored value that has no type-specific string renderer.
+	 *
+	 * Paragraphs, line breaks and list items become lines. One paragraph stays
+	 * one line, and adjacent blocks are separated by a single newline. Text
+	 * without tags is returned as stored. Other markup is reduced to its text.
+	 *
+	 * @param mixed $value Stored value.
+	 * @return string
+	 */
+	private function plain_scalar( $value ) {
+		if ( is_array( $value ) || is_object( $value ) ) {
+			return '';
+		}
+		$text = (string) $value;
+		if ( strpos( $text, '<' ) === false ) {
+			return $text;
+		}
+		$block = '/<br\b[^>]*>|<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i';
+		$has_block = preg_match( $block, $text ) === 1;
+
+		$text = preg_replace( '/<br\b[^>]*>/i', "\n", $text );
+		$text = preg_replace( '/<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i', "\n", $text );
+		$text = wp_strip_all_tags( $text );
+
+		if ( ! $has_block ) {
+			return $text;
+		}
+
+		$text = str_replace( array( "\r\n", "\r" ), "\n", $text );
+		$lines = array();
+		foreach ( preg_split( "/\n/", $text ) as $line ) {
+			$line = trim( $line );
+			if ( $line !== '' ) {
+				$lines[] = $line;
+			}
+		}
+		return implode( "\n", $lines );
 	}
 	
 	/**
@@ -595,6 +681,15 @@ class Item_Metadata_Entity extends Entity {
 			}
 		}
 
+		$is_term = is_object( $classMetadatumType ) && $classMetadatumType->get_primitive_type() == 'term';
+		$taxonomy_slug = null;
+		if ( $is_term ) {
+			$taxonomy_id = $classMetadatumType->get_option( 'taxonomy_id' );
+			if ( is_numeric( $taxonomy_id ) ) {
+				$taxonomy_slug = \Tainacan\Repositories\Taxonomies::get_instance()->get_db_identifier_by_id( (int) $taxonomy_id );
+			}
+		}
+
 		if ($this->is_multiple()) {
 			if (is_array($value)) {
 				$cardinality = $metadatum->get_cardinality();
@@ -612,27 +707,43 @@ class Item_Metadata_Entity extends Entity {
 						$one_filled = true;
 
 					if ($this->is_collection_key()) {
-						if ( !isset($dupe_array[$val]) ) {
-							$dupe_array[$val] = 1;
+						$term_id = ( $is_term && $taxonomy_slug ) ? $this->resolve_term_id( $val, $taxonomy_slug ) : null;
+						$val_key = $term_id ?? ( ( $val instanceof \Tainacan\Entities\Entity ) ? $val->get_id() : $val );
+
+						if ( !isset($dupe_array[$val_key]) ) {
+							$dupe_array[$val_key] = 1;
 						} else
-						if (++$dupe_array[$val] > 1) {
+						if (++$dupe_array[$val_key] > 1) {
 							/* translators: %s is the metadatum name */
 							$this->add_error( 'key_exists', sprintf( __('%s is a collection key and there is another item with the same value', 'tainacan'), $metadatum->get_name() ) );
 							return false;
 						}
 
 						$Tainacan_Items = \Tainacan\Repositories\Items::get_instance();
-						$test = $Tainacan_Items->fetch([
-							'meta_query' => [
-								[
-									'key'   => $this->metadatum->get_id(),
-									'value' => $val
-								]
-							],
-							'post__not_in' => [$item->get_id()]
-						], $item->get_collection());
+						if ( $is_term && $taxonomy_slug ) {
+							$test = $term_id ? $Tainacan_Items->fetch([
+								'tax_query' => [
+									[
+										'taxonomy'         => $taxonomy_slug,
+										'terms'            => $term_id,
+										'include_children' => false
+									]
+								],
+								'post__not_in' => [$item->get_id()]
+							], $item->get_collection()) : null;
+						} else {
+							$test = $Tainacan_Items->fetch([
+								'meta_query' => [
+									[
+										'key'   => $this->metadatum->get_id(),
+										'value' => $val_key
+									]
+								],
+								'post__not_in' => [$item->get_id()]
+							], $item->get_collection());
+						}
 
-						if ($test->have_posts()) {	
+						if ($test && $test->have_posts()) {	
 							/* translators: %s is the metadatum name */
 							$this->add_error( 'key_exists', sprintf( __('%s is a collection key and there is another item with the same value', 'tainacan'), $metadatum->get_name() ) );
 							return false;
@@ -668,6 +779,8 @@ class Item_Metadata_Entity extends Entity {
 			}
 			
 			if ($this->is_collection_key()) {
+				$term_id = ( $is_term && $taxonomy_slug ) ? $this->resolve_term_id( $value, $taxonomy_slug ) : null;
+				$value_key = $term_id ?? ( ( $value instanceof \Tainacan\Entities\Entity ) ? $value->get_id() : $value );
 				$Tainacan_Items = \Tainacan\Repositories\Items::get_instance();
 				if($metadatum->get_parent()) {
 					$patent_metadatum = \tainacan_metadata()->fetch( $metadatum->get_parent(), 'OBJECT' );
@@ -676,7 +789,7 @@ class Item_Metadata_Entity extends Entity {
 						$test = get_post_meta( $item->get_id(), $this->metadatum->get_id(), true);
 						$rows = $wpdb->get_results(
 							$wpdb->prepare( "SELECT * FROM $wpdb->postmeta WHERE post_id = %d AND meta_key = %s AND meta_value = %s AND meta_id <> %d",
-							$item->get_id(), $this->metadatum->get_id(), $value, $this->get_meta_id()),
+							$item->get_id(), $this->metadatum->get_id(), $value_key, $this->get_meta_id()),
 						ARRAY_A );
 						if ( is_array( $rows ) &&  count($rows) > 0 ) {
 							if( !$this->get_meta_id() ) {
@@ -694,17 +807,30 @@ class Item_Metadata_Entity extends Entity {
 						}
 					}
 				}
-				$test = $Tainacan_Items->fetch([
-					'meta_query' => [
-						[
-							'key'   => $this->metadatum->get_id(),
-							'value' => $value
+				if ( $is_term && $taxonomy_slug ) {
+					$test = $term_id ? $Tainacan_Items->fetch([
+						'tax_query' => [
+							[
+								'taxonomy'         => $taxonomy_slug,
+								'terms'            => $term_id,
+								'include_children' => false
+							]
 						],
-					],
-					'post__not_in' => [$item->get_id()]
-				], $item->get_collection());
+						'post__not_in' => [$item->get_id()]
+					], $item->get_collection()) : null;
+				} else {
+					$test = $Tainacan_Items->fetch([
+						'meta_query' => [
+							[
+								'key'   => $this->metadatum->get_id(),
+								'value' => $value_key
+							],
+						],
+						'post__not_in' => [$item->get_id()]
+					], $item->get_collection());
+				}
 
-				if ($test->have_posts()) {
+				if ($test && $test->have_posts()) {
 					// translators: %s = metadatum name. ex: Register ID is a collection key and there is another item with the same value
 					$this->add_error( 'key_exists', sprintf( __('%s is a collection key and there is another item with the same value', 'tainacan'), $metadatum->get_name() ) );
 					return false;
@@ -714,5 +840,25 @@ class Item_Metadata_Entity extends Entity {
 			$this->set_as_valid();
 			return true;
 		}
+	}
+
+	/**
+	 * Resolves a term value to its term ID the same way save_terms_metadatum_value() does.
+	 *
+	 * @param mixed  $term_value    A Term entity, term ID, or term name.
+	 * @param string $taxonomy_slug The taxonomy database identifier.
+	 * @return int|null The term ID if the term exists, or null otherwise.
+	 */
+	private function resolve_term_id( $term_value, $taxonomy_slug ) {
+		if ( $term_value instanceof Term ) {
+			return $term_value->get_id();
+		}
+
+		$exists = \Tainacan\Repositories\Terms::get_instance()->term_exists( $term_value, $taxonomy_slug, null, true );
+		if ( ! $exists && is_numeric( $term_value ) ) {
+			$exists = \Tainacan\Repositories\Terms::get_instance()->term_exists( (int) $term_value, $taxonomy_slug, null, true );
+		}
+
+		return ( $exists && isset( $exists->term_id ) ) ? (int) $exists->term_id : null;
 	}
 }

@@ -43,6 +43,9 @@ classDiagram
         -relationsip_metaquery : array
         -search_relevance_tail : string
         #init()
+        +get_managed_item_statuses()
+        +get_item_statuses_not_warned()
+        +fetch_unmanaged_status_item_ids(collection)
         #_get_map()
         +get_cpt_labels()
         +register_post_type()
@@ -53,6 +56,7 @@ classDiagram
         -compile_orderby_tail(orderby)
         -remove_search_relevance_order()
         +fetch_ids(args, collections)
+        +fetch_one(args, collections)
         +_filter_where(where, wp_query)
         +update(object, new_values)
         +generate_index_content(item)

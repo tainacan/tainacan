@@ -10,18 +10,6 @@
 ```mermaid
 classDiagram
     direction TB
-    class Term_Exporter {
-        #steps : mixed
-        +__construct(attributes)
-        +get_output()
-        +str_putcsv(item, delimiter, enclosure)
-        +output_header()
-        +output_footer()
-        +options_form()
-        +process_item(index, collection_definition)
-        +exporting_terms()
-        +get_terms_recursively(term_repo, taxonomy, parent, level)
-    }
     class Exporter {
         #id : identifier
         #options : array
@@ -113,6 +101,19 @@ classDiagram
         #get_output_files()
         +run()
     }
+    class Term_Exporter {
+        #steps : mixed
+        +__construct(attributes)
+        +validate_options()
+        +get_output()
+        +str_putcsv(item, delimiter, enclosure)
+        +output_header()
+        +output_footer()
+        +options_form()
+        +process_item(index, collection_definition)
+        +exporting_terms()
+        +get_terms_recursively(term_repo, taxonomy, parent, level)
+    }
     Exporter <|-- Term_Exporter
 ```
 
@@ -147,6 +148,14 @@ public __construct(mixed $attributes = array()): mixed
 | Parameter     | Type      | Description |
 |---------------|-----------|-------------|
 | `$attributes` | **mixed** |             |
+
+***
+
+### validate_options
+
+```php
+public validate_options(): mixed
+```
 
 ***
 

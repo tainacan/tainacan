@@ -191,6 +191,7 @@ export default (element) => {
             // Global emitter
             const emitter = mitt();
             VueItemSubmission.config.globalProperties.$emitter = emitter;
+            VueItemSubmission.config.globalProperties.$richTextEditor = false;
 
             VueItemSubmission.mount('#' + blockElement.id);
 

@@ -19,6 +19,7 @@ classDiagram
         +get_form_labels()
         +validate_options(metadatum)
         +get_value_as_html(item_metadata)
+        +get_value_as_string(item_metadata)
     }
 ```
 
@@ -104,6 +105,22 @@ Get the value as a HTML string
 
 ```php
 public get_value_as_html(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
+### get_value_as_string
+
+Display names joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
 ```
 
 **Parameters:**
