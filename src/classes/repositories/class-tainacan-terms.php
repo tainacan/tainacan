@@ -204,6 +204,8 @@ class Terms extends Repository {
 	public function fetch( $args = [], $taxonomies = [] ) {
 
 		$Tainacan_Taxonomies = \Tainacan\Repositories\Taxonomies::get_instance();
+		$cpt                 = '';
+		$has_taxonomy_filter = ! empty( $taxonomies );
 
 		if ( is_numeric( $taxonomies ) ) {
 			$taxonomies = $Tainacan_Taxonomies->fetch( $taxonomies );
@@ -235,6 +237,10 @@ class Terms extends Repository {
 			$term = get_term_by( 'id', $args, $cpt );
 
 			return new Entities\Term( $term );
+		}
+
+		if ( $has_taxonomy_filter && empty( $cpt ) ) {
+			return [];
 		}
 
 		if ( is_array( $args ) && ! empty( $cpt ) ) { // if an array of arguments is

@@ -291,6 +291,7 @@ class Objects extends TAINACAN_UnitTestCase {
 		$this->assertTrue( $fetched_term_with_unregistered_tax instanceof \Tainacan\Entities\Term );
 		$this->assertEquals( $term->get_id(), $fetched_term_with_unregistered_tax->get_id() );
 		$this->assertFalse( $Tainacan_Terms->fetch_one( [ 'name' => 'term_fetch_one' ], $taxonomy2 ) );
+		$this->assertSame( [], $Tainacan_Terms->fetch( $term->get_id(), $taxonomy2 ) );
 
 	}
 }
