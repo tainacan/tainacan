@@ -619,8 +619,6 @@
                 aria-labelledby="filters-label-landmark"
                 custom-class="tainacan-modal tainacan-form filters-menu"
                 :close-button-aria-label="$i18n.get('close')"
-                @after-leave="filtersModalStateHasChanged = !filtersModalStateHasChanged"
-                @after-enter="filtersModalStateHasChanged = !filtersModalStateHasChanged"
                 @close="onFiltersModalClose()">
             <filters-items-list
                     id="filters-items-list"
@@ -740,7 +738,6 @@
                         :is-on-trash="status == 'trash'"
                         :view-mode="adminViewMode"
                         :is-repository-level="isRepositoryLevel"
-                        :filters-modal-state-has-changed="filtersModalStateHasChanged"
                         @update-is-loading="(newIsLoadingState) => isLoadingItems = newIsLoadingState" />
 
                 <!-- Empty Placeholder -->
@@ -880,7 +877,6 @@
                 windowWidth: null,
                 newOrder: 'DESC',
                 newOrderBy: 'date',
-                filtersModalStateHasChanged: false,
                 repositoryItemsURL: tainacan_plugin.theme_items_list_url
             }
         },

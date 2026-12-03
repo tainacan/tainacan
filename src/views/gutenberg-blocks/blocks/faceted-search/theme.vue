@@ -518,8 +518,6 @@
                 :custom-class="'tainacan-modal tainacan-form filters-menu' + (filtersAsModal ? ' filters-menu-modal' : '') + (displayFiltersHorizontally ? ' horizontal-filters' : '')"
                 :can-cancel="hideHideFiltersButton || !filtersAsModal ? ['x', 'outside'] : ['x', 'escape', 'outside']"
                 :close-button-aria-label="$i18n.get('close')"
-                @after-leave="filtersModalStateHasChanged = !filtersModalStateHasChanged"
-                @after-enter="filtersModalStateHasChanged = !filtersModalStateHasChanged"
                 @close="onFiltersModalClose()">
                 
             <!-- JS-side hook for extra form content -->
@@ -717,7 +715,6 @@
                     :displayed-metadata="displayedMetadata"
                     :should-hide-items-thumbnail="effectiveHideItemsThumbnail"
                     :items="items"
-                    :filters-modal-state-has-changed="filtersModalStateHasChanged"
                     :total-items="totalItems"
                     :is-loading="showLoading"
                     :enabled-view-modes="availableViewModes"
@@ -904,7 +901,6 @@
                 latestPerPageAfterViewModeWithoutPagination: 12,
                 latestPageAfterViewModeWithoutPagination: 1,
                 hooks: {},
-                filtersModalStateHasChanged: false,
                 pendingInitialLoad: true
             }
         },
