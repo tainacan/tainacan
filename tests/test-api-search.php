@@ -348,13 +348,13 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 
 	/**
 	 * Values of a public metadatum that a visitor cannot read, because its section or its
-	 * compound parent is private, must not be matched by that visitor's search.
+	 * compound parent is private, must not be matched by that visitor's search, logged in or not.
 	 *
 	 * Metadata::fetch_by_collection() already leaves these metadata out, which is why the
 	 * item page does not show the values and why taxonomy terms in the same situation are
 	 * not matched. Only the text values were still being found.
 	 */
-	public function test_metadata_hidden_by_section_or_parent_is_not_searched_anonymously() {
+	public function test_metadata_hidden_by_section_or_parent_is_not_searched() {
 		$soneto    = $this->item_titled( 'Soneto de fidelidade' );
 		$dialetica = $this->item_titled( 'Dialética' );
 
@@ -399,6 +399,9 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 
 		$public = $this->create_text_metadatum( 'Public', [] );
 		$this->set_text_value( $dialetica, $public, 'Public value 001' );
+
+		$private = $this->create_text_metadatum( 'Private', [ 'status' => 'private' ] );
+		$this->set_text_value( $dialetica, $private, 'Private value 001' );
 
 		// A relationship in a private section must not match through the title of the related item.
 		$related = $this->tainacan_entity_factory->create_entity(
@@ -466,10 +469,67 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		$request->set_query_params( [ 'search' => 'Inherited value 001', 'sentence' => true ] );
 		$this->assertCount( 1, $this->server->dispatch( $request )->get_data()['items'], 'Value of a metadatum inherited from the parent collection must still be searchable' );
 
+		// Being logged in is not enough: these users can read the items, not the private sections or metadata.
+		foreach ( [ 'subscriber', 'tainacan-author' ] as $role ) {
+			wp_set_current_user( $this->factory()->user->create( [ 'role' => $role ] ) );
+			$this->assertCount( 0, $this->search_poemas( 'Section value 001' ), "Value in a private section leaked to a $role" );
+			$this->assertCount( 0, $this->search_poemas( 'Compound value 001' ), "Value under a private compound leaked to a $role" );
+			$this->assertCount( 0, $this->search_poemas( 'Private value 001' ), "Value of a private metadatum leaked to a $role" );
+			$this->assertSame( [ 'Related title 001' ], wp_list_pluck( $this->search_poemas( 'Related title 001' ), 'title' ), "Relationship in a private section leaked to a $role" );
+			$this->assertCount( 1, $this->search_poemas( 'Public value 001' ), "A $role must still find the value of a public metadatum" );
+			$this->assertCount( 1, $this->search_poemas( 'Public child value 001' ), "A $role must still find the value under a public compound" );
+			$this->assertCount( 1, $this->search_poemas( 'Repository value 001' ), "A $role must still find the value of a repository-level metadatum" );
+		}
+
 		wp_set_current_user( $this->user_id );
+		$this->assertCount( 1, $this->search_poemas( 'Private value 001' ), 'Users who can read private metadata still find the value of a private metadatum' );
 		$this->assertCount( 2, $this->search_poemas( 'Related title 001' ), 'Users who can read private sections still find the item through the relationship' );
 		$this->assertCount( 1, $this->search_poemas( 'Section value 001' ), 'Users who can read private sections still find the value' );
 		$this->assertCount( 1, $this->search_poemas( 'Compound value 001' ), 'Users who can read private metadata still find the value' );
+	}
+
+	/**
+	 * The search of every user also matches the control metadata, the indexed content of the
+	 * document and the address of a URL document, and nothing else stored in the postmeta.
+	 */
+	public function test_search_matches_the_same_item_fields_for_every_user() {
+		$soneto    = $this->item_titled( 'Soneto de fidelidade' );
+		$dialetica = $this->item_titled( 'Dialética' );
+
+		$soneto->set_document_type( 'url' );
+		$soneto->set_document( 'https://archive.example.org/sonnet-page' );
+		$this->assertTrue( $soneto->validate(), wp_json_encode( $soneto->get_errors() ) );
+		\Tainacan\Repositories\Items::get_instance()->insert( $soneto );
+
+		// What an attachment document leaves in the postmeta: its id and its indexed content.
+		update_post_meta( $dialetica->get_id(), 'document', '987654321' );
+		update_post_meta( $dialetica->get_id(), \Tainacan\Media::$content_index_meta, 'Indexed content 001' );
+		update_post_meta( $dialetica->get_id(), '_some_plugin_key', 'Internal value 001' );
+
+		$control = [];
+		foreach ( \Tainacan\Repositories\Metadata::get_instance()->fetch( [ 'include_control_metadata_types' => true, 'metadata_type' => 'Tainacan\Metadata_Types\Control' ], 'OBJECT' ) as $metadatum ) {
+			$control[ $metadatum->get_metadata_type_options()['control_metadatum'] ] = (string) $metadatum->get_id();
+		}
+		$this->assertEqualSets( [ 'document_type', 'collection_id', 'has_thumbnail' ], array_keys( $control ) );
+		foreach ( $control as $name => $id ) {
+			update_post_meta( $dialetica->get_id(), $id, "Control $name 001" );
+		}
+
+		$users = [
+			'anonymous'     => 0,
+			'subscriber'    => $this->factory()->user->create( [ 'role' => 'subscriber' ] ),
+			'administrator' => $this->user_id,
+		];
+		foreach ( $users as $name => $user_id ) {
+			wp_set_current_user( $user_id );
+			$this->assertSame( [ 'Soneto de fidelidade' ], wp_list_pluck( $this->search_poemas( 'archive.example.org/sonnet' ), 'title' ), "URL document, $name" );
+			$this->assertSame( [ 'Dialética' ], wp_list_pluck( $this->search_poemas( 'Indexed content 001' ), 'title' ), "Indexed content, $name" );
+			foreach ( array_keys( $control ) as $control_name ) {
+				$this->assertSame( [ 'Dialética' ], wp_list_pluck( $this->search_poemas( "Control $control_name 001" ), 'title' ), "Control metadatum $control_name, $name" );
+			}
+			$this->assertCount( 0, $this->search_poemas( '987654321' ), "Attachment id of the document, $name" );
+			$this->assertCount( 0, $this->search_poemas( 'Internal value 001' ), "Key that is not a metadatum, $name" );
+		}
 	}
 
 	/**

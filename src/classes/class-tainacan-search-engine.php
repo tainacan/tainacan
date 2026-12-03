@@ -73,8 +73,8 @@ class Search_Engine {
 	private $relationships = [];
 
 	/**
-	 * Ids of the metadata the current user can read in the collections being searched. Anonymous
-	 * searches only match the values of these metadata.
+	 * Ids of the metadata the current user can read in the collections being searched, control
+	 * metadata included. Searches only match the values of these metadata.
 	 *
 	 * @var int[]
 	 */
@@ -221,7 +221,9 @@ class Search_Engine {
 	 * Metadata::fetch_by_collection() already restricts them by capability: a private metadatum
 	 * and a metadatum in a private section are only returned to users who can read them, and
 	 * the children of a compound are only reached through a compound the user can read.
-	 * Disabled metadata are included, as their values were always searchable.
+	 * Disabled metadata are included, as their values were always searchable, and so are the
+	 * control metadata (document type, thumbnail and collection), which fetch_by_collection()
+	 * leaves out unless asked.
 	 *
 	 * @param int $collection_id Collection being searched.
 	 * @return \Tainacan\Entities\Metadatum[]
@@ -235,7 +237,14 @@ class Search_Engine {
 		$metadata_repository = \Tainacan\Repositories\Metadata::get_instance();
 		$metadata            = [];
 
-		$queue = $metadata_repository->fetch_by_collection( $collection, [ 'include_disabled' => true ] );
+		$queue = $metadata_repository->fetch_by_collection(
+			$collection,
+			[
+				'include_disabled'               => true,
+				'include_control_metadata_types' => true,
+				'add_only_repository'            => true,
+			]
+		);
 		while ( ! empty( $queue ) ) {
 			$metadatum = array_shift( $queue );
 			if ( ! $metadatum instanceof \Tainacan\Entities\Metadatum ) {
@@ -345,16 +354,21 @@ class Search_Engine {
 			}
 			if ( empty($search_meta_query) ) return '';
 			
-			$content_index_meta_meta_key = \TAINACAN\Media::$content_index_meta;
-			$content_index_meta = "OR (m.meta_key='{$content_index_meta_meta_key}')";
+			// Only what the current user can read is matched, whoever the user is: the readable
+			// metadata, the indexed content of the document and the address of a URL document.
+			// The document of an attachment item is the attachment id, which is not searched.
+			$meta_keys   = array_map( 'intval', $this->metadata_ids );
+			$meta_keys[] = \Tainacan\Media::$content_index_meta;
+			$meta_keys   = "'" . implode( "','", $meta_keys ) . "'";
 
-			$join = \is_user_logged_in() 
-				? ''
-				: " INNER JOIN $wpdb->posts pmeta ON (m.meta_key = pmeta.ID AND pmeta.post_status = 'publish' AND pmeta.ID IN (" . implode( ',', $this->metadata_ids ?: [ 0 ] ) . ")) $content_index_meta";
 			return "EXISTS (
 				SELECT m.post_id
-				FROM $wpdb->postmeta m $join
-				WHERE ( $wpdb->posts.ID = m.post_id AND ($search_meta_query) )
+				FROM $wpdb->postmeta m
+				WHERE (
+					$wpdb->posts.ID = m.post_id
+					AND ( m.meta_key IN ($meta_keys) OR ( m.meta_key = 'document' AND m.meta_value NOT REGEXP '^[0-9]+$' ) )
+					AND ($search_meta_query)
+				)
 			)";
 		}
 		return '';
