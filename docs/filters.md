@@ -2685,7 +2685,7 @@ Argument | Type | Description
 `$item` | `\Tainacan\Entities\Item` | The item.
 `$context` | `mixed` | Optional context (e.g. \WP_REST_Request).
 
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 751](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L751-L765)
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 775](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L775-L789)
 
 ---------------------------------
 <br>
@@ -2703,7 +2703,7 @@ Argument | Type | Description
 `$supports` | `bool` | Whether Tainacan's default extraction is supported.
 `$item` | `\Tainacan\Entities\Item` | The item.
 
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 788](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L788-L797)
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 812](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L812-L821)
 
 ---------------------------------
 <br>
@@ -2718,7 +2718,7 @@ Argument | Type | Description
 `null` |  | 
 `$item` |  | 
 
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 886](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L886-L889)
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 910](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L910-L913)
 
 ---------------------------------
 <br>
@@ -2730,7 +2730,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$item_arr` |  | 
 
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 1038](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L1038-L1038)
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 1062](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L1062-L1062)
 
 ---------------------------------
 <br>

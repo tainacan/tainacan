@@ -422,7 +422,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L295)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L344)
 
 ---------------------------------
 <br>
@@ -435,7 +435,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L296)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L345)
 
 ---------------------------------
 <br>
@@ -448,7 +448,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L301)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L350)
 
 ---------------------------------
 <br>
@@ -461,7 +461,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L302)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L351)
 
 ---------------------------------
 <br>
