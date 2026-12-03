@@ -1363,6 +1363,81 @@ class Facets extends TAINACAN_UnitApiTestCase {
 	 * add_support_to_tax_query_like() rebuilds the tax_query: the LIKE / NOT LIKE clauses must
 	 * keep working, and the root relation must survive the rebuild.
 	 */
+	function test_facets_endpoint_get_selected_ignores_clauses_that_do_not_pick_values() {
+		$list = function ( $metadatum, $current_query ) {
+			$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $this->collection1->get_id() . '/facets/' . $metadatum->get_id() );
+			$request->set_query_params( [
+				'getSelected'   => 1,
+				'offset'        => 0,
+				'number'        => 1,
+				'current_query' => $current_query
+			] );
+			$response = $this->server->dispatch( $request );
+			$this->assertEquals( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+			return array_map( 'strval', array_column( $response->get_data()['values'], 'value' ) );
+		};
+
+		// The clauses on the facet itself are removed from its own query, so the list must be
+		// the one with no query at all, with no extra option and the same first page.
+		$unfiltered = $list( $this->metadatum_repo, [] );
+		$this->assertEquals( [ 'Value 1' ], $unfiltered );
+		foreach ( [ 'LIKE', 'like', 'NOT LIKE', '!=', '>', '<' ] as $compare ) {
+			$this->assertEquals( $unfiltered, $list( $this->metadatum_repo, [
+				'metaquery' => [
+					[
+						'key'     => $this->metadatum_repo->get_id(),
+						'value'   => 'Value 5',
+						'compare' => $compare
+					]
+				]
+			] ), "compare $compare" );
+		}
+
+		// Only the clause that picks a value is listed when both kinds are in the query
+		$this->assertEquals( [ 'Value 7' ], $list( $this->metadatum_repo, [
+			'metaquery' => [
+				'relation' => 'OR',
+				[
+					'key'     => $this->metadatum_repo->get_id(),
+					'value'   => 'Value 5',
+					'compare' => 'LIKE'
+				],
+				[
+					'key'     => $this->metadatum_repo->get_id(),
+					'value'   => [ 'Value 7' ],
+					'compare' => 'IN'
+				]
+			]
+		] ) );
+
+		// A numeric text in a taxonomy LIKE is not a term id, even when a term has that id
+		$taxonomy = $this->taxonomy->get_db_identifier();
+		$term_all = get_term_by( 'name', 'Term for all', $taxonomy );
+		$term_c1  = get_term_by( 'name', 'Term for collection 1', $taxonomy );
+		$this->assertEquals( [ (string) $term_all->term_id ], $list( $this->meta_1_tax, [] ) );
+		foreach ( [ [ 'operator' => 'LIKE' ], [ 'operator' => 'NOT LIKE' ], [ 'operator' => 'LIKE', 'compare' => 'IN' ], [ 'compare' => 'LIKE' ] ] as $comparator ) {
+			$this->assertEquals( [ (string) $term_all->term_id ], $list( $this->meta_1_tax, [
+				'taxquery' => [
+					array_merge( [
+						'taxonomy' => $taxonomy,
+						'terms'    => (string) $term_c1->term_id
+					], $comparator )
+				]
+			] ), wp_json_encode( $comparator ) );
+		}
+
+		// The checkbox filters store compare=IN and no operator: still a selection
+		$this->assertEquals( [ (string) $term_c1->term_id ], $list( $this->meta_1_tax, [
+			'taxquery' => [
+				[
+					'taxonomy' => $taxonomy,
+					'terms'    => [ $term_c1->term_id ],
+					'compare'  => 'IN'
+				]
+			]
+		] ) );
+	}
+
 	function test_items_endpoint_tax_query_like_with_relation() {
 		$taxonomy = $this->taxonomy->get_db_identifier();
 		$route    = $this->namespace . '/collection/' . $this->collection1->get_id() . '/items';
