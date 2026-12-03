@@ -680,66 +680,64 @@ class Metadata extends Repository {
 	 */
 	public function order_result( $result, Entities\Collection $collection, $include_disabled = false ) {
 		$order = $collection->get_metadata_order();
-
-		if ( $order ) {
-
-			if ( is_array( $result ) ) {
-				$section_order = array_column( $collection->get_metadata_section_order(), null, 'id' );
-				$section_order_ids = array_keys( $section_order );
-				$result_ordinate = [];
-				$not_ordinate    = [];
-
-				foreach ( $result as $item ) {
-					$id    = $item->WP_Post->ID;
-					$index = array_search( $id, array_column( $order, 'id' ) );
-
-					$section_ids = array_intersect( (array) get_post_meta( $id, 'metadata_section_id' ), $section_order_ids );
-					if ( count( $section_ids ) > 1 ) {
-						// Use the saved collection order to resolve section IDs left behind by older moves.
-						$ordered_section_ids = array_filter( $section_ids, static function ( $section_id ) use ( $id, $section_order ) {
-							$metadata_order = $section_order[ $section_id ]['metadata_order'] ?? null;
-							return is_array( $metadata_order ) && in_array( $id, array_column( $metadata_order, 'id' ) );
-						} );
-						$section_ids = $ordered_section_ids ?: $section_ids;
-					}
-					$collection_section_ids = array_diff( $section_ids, [ Entities\Metadata_Section::$default_section_slug ] );
-					$section_ids = $collection_section_ids ?: $section_ids;
-					$section_id = reset( $section_ids );
-					$enabled_metadata_section = $section_id === false || ( $section_order[ $section_id ]['enabled'] ?? true );
-
-					if ( $index !== false ) {
-
-						// skipping metadata disabled if the arg is set
-						if ( ! $include_disabled && (!$enabled_metadata_section || isset( $order[ $index ]['enabled'] ) && ! $order[ $index ]['enabled'] )) {
-							continue;
-						}
-
-						$enable = ( isset( $order[ $index ]['enabled'] ) ) ? $order[ $index ]['enabled'] : true;
-						$item->set_enabled_for_collection( $enable );
-
-						$result_ordinate[ $index ] = $item;
-					} else {
-						// skipping if metadata coumpound is disabled if the arg is set
-						if ($item->get_parent() > 0) {
-							$parent_metadatum = new \Tainacan\Entities\Metadatum($item->get_parent());
-							$parent_index = array_search( $parent_metadatum->get_id(), array_column( $order, 'id' ) );
-							if ( ! $include_disabled && (!$enabled_metadata_section || isset( $order[ $parent_index ]['enabled'] ) && ! $order[ $parent_index ]['enabled'] )) {
-								continue;
-							}
-						}
-						$not_ordinate[] = $item;
-					}
-				}
-
-				ksort( $result_ordinate );
-				$result_ordinate = array_merge( $result_ordinate, $not_ordinate );
-
-				return $result_ordinate;
-			}
-
+		$sections = array_column( $collection->get_metadata_section_order(), null, 'id' );
+		if ( ! is_array( $result ) || ( ! $order && ! $sections ) ) {
+			return $result;
 		}
 
-		return $result;
+		$order_ids = array_column( $order, 'id' );
+		$section_ids = array_keys( $sections );
+		$section_by_metadatum = [];
+		if ( ! $include_disabled ) {
+			foreach ( $sections as $section_id => $section ) {
+				$metadata_order = $section['metadata_order'] ?? [];
+				if ( is_array( $metadata_order ) ) {
+					foreach ( array_column( $metadata_order, 'id' ) as $id ) {
+						// Match the first occurrence in the collection's flat metadata order.
+						$section_by_metadatum[ $id ] = $section_by_metadatum[ $id ] ?? $section_id;
+					}
+				}
+			}
+		}
+
+		$result_ordinate = [];
+		$not_ordinate = [];
+		foreach ( $result as $item ) {
+			$id = $item->WP_Post->ID;
+			if ( ! $include_disabled && $sections ) {
+				$section_id = $item->is_repository_level() ? ( $section_by_metadatum[ $id ] ?? null ) : null;
+				if ( null === $section_id ) {
+					$stored_ids = (array) get_post_meta( $id, 'metadata_section_id' );
+					$matching_ids = array_intersect( $stored_ids, $section_ids );
+					$custom_ids = array_diff( $matching_ids, [ Entities\Metadata_Section::$default_section_slug ] );
+					$section_id = $custom_ids ? reset( $custom_ids ) : reset( $matching_ids );
+				}
+				if ( isset( $sections[ $section_id ] ) && empty( $sections[ $section_id ]['enabled'] ) ) {
+					continue;
+				}
+			}
+
+			$index = array_search( $id, $order_ids );
+			if ( false !== $index ) {
+				$enabled = $order[ $index ]['enabled'] ?? true;
+				if ( ! $include_disabled && ! $enabled ) {
+					continue;
+				}
+				$item->set_enabled_for_collection( $enabled );
+				$result_ordinate[ $index ] = $item;
+			} else {
+				if ( ! $include_disabled && $item->get_parent() > 0 ) {
+					$parent_index = array_search( $item->get_parent(), $order_ids );
+					if ( false !== $parent_index && isset( $order[ $parent_index ]['enabled'] ) && ! $order[ $parent_index ]['enabled'] ) {
+						continue;
+					}
+				}
+				$not_ordinate[] = $item;
+			}
+		}
+
+		ksort( $result_ordinate );
+		return array_merge( $result_ordinate, $not_ordinate );
 	}
 
 	/**
