@@ -977,10 +977,13 @@ html {
         }
     }
 
-    /* WordPress adds this clearance itself below 600px, where the toolbar
-       is position:absolute. #wpwrap padding already accounts for the bar. */
+    /* Below 600px the toolbar is position:absolute and WordPress clears it
+       with #wpbody padding. The menu toggler adds the same offset because
+       it is positioned against #wpcontent, outside that padding. Another
+       #wpwrap padding here would stack a second gap of the bar height. */
     @media screen and (max-width: 600px) {
-        #wpbody {
+        #wpwrap {
+            height: auto;
             padding-top: 0;
         }
     }
