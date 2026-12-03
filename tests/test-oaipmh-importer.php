@@ -582,4 +582,191 @@ class OaipmhImporterTests extends TAINACAN_UnitTestCase {
 		$this->assertEquals( array( 'Obra 1', 'Obra 2', 'Obra 3' ), $this->titles_of( $this->items_of( $collection ) ), $this->error_messages() );
 		$this->assertSame( 2, $this->count_requests_containing( 'set=col1' ) );
 	}
+
+	/**
+	 * Terms of the sets metadatum of an item.
+	 */
+	private function set_terms_of( \Tainacan\Entities\Item $item, \Tainacan\Entities\Collection $collection ) {
+		$metadatum = \Tainacan\Repositories\Metadata::get_instance()->fetch( (int) get_post_meta( $collection->get_id(), \Tainacan\Importer\Oaipmh_Importer::COLLECTION_SETS_META, true ) );
+		$options   = $metadatum->get_metadata_type_options();
+		$taxonomy  = \Tainacan\Repositories\Taxonomies::get_instance()->fetch( (int) $options['taxonomy_id'] );
+		return wp_get_object_terms( $item->get_id(), $taxonomy->get_db_identifier(), array( 'fields' => 'names' ) );
+	}
+
+	/**
+	 * A set term that WordPress refuses costs only its record: the error names the record and the
+	 * term, no draft is left, and the rest of the page and the next pages are imported.
+	 */
+	public function test_a_refused_set_term_does_not_stop_the_harvest() {
+		$this->responses['ListSets']    = $this->list_sets( array( 'col1' => 'Pinturas', 'bad' => 'Refused set' ) );
+		$this->responses['ListRecords'] = $this->list_records(
+			array(
+				$this->record( 'oai:example.org:1', array( 'title' => 'Obra 1' ), array( 'col1' ) ),
+				$this->record( 'oai:example.org:2', array( 'title' => 'Obra 2' ), array( 'col1', 'bad' ) ),
+				$this->record( 'oai:example.org:3', array( 'title' => 'Obra 3' ), array( 'col1' ) ),
+			),
+			'page-2'
+		);
+		$this->responses['ListRecords:token=page-2'] = $this->list_records(
+			array( $this->record( 'oai:example.org:4', array( 'title' => 'Obra 4' ), array( 'col1' ) ) )
+		);
+
+		$refuse = function( $term ) {
+			return 'Refused set' === $term ? new \WP_Error( 'refused', 'Refused by the test' ) : $term;
+		};
+		add_filter( 'pre_insert_term', $refuse );
+		$importer   = $this->new_importer( array( 'source' => 'repository' ) );
+		$collection = $this->add_destination_collection( $importer );
+		$this->run_in_background( $importer->_to_Array( true ) );
+		remove_filter( 'pre_insert_term', $refuse );
+
+		$this->assertEquals( array( 'Obra 1', 'Obra 3', 'Obra 4' ), $this->titles_of( $this->items_of( $collection ) ), $this->error_messages() );
+		$this->assertSame( 1, $this->count_requests_containing( 'resumptionToken=page-2' ) );
+		$this->assertStringContainsString( 'oai:example.org:2', $this->error_messages() );
+		$this->assertStringContainsString( 'Refused set', $this->error_messages() );
+
+		$all_posts = get_posts( array( 'post_type' => $collection->get_db_identifier(), 'post_status' => array_keys( get_post_stati() ), 'posts_per_page' => -1, 'fields' => 'ids' ) );
+		$this->assertCount( 3, $all_posts, 'No half-filled draft is left' );
+	}
+
+	/**
+	 * Set names that do not fit a term are shortened, and two of them never become the same term.
+	 */
+	public function test_overlong_set_names_are_shortened() {
+		$long = str_repeat( 'Coleção muito extensa &amp; ', 12 );
+		$this->responses['ListSets']    = $this->list_sets( array( 'col1' => $long . 'A', 'col2' => $long . 'B' ) );
+		$this->responses['ListRecords'] = $this->list_records(
+			array(
+				$this->record( 'oai:example.org:1', array( 'title' => 'Obra 1' ), array( 'col1', 'col2' ) ),
+				$this->record( 'oai:example.org:2', array( 'title' => 'Obra 2' ), array( 'col1' ) ),
+			)
+		);
+
+		$importer   = $this->new_importer( array( 'source' => 'repository' ) );
+		$collection = $this->add_destination_collection( $importer );
+		$this->run_in_background( $importer->_to_Array( true ) );
+
+		$items = $this->items_of( $collection );
+		$this->assertEquals( array( 'Obra 1', 'Obra 2' ), $this->titles_of( $items ), $this->error_messages() );
+		$this->assertSame( array(), $this->errors );
+
+		$both = $this->set_terms_of( $items[0], $collection );
+		$one  = $this->set_terms_of( $items[1], $collection );
+		$this->assertCount( 2, $both );
+		$this->assertCount( 1, $one );
+		$this->assertContains( $one[0], $both, 'The same set always gives the same term' );
+		foreach ( $both as $name ) {
+			$this->assertLessThanOrEqual( \Tainacan\Importer\Oaipmh_Importer::MAX_TERM_NAME_LENGTH, mb_strlen( $name ) );
+			$this->assertStringStartsWith( 'Coleção muito extensa', $name );
+		}
+	}
+
+	/**
+	 * A provider that never ends ListSets is left after a number of pages: the names read so far
+	 * are used, the other sets keep their specs, and the records are imported.
+	 */
+	public function test_list_sets_has_a_page_limit() {
+		$this->responses['ListSets'] = $this->list_sets( array( 'col1' => 'Pinturas' ), 'sets-1' );
+		for ( $i = 1; $i < 20; $i++ ) {
+			$this->responses[ "ListSets:token=sets-$i" ] = $this->list_sets( array( "other$i" => "Other $i" ), 'sets-' . ( $i + 1 ) );
+		}
+		$this->responses['ListRecords'] = $this->list_records(
+			array( $this->record( 'oai:example.org:1', array( 'title' => 'Obra 1' ), array( 'col1', 'other2', 'other3' ) ) )
+		);
+
+		$limit = function() { return 3; };
+		add_filter( 'tainacan-oaipmh-importer-max-set-pages', $limit );
+		$importer   = $this->new_importer( array( 'source' => 'repository' ) );
+		$collection = $this->add_destination_collection( $importer );
+		$this->run_in_background( $importer->_to_Array( true ) );
+		remove_filter( 'tainacan-oaipmh-importer-max-set-pages', $limit );
+
+		$this->assertSame( 3, $this->count_requests_containing( 'verb=ListSets' ) );
+		$this->assertStringContainsString( 'did not end after 3 page(s)', $this->error_messages() );
+		$items = $this->items_of( $collection );
+		$this->assertCount( 1, $items, $this->error_messages() );
+		$this->assertEqualSets( array( 'Pinturas', 'Other 2', 'other3' ), $this->set_terms_of( $items[0], $collection ) );
+	}
+
+	/**
+	 * ListSets repeating its token is left at once.
+	 */
+	public function test_list_sets_stops_on_an_unchanged_token() {
+		$this->responses['ListSets']            = $this->list_sets( array( 'col1' => 'Pinturas' ), 'stuck' );
+		$this->responses['ListSets:token=stuck'] = $this->list_sets( array( 'col2' => 'Gravuras' ), 'stuck' );
+		$this->responses['ListRecords']         = $this->list_records(
+			array( $this->record( 'oai:example.org:1', array( 'title' => 'Obra 1' ), array( 'col1', 'col2' ) ) )
+		);
+
+		$importer   = $this->new_importer( array( 'source' => 'repository' ) );
+		$collection = $this->add_destination_collection( $importer );
+		$this->run_in_background( $importer->_to_Array( true ) );
+
+		$this->assertSame( 2, $this->count_requests_containing( 'verb=ListSets' ) );
+		$items = $this->items_of( $collection );
+		$this->assertCount( 1, $items, $this->error_messages() );
+		$this->assertEqualSets( array( 'Pinturas', 'Gravuras' ), $this->set_terms_of( $items[0], $collection ) );
+	}
+
+	/**
+	 * ListRecords repeating its token ends the collection after importing that page.
+	 */
+	public function test_an_unchanged_resumption_token_stops_the_collection() {
+		$this->responses['ListRecords:set=col1'] = $this->list_records(
+			array( $this->record( 'oai:example.org:1', array( 'title' => 'Obra 1' ), array( 'col1' ) ) ),
+			'stuck'
+		);
+		$this->responses['ListRecords:token=stuck'] = $this->list_records(
+			array( $this->record( 'oai:example.org:2', array( 'title' => 'Obra 2' ), array( 'col1' ) ) ),
+			'stuck'
+		);
+
+		$importer   = $this->new_importer( array( 'source' => 'set', 'set_spec' => 'col1' ) );
+		$collection = $this->add_destination_collection( $importer );
+		$this->run_in_background( $importer->_to_Array( true ) );
+
+		$this->assertSame( 1, $this->count_requests_containing( 'resumptionToken=stuck' ) );
+		$this->assertEquals( array( 'Obra 1', 'Obra 2' ), $this->titles_of( $this->items_of( $collection ) ), $this->error_messages() );
+		$this->assertStringContainsString( 'same resumption token', $this->error_messages() );
+	}
+
+	/**
+	 * Without the identifier of the run, records already imported could not be recognized.
+	 */
+	public function test_a_lost_run_id_stops_instead_of_creating_another() {
+		$this->install_two_sets();
+		$importer   = $this->new_importer( array( 'source' => 'set', 'set_spec' => 'col1' ) );
+		$collection = $this->add_destination_collection( $importer );
+		$data       = $importer->_to_Array( true );
+		unset( $data['transients']['run_id'] );
+
+		$this->run_in_background( $data );
+
+		$this->assertSame( array(), $this->requests );
+		$this->assertCount( 0, $this->items_of( $collection ) );
+		$this->assertStringContainsString( 'identifier of this import was lost', $this->error_messages() );
+	}
+
+	/**
+	 * There is one destination: a collection informed later replaces the previous one.
+	 */
+	public function test_only_the_last_collection_is_kept() {
+		$importer = $this->new_importer( array( 'source' => 'set', 'set_spec' => 'col1' ) );
+		$this->add_destination_collection( $importer );
+		$last = $this->add_destination_collection( $importer );
+
+		$this->assertCount( 1, $importer->get_collections() );
+		$this->assertEquals( $last->get_id(), $importer->get_collections()[0]['id'] );
+	}
+
+	/**
+	 * The set of a URL does not survive when another URL is informed.
+	 */
+	public function test_a_new_url_forgets_the_set_of_the_previous_one() {
+		$importer = $this->new_importer( array( 'source' => 'set' ), self::BASE_URL . '?verb=ListRecords&set=col2' );
+		$this->assertTrue( $importer->validate_options() );
+
+		$importer->set_url( self::BASE_URL );
+		$this->assertStringContainsString( 'No set spec', $importer->validate_options() );
+	}
 }

@@ -65,6 +65,16 @@ class Oaipmh_Importer extends Importer {
 	const MAX_PAGE_WAITS = 20;
 
 	/**
+	 * `ListSets` pages read before giving up on the remaining set names.
+	 */
+	const MAX_SET_PAGES = 200;
+
+	/**
+	 * Longest term name that fits the `name` column of the WordPress terms table.
+	 */
+	const MAX_TERM_NAME_LENGTH = 200;
+
+	/**
 	 * Longest Retry-After honored, in seconds.
 	 */
 	const MAX_RETRY_AFTER = 3600;
@@ -123,6 +133,13 @@ class Oaipmh_Importer extends Importer {
 	 */
 	private $current_record_identifier = '';
 
+	/**
+	 * Id of the item created for the record being inserted, set by remember_created_item().
+	 *
+	 * @var int
+	 */
+	private $current_item_id = 0;
+
 	public function __construct( $attributes = array() ) {
 		parent::__construct( $attributes );
 
@@ -163,6 +180,8 @@ class Oaipmh_Importer extends Importer {
 			return false;
 		}
 
+		// A URL informed before may have had a set that this one does not have.
+		$this->delete_transient('url_set_spec');
 		if ( ! empty( $parts['query'] ) ) {
 			$query = [];
 			parse_str( $parts['query'], $query );
@@ -183,6 +202,24 @@ class Oaipmh_Importer extends Importer {
 	}
 
 	/**
+	 * Checks the source before the process is queued. Called by the `source_info` and `run`
+	 * endpoints, which refuse the request with the returned sentence.
+	 *
+	 * @return true|string True, or the message for the user.
+	 */
+	public function validate_options() {
+		if ( ! $this->get_url() ) {
+			return __( 'Enter the base URL of the OAI-PMH data provider, starting with http:// or https://.', 'tainacan' );
+		}
+
+		if ( ! $this->is_repository_mode() && '' === $this->get_set_spec() ) {
+			return __( 'No set spec was informed. Type the set spec, or choose to import the whole repository.', 'tainacan' );
+		}
+
+		return true;
+	}
+
+	/**
 	 * The fifteen Dublin Core elements plus the OAI header identifier, offered on the mapping screen.
 	 *
 	 * @return string[]
@@ -192,7 +229,8 @@ class Oaipmh_Importer extends Importer {
 	}
 
 	/**
-	 * Stores the destination collection and its mapping.
+	 * Stores the destination collection and its mapping. There is only one: a collection informed
+	 * later replaces the previous one, since both would share the same harvest.
 	 *
 	 * Mapping keys that ask for a new metadatum (`create_metadata*`, `create_repository_metadata*`)
 	 * create one named after the Dublin Core element. New metadata are multiple, since OAI records
@@ -237,10 +275,7 @@ class Oaipmh_Importer extends Importer {
 		$collection['total_items'] = 1;
 
 		$this->save_mapping( $collection['id'], $mapping );
-		$this->remove_collection( $collection['id'] );
-		$this->collections[] = $collection;
-		// remove_collection() unsets an index; the queue is read from index 0.
-		$this->collections = array_values( $this->collections );
+		$this->collections = [ $collection ];
 
 		// Identifies this import run on the inserted items. Created here, before the background
 		// process starts, so a retry from the first saved state still recognizes its own items.
@@ -348,7 +383,8 @@ class Oaipmh_Importer extends Importer {
 	/**
 	 * Walks `ListSets`, one page per iteration, to fill the spec => name map used for the set
 	 * terms. Only runs when importing the whole repository; it never creates collections.
-	 * Failing to read the names is not fatal: the raw specs are used instead.
+	 * Failing to read the names is not fatal: the raw specs are used instead. The same happens to
+	 * the sets that were not reached when the provider never ends the list.
 	 *
 	 * @return int|false A positive number while there are pages left, false when done.
 	 */
@@ -400,10 +436,25 @@ class Oaipmh_Importer extends Importer {
 				}
 				$this->add_transient( 'set_names', $names );
 
+				$previous_token = $token;
 				$token = isset( $xml->ListSets->resumptionToken ) ? trim( (string) $xml->ListSets->resumptionToken ) : '';
 				if ( '' === $token ) {
 					return $this->finish_set_names();
 				}
+
+				$pages = (int) $this->get_transient('list_sets_pages') + 1;
+				/**
+				 * Filters how many `ListSets` pages the OAI-PMH importer reads to find the set names.
+				 *
+				 * @param int $pages Default MAX_SET_PAGES.
+				 */
+				$max_pages = max( 1, (int) apply_filters( 'tainacan-oaipmh-importer-max-set-pages', self::MAX_SET_PAGES ) );
+				if ( $token === $previous_token || $pages >= $max_pages ) {
+					$this->add_error_log( sprintf( 'The list of sets did not end after %d page(s); stopped reading it. The set specs are used as the names of the remaining sets.', $pages ) );
+					return $this->finish_set_names();
+				}
+
+				$this->add_transient( 'list_sets_pages', $pages );
 				$this->add_transient( 'list_sets_token', $token );
 				return $this->get_in_step_count() + 1;
 			}
@@ -421,7 +472,8 @@ class Oaipmh_Importer extends Importer {
 
 	/**
 	 * Ends the set names step: sets that share a name get their spec appended, so two different
-	 * sets never collapse into the same term.
+	 * sets never collapse into the same term. Names too long for a term are shortened when used,
+	 * by fit_term_name().
 	 *
 	 * @return false
 	 */
@@ -435,6 +487,7 @@ class Oaipmh_Importer extends Importer {
 		}
 		$this->add_transient( 'set_names', $names );
 		$this->delete_transient('list_sets_token');
+		$this->delete_transient('list_sets_pages');
 		$this->reset_attempts();
 		return false;
 	}
@@ -525,8 +578,11 @@ class Oaipmh_Importer extends Importer {
 			return false;
 		}
 
-		if ( null === $this->get_transient('run_id') ) {
-			$this->add_transient( 'run_id', uniqid( 'oai', true ) );
+		// add_collection() creates it. A new one here would hide the items this run already
+		// inserted, and a page processed again would duplicate them.
+		if ( ! $this->get_transient('run_id') ) {
+			$this->add_error_log('The identifier of this import was lost; stopping, so no record is imported twice.');
+			return false;
 		}
 
 		$page = (int) $this->get_current_collection_item();
@@ -569,6 +625,7 @@ class Oaipmh_Importer extends Importer {
 			return [ 'status' => 'retry' ];
 		}
 
+		$token = '';
 		if ( 0 === (int) $index ) {
 			$params = [
 				'verb'           => 'ListRecords',
@@ -615,7 +672,13 @@ class Oaipmh_Importer extends Importer {
 			if ( isset( $xml->ListRecords ) ) {
 				$this->reset_attempts();
 
+				$previous_token = $token;
 				$token = isset( $xml->ListRecords->resumptionToken ) ? trim( (string) $xml->ListRecords->resumptionToken ) : '';
+				if ( '' !== $token && $token === $previous_token ) {
+					// The next request would be this one again, forever.
+					$this->add_error_log( sprintf( 'The provider returned the same resumption token again on page %d. Stopping after this page.', (int) $index + 1 ) );
+					$token = '';
+				}
 				$estimated_pages = 0;
 				if ( '' !== $token ) {
 					$this->add_transient( 'resumption_token', $token );
@@ -661,6 +724,7 @@ class Oaipmh_Importer extends Importer {
 	 * only after its metadata are saved and after_inserted_item() runs.
 	 *
 	 * Records already inserted by this import run (a page processed again after a retry) are skipped.
+	 * A record that cannot be saved is logged and the page goes on.
 	 *
 	 * @param array $records          Parsed records of the page.
 	 * @param int   $collection_index Index in the collections queue.
@@ -691,9 +755,7 @@ class Oaipmh_Importer extends Importer {
 				continue;
 			}
 
-			$this->current_record_identifier = $record['identifier'];
-			$item = parent::insert( $processed_item, $collection_index );
-			$this->current_record_identifier = '';
+			$item = $this->insert_record( $record['identifier'], $processed_item, $collection_index );
 
 			if ( $item ) {
 				$last_inserted = $item;
@@ -705,6 +767,50 @@ class Oaipmh_Importer extends Importer {
 		// Do not carry entity objects into the serialized session.
 		$this->metadata_cache = [];
 		return $last_inserted;
+	}
+
+	/**
+	 * Inserts one record. Saving a value may throw (Terms::insert() does, when WordPress refuses a
+	 * term). If that reached the background process, the whole page would be tried again, the same
+	 * record would fail again and the next pages would never be read.
+	 *
+	 * @param string $identifier       OAI identifier of the record.
+	 * @param array  $processed_item   Source field => value.
+	 * @param int    $collection_index Index in the collections queue.
+	 * @return Entities\Item|false
+	 */
+	private function insert_record( $identifier, array $processed_item, $collection_index ) {
+		$this->current_record_identifier = $identifier;
+		$this->current_item_id = 0;
+		add_action( 'tainacan-insert-tainacan-item', [ $this, 'remember_created_item' ], PHP_INT_MIN );
+
+		try {
+			return parent::insert( $processed_item, $collection_index );
+		} catch ( \Throwable $error ) {
+			// The message of a refused term has its name.
+			$this->add_error_log( sprintf( 'Error while saving record %1$s: %2$s', $identifier, $error->getMessage() ) );
+
+			// Do not leave a half-filled draft behind.
+			if ( $this->current_item_id && 'publish' !== get_post_status( $this->current_item_id ) ) {
+				wp_delete_post( $this->current_item_id, true );
+			}
+			return false;
+		} finally {
+			remove_action( 'tainacan-insert-tainacan-item', [ $this, 'remember_created_item' ], PHP_INT_MIN );
+			$this->current_record_identifier = '';
+			$this->current_item_id = 0;
+		}
+	}
+
+	/**
+	 * `tainacan-insert-tainacan-item` callback: keeps the id of the first item saved for the record.
+	 *
+	 * @param mixed $item
+	 */
+	public function remember_created_item( $item ) {
+		if ( ! $this->current_item_id && $item instanceof Entities\Item ) {
+			$this->current_item_id = (int) $item->get_id();
+		}
 	}
 
 	/**
@@ -782,9 +888,32 @@ class Oaipmh_Importer extends Importer {
 		$names = (array) $this->get_transient('set_names');
 		$terms = [];
 		foreach ( $set_specs as $spec ) {
-			$terms[] = isset( $names[ $spec ] ) ? $names[ $spec ] : $spec;
+			$terms[] = $this->fit_term_name( isset( $names[ $spec ] ) ? $names[ $spec ] : $spec );
 		}
 		return array_values( array_unique( $terms ) );
+	}
+
+	/**
+	 * Shortens a name that WordPress would refuse as a term. The end is replaced by a hash of the
+	 * whole name, so the same name always gives the same term and two long names never share one.
+	 *
+	 * @param string $name
+	 * @return string
+	 */
+	protected function fit_term_name( $name ) {
+		// WordPress stores the name with its special characters encoded, and that is what must fit.
+		if ( mb_strlen( _wp_specialchars( $name ) ) <= self::MAX_TERM_NAME_LENGTH ) {
+			return $name;
+		}
+
+		$hash = substr( md5( $name ), 0, 8 );
+		$keep = self::MAX_TERM_NAME_LENGTH - 10;
+		do {
+			$short = rtrim( mb_substr( $name, 0, $keep ) ) . '… ' . $hash;
+			$keep -= 10;
+		} while ( $keep > 0 && mb_strlen( _wp_specialchars( $short ) ) > self::MAX_TERM_NAME_LENGTH );
+
+		return $short;
 	}
 
 	/**
