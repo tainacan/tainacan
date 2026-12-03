@@ -71,6 +71,7 @@ classDiagram
         -compile_orderby_tail(orderby)
         -remove_search_relevance_order()
         +fetch_ids(args, collections)
+        +fetch_one(args, collections)
         +_filter_where(where, wp_query)
         +update(object, new_values)
         +generate_index_content(item)
@@ -403,6 +404,27 @@ You can pass the Collection ID or object, or an Array of IDs or collection objec
 **Return Value:**
 
 array of IDs;
+
+***
+
+### fetch_one
+
+Fetch one Item entity based on query args.
+
+```php
+public fetch_one(array $args = [], array $collections = []): false|\Tainacan\Entities\Item
+```
+
+**Parameters:**
+
+| Parameter      | Type      | Description                                                                                                                |
+|----------------|-----------|----------------------------------------------------------------------------------------------------------------------------|
+| `$args`        | **array** | WP_Query args                                                                                                              |
+| `$collections` | **array** | Array Entities\Collection \|\| Array int collections IDs \|\| int collection id \|\| Entities\Collection collection object |
+
+**Return Value:**
+
+The Item entity or false if none was found
 
 ***
 
