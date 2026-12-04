@@ -54,12 +54,12 @@ class Importer_Handler {
 		]);
 
         $this->register_importer([
-            'name' => __('OAI-PMH (Experimental)', 'tainacan'),
+            'name' => __('OAI-PMH', 'tainacan'),
             'description' => __('Import items from an OAI-PMH data source', 'tainacan'),
             'slug' => 'oaipmh_importer',
             'class_name' => '\Tainacan\Importer\Oaipmh_Importer',
-            'manual_collection' => false,
-            'manual_mapping' => false,
+            'manual_collection' => true,
+            'manual_mapping' => true,
         ]);
 
         $this->register_importer([
