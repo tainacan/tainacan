@@ -18,6 +18,7 @@ export default function({ attributes, setAttributes, isSelected }) {
         alignment,
         placeholderText,
         searchQuery,
+        updateCurrentPage,
         isModalOpen,
         maxWidth,
         showCollectionHeader,
@@ -76,12 +77,14 @@ export default function({ attributes, setAttributes, isSelected }) {
                                             }
                                             id="tainacan-search-bar-block"
                                             action={ tainacan_blocks.site_url + '/' + collectionSlug }
+                                            data-queryparam={ searchQuery ? searchQuery : 's' }
+                                            data-update-current-page={ updateCurrentPage ? 'true' : undefined }
                                             method='get'>
                                         <input 
                                             style={{ borderColor: showCollectionHeader && collectionBackgroundColor ? collectionBackgroundColor : '' }}
                                             id="tainacan-search-bar-block_input"
                                             label={ __('Search', 'tainacan')}
-                                            name='s'
+                                            name={ searchQuery ? searchQuery : 's' }
                                             placeholder={ placeholderText }
                                         /> 
                                         <button 
@@ -121,13 +124,14 @@ export default function({ attributes, setAttributes, isSelected }) {
                                 }
                                 id="tainacan-search-bar-block"
                                 action={ tainacan_blocks.site_url + '/' + collectionSlug }
-                                data-queryparam={ searchQuery ? searchQuery : 'search' }
+                                data-queryparam={ searchQuery ? searchQuery : 's' }
+                                data-update-current-page={ updateCurrentPage ? 'true' : undefined }
                                 method='get'>
                             <input 
                                 style={{ borderColor: showCollectionHeader && collectionBackgroundColor ? collectionBackgroundColor : '' }}
                                 id="tainacan-search-bar-block_input"
                                 label={ __('Search', 'tainacan')}
-                                name={ searchQuery }
+                                name={ searchQuery ? searchQuery : 's' }
                                 placeholder={ placeholderText }
                             /> 
                             <button 
@@ -247,6 +251,16 @@ export default function({ attributes, setAttributes, isSelected }) {
                                     placeholderText = aPlaceholderText
                                     setAttributes( { placeholderText: placeholderText } );
                                     setContent(); 
+                                }}
+                            />
+                            <ToggleControl
+                                label={ __('Update the current page instead of redirecting', 'tainacan') }
+                                help={ __('Update the current page URL and the Faceted Search results without reloading.', 'tainacan') }
+                                checked={ updateCurrentPage }
+                                onChange={ ( isChecked ) => {
+                                    updateCurrentPage = isChecked;
+                                    setAttributes({ updateCurrentPage: isChecked });
+                                    setContent();
                                 }}
                             />
                         </div>
