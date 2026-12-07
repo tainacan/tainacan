@@ -356,7 +356,9 @@ class Search_Engine {
 			
 			// Only what the current user can read is matched, whoever the user is: the readable
 			// metadata, the indexed content of the document and the address of a URL document.
-			// The document of an attachment item is the attachment id, which is not searched.
+			// The raw document is searched only when the item says it is a URL, the one value
+			// the index does not cover: an attachment and a text document are searched through
+			// their indexed content, and the document of an attachment is only its id.
 			$meta_keys   = array_map( 'intval', $this->metadata_ids );
 			$meta_keys[] = \Tainacan\Media::$content_index_meta;
 			$meta_keys   = "'" . implode( "','", $meta_keys ) . "'";
@@ -366,7 +368,17 @@ class Search_Engine {
 				FROM $wpdb->postmeta m
 				WHERE (
 					$wpdb->posts.ID = m.post_id
-					AND ( m.meta_key IN ($meta_keys) OR ( m.meta_key = 'document' AND m.meta_value NOT REGEXP '^[0-9]+$' ) )
+					AND (
+						m.meta_key IN ($meta_keys)
+						OR (
+							m.meta_key = 'document'
+							AND EXISTS (
+								SELECT 1
+								FROM $wpdb->postmeta dt
+								WHERE dt.post_id = m.post_id AND dt.meta_key = 'document_type' AND dt.meta_value = 'url'
+							)
+						)
+					)
 					AND ($search_meta_query)
 				)
 			)";

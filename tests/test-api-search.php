@@ -491,15 +491,36 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 	/**
 	 * The search of every user also matches the control metadata, the indexed content of the
 	 * document and the address of a URL document, and nothing else stored in the postmeta.
+	 * The raw document is searched only for a URL: a text document is found through its index.
 	 */
 	public function test_search_matches_the_same_item_fields_for_every_user() {
+		$items     = \Tainacan\Repositories\Items::get_instance();
 		$soneto    = $this->item_titled( 'Soneto de fidelidade' );
 		$dialetica = $this->item_titled( 'Dialética' );
 
 		$soneto->set_document_type( 'url' );
 		$soneto->set_document( 'https://archive.example.org/sonnet-page' );
 		$this->assertTrue( $soneto->validate(), wp_json_encode( $soneto->get_errors() ) );
-		\Tainacan\Repositories\Items::get_instance()->insert( $soneto );
+		$items->insert( $soneto );
+
+		// A text document longer than the index: the index keeps the first sentence only,
+		// and the second one stays in the raw document, which is not searched.
+		$elegia = $this->tainacan_entity_factory->create_entity(
+			'item',
+			[
+				'status'        => 'publish',
+				'collection'    => $this->collection_poemas,
+				'title'         => 'Elegia',
+				'document_type' => 'text',
+				'document'      => 'Opening line 001. Closing line 001.',
+			],
+			true
+		);
+		update_option( 'tainacan_option_document_content_index_max_characters', strlen( 'Opening line 001.' ) );
+		$items->generate_index_content( $elegia );
+		delete_option( 'tainacan_option_document_content_index_max_characters' );
+		$this->assertSame( 'Opening line 001.', get_post_meta( $elegia->get_id(), \Tainacan\Media::$content_index_meta, true ) );
+		$this->assertSame( 'Opening line 001. Closing line 001.', get_post_meta( $elegia->get_id(), 'document', true ) );
 
 		// What an attachment document leaves in the postmeta: its id and its indexed content.
 		update_post_meta( $dialetica->get_id(), 'document', '987654321' );
@@ -524,6 +545,8 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 			wp_set_current_user( $user_id );
 			$this->assertSame( [ 'Soneto de fidelidade' ], wp_list_pluck( $this->search_poemas( 'archive.example.org/sonnet' ), 'title' ), "URL document, $name" );
 			$this->assertSame( [ 'Dialética' ], wp_list_pluck( $this->search_poemas( 'Indexed content 001' ), 'title' ), "Indexed content, $name" );
+			$this->assertSame( [ 'Elegia' ], wp_list_pluck( $this->search_poemas( 'Opening line 001' ), 'title' ), "Indexed content of a text document, $name" );
+			$this->assertCount( 0, $this->search_poemas( 'Closing line 001' ), "Text document past the index, $name" );
 			foreach ( array_keys( $control ) as $control_name ) {
 				$this->assertSame( [ 'Dialética' ], wp_list_pluck( $this->search_poemas( "Control $control_name 001" ), 'title' ), "Control metadatum $control_name, $name" );
 			}
