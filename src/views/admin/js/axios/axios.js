@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { guardInterceptor } from './guard-interceptor';
+import { tunnelInterceptor } from './tunnel-interceptor';
 
 // Simpler version of the i18n plugin to translate error feedback messages
 const i18nGet = function (key) {
@@ -66,26 +68,12 @@ tainacanApi.interceptors.response.use(
     (response) => response,
     (error) => tainacanErrorHandler(error)
 );
-// Converts PUT, PATCH and DELETE requests to POST requests with _method param
-// This is necessary in some environments such as the WordPress Playground
-// See https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/#method
-tainacanApi.interceptors.request.use((config) => {
-    const tunnelingMethods = ['put', 'patch', 'delete'];
-  
-    if (config.method && tunnelingMethods.includes(config.method.toLowerCase())) {
-      const originalMethod = config.method.toUpperCase();
-  
-      // Force request to POST
-      config.method = 'post';
-  
-      // Add _method param to URL
-      const url = new URL(config.url, window.location.origin);
-      url.searchParams.set('_method', originalMethod);
-      config.url = url.pathname + url.search;
-    }
-  
-    return config;
-});
+// Axios runs request interceptors in reverse registration order.
+// The tunnel is registered last so it strips _method and rewrites the verb
+// before the guard inspects the URL. GET and POST still carry _method into the guard.
+// https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/#method
+tainacanApi.interceptors.request.use(guardInterceptor);
+tainacanApi.interceptors.request.use(tunnelInterceptor);
 
 // WordPress JSON API axios
 export const wpApi= axios.create({
@@ -98,26 +86,9 @@ wpApi.interceptors.response.use(
     (response) => response,
     (error) => tainacanErrorHandler(error)
 );
-// Converts PUT, PATCH and DELETE requests to POST requests with _method param
-// This is necessary in some environments such as the WordPress Playground
-// See https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/#method
-wpApi.interceptors.request.use((config) => {
-    const tunnelingMethods = ['put', 'patch', 'delete'];
-  
-    if (config.method && tunnelingMethods.includes(config.method.toLowerCase())) {
-      const originalMethod = config.method.toUpperCase();
-  
-      // Force request to POST
-      config.method = 'post';
-  
-      // Add _method param to URL
-      const url = new URL(config.url, window.location.origin);
-      url.searchParams.set('_method', originalMethod);
-      config.url = url.pathname + url.search;
-    }
-  
-    return config;
-});
+// Same order as tainacanApi: guard first, tunnel last, so the tunnel runs first.
+wpApi.interceptors.request.use(guardInterceptor);
+wpApi.interceptors.request.use(tunnelInterceptor);
 
 // WordPress AJAX axios
 export const wpAjax = axios.create({
@@ -126,6 +97,7 @@ export const wpAjax = axios.create({
 if (tainacan_user.nonce) {
     wpAjax.defaults.headers.common['X-WP-Nonce'] = tainacan_user.nonce;
 }
+wpAjax.interceptors.request.use(guardInterceptor);
 wpAjax.interceptors.response.use(
     (response) => response,
     (error) => tainacanErrorHandler(error)
@@ -139,12 +111,24 @@ export const wpAbilitiesApi = axios.create({
 if (tainacan_user.nonce) {
     wpAbilitiesApi.defaults.headers.common['X-WP-Nonce'] = tainacan_user.nonce;
 }
+wpAbilitiesApi.interceptors.request.use(guardInterceptor);
 wpAbilitiesApi.interceptors.response.use(
     (response) => response,
     (error) => tainacanErrorHandler(error)
 );
 
+// Uploads a file to the WordPress media library the same way the media modal does: as multipart
+// form data, so WordPress handles it from $_FILES (wp_handle_upload) and applies the upload limits.
+export const uploadMediaFile = ({ file, postId, onUploadProgress }) => {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    if (postId)
+        formData.append('post', postId);
+
+    return wpApi.post('/media/', formData, { onUploadProgress });
+};
+
 export const CancelToken = axios.CancelToken;
 export const isCancel = axios.isCancel;
 export const all = axios.all;
-export default { tainacanApi, wpApi, wpAbilitiesApi, wpAjax, CancelToken, isCancel, all, tainacanErrorHandler };
+export default { tainacanApi, wpApi, wpAbilitiesApi, wpAjax, CancelToken, isCancel, all, tainacanErrorHandler, uploadMediaFile };

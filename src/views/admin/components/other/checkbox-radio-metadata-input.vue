@@ -414,7 +414,7 @@
 <script>
     import { nextTick } from 'vue';
     import qs from 'qs';
-    import { tainacanApi, isCancel } from '../../js/axios';
+    import { tainacanApi, isCancel } from '../../js/axios/axios';
     import { rememberTerms } from '../../js/conditional-sections';
     import { dynamicFilterTypeMixin } from '../../js/filter-types-mixin';
 
@@ -524,7 +524,17 @@
 
             this.expandResultsSection = this.shouldBeginWithListExpanded;
             
-            this.$emitter.on('updateTaxonomyInputs', ($event) => { 
+            this.$emitter.on('updateTaxonomyInputs', this.onUpdateTaxonomyInputs);
+            
+        },
+        beforeUnmount() {
+            this.$emitter.off('updateTaxonomyInputs', this.onUpdateTaxonomyInputs);
+            // Cancels previous Request
+            if (this.getOptionsValuesCancel != undefined)
+                this.getOptionsValuesCancel.cancel('Get options request canceled.');
+        },
+        methods: {
+            onUpdateTaxonomyInputs($event) {
                 if ($event.taxonomyId == this.taxonomyId && $event.metadatumId == this.metadatumId) {
                     this.finderColumns = [];
                     this.optionName = '';
@@ -538,15 +548,7 @@
                         this.activeTab = 1;
                     }
                 }
-            });
-            
-        },
-        beforeUnmount() {
-            // Cancels previous Request
-            if (this.getOptionsValuesCancel != undefined)
-                this.getOptionsValuesCancel.cancel('Get options request canceled.');
-        },
-        methods: {
+            },
             getOptionInputId(optionKey) {
                 if (!this.inputId)
                     return undefined;
@@ -624,7 +626,7 @@
             },
             saveSelectedTagName(value, label, link){
                 if (!this.selectedTagsName[value])
-                    Object.assign( this.selectedTagsName, { [`${value}`]: (link ? ('<a href=' + link + ' target="_blank">' + label + '</a>') : label) });
+                    Object.assign( this.selectedTagsName, { [`${value}`]: (link ? ('<a href="' + link + '" target="_blank">' + label + '</a>') : label) });
             },
             previousPage() {
 

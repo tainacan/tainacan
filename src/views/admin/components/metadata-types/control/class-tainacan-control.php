@@ -336,7 +336,7 @@ class Control extends Metadata_Type {
 				$count = 0;
 				$prefix = $item_metadata->get_multivalue_prefix();
 				$suffix = $item_metadata->get_multivalue_suffix();
-				$separator = $item_metadata->get_multivalue_separator();
+				$separator = $item_metadata->get_multivalue_separator_as_string();
 				foreach ($value as $v) {
 					$return .= $prefix;
 					$return .= (string) $v;

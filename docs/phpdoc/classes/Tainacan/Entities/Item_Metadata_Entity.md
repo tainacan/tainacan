@@ -15,6 +15,38 @@ storing the actual data content for specific metadata fields.
 ```mermaid
 classDiagram
     direction TB
+    class Item_Metadata_Entity {
+        #post_type : mixed
+        #repository : string
+        #item : mixed
+        +__construct(item, metadatum, meta_id, parent_meta_id)
+        +get_multivalue_prefix()
+        +get_multivalue_suffix()
+        +get_multivalue_separator()
+        +get_multivalue_separator_as_string()
+        +get_value_as_html()
+        +get_value_as_string()
+        -plain_scalar(value)
+        +get_value_as_array()
+        +_toArray(formatted_values, cascade)
+        +set_item(item)
+        +set_value(value)
+        +set_metadatum(metadatum)
+        +set_meta_id(meta_id)
+        +set_parent_meta_id(parent_meta_id)
+        +get_item()
+        +get_metadatum()
+        +get_meta_id()
+        +get_parent_meta_id()
+        +get_value()
+        +has_value()
+        +matches_conditional_values(rule_values)
+        +is_multiple()
+        +is_collection_key()
+        +is_required()
+        +validate()
+        -resolve_term_id(term_value, taxonomy_slug)
+    }
     class Entity {
         #repository : Repository
         -errors : array
@@ -53,37 +85,9 @@ classDiagram
         +get_capabilities()
         +diff(which)
     }
-    class Item_Metadata_Entity {
-        #post_type : mixed
-        #repository : string
-        #item : mixed
-        +__construct(item, metadatum, meta_id, parent_meta_id)
-        +get_multivalue_prefix()
-        +get_multivalue_suffix()
-        +get_multivalue_separator()
-        +get_value_as_html()
-        +get_value_as_string()
-        +get_value_as_array()
-        +_toArray(formatted_values, cascade)
-        +set_item(item)
-        +set_value(value)
-        +set_metadatum(metadatum)
-        +set_meta_id(meta_id)
-        +set_parent_meta_id(parent_meta_id)
-        +get_item()
-        +get_metadatum()
-        +get_meta_id()
-        +get_parent_meta_id()
-        +get_value()
-        +has_value()
-        +matches_conditional_values(rule_values)
-        +is_multiple()
-        +is_collection_key()
-        +is_required()
-        +validate()
-    }
     Entity ..> Entity
     Entity <|-- Item_Metadata_Entity
+    Item_Metadata_Entity ..> Entity
     Item_Metadata_Entity ..> Item_Metadata_Entity
 ```
 
@@ -172,17 +176,17 @@ protected $value
 Create an instance of Entity
 
 ```php
-public __construct(\Tainacan\Entities\Item $item = null, \Tainacan\Entities\Metadatum $metadatum = null, int $meta_id = null, mixed $parent_meta_id = null): mixed
+public __construct(\Tainacan\Entities\Item|null $item = null, \Tainacan\Entities\Metadatum|null $metadatum = null, int $meta_id = null, mixed $parent_meta_id = null): mixed
 ```
 
 **Parameters:**
 
-| Parameter         | Type                             | Description                |
-|-------------------|----------------------------------|----------------------------|
-| `$item`           | **\Tainacan\Entities\Item**      | Item Entity                |
-| `$metadatum`      | **\Tainacan\Entities\Metadatum** | Metadatum Entity           |
-| `$meta_id`        | **int**                          | ID for a specific meta row |
-| `$parent_meta_id` | **mixed**                        |                            |
+| Parameter         | Type                                   | Description                |
+|-------------------|----------------------------------------|----------------------------|
+| `$item`           | **\Tainacan\Entities\Item\|null**      | Item Entity                |
+| `$metadatum`      | **\Tainacan\Entities\Metadatum\|null** | Metadatum Entity           |
+| `$meta_id`        | **int**                                | ID for a specific meta row |
+| `$parent_meta_id` | **mixed**                              |                            |
 
 ***
 
@@ -210,12 +214,32 @@ public get_multivalue_suffix(): string
 
 ### get_multivalue_separator
 
-Gets the string used in between each value when concatenating multiple values
-to display item metadata value as html or string
+HTML placed between values when a multivalued metadatum is displayed inline.
 
 ```php
 public get_multivalue_separator(): string
 ```
+
+The default is a span.multivalue-separator, which themes style. The filter
+receives and returns that HTML. Plain text, such as an export or the API
+field value_as_string, uses get_multivalue_separator_as_string().
+
+***
+
+### get_multivalue_separator_as_string
+
+Plain text placed between values of a multivalued metadatum.
+
+```php
+public get_multivalue_separator_as_string(): string
+```
+
+Read from get_multivalue_separator() with the tags removed, so a filter
+that still returns the span keeps reaching exports and other strings.
+Nothing left after that falls back to " | ", and the values are never
+joined with an empty string. The text filter can then replace it, and
+its return is kept as given: exporters set their own delimiter there.
+List or inline is a display choice and does not change this text.
 
 ***
 
@@ -236,6 +260,26 @@ Get the value as a plain text string
 ```php
 public get_value_as_string(): string
 ```
+
+***
+
+### plain_scalar
+
+Plain text for one stored value that has no type-specific string renderer.
+
+```php
+private plain_scalar(mixed $value): string
+```
+
+Paragraphs, line breaks and list items become lines. One paragraph stays
+one line, and adjacent blocks are separated by a single newline. Text
+without tags is returned as stored. Other markup is reduced to its text.
+
+**Parameters:**
+
+| Parameter | Type      | Description   |
+|-----------|-----------|---------------|
+| `$value`  | **mixed** | Stored value. |
 
 ***
 
@@ -275,14 +319,14 @@ the representation of this object as an array
 Define the item
 
 ```php
-public set_item(\Tainacan\Entities\Item $item = null): void
+public set_item(\Tainacan\Entities\Item|null $item = null): void
 ```
 
 **Parameters:**
 
-| Parameter | Type                        | Description |
-|-----------|-----------------------------|-------------|
-| `$item`   | **\Tainacan\Entities\Item** |             |
+| Parameter | Type                              | Description |
+|-----------|-----------------------------------|-------------|
+| `$item`   | **\Tainacan\Entities\Item\|null** |             |
 
 ***
 
@@ -307,14 +351,14 @@ public set_value(mixed $value): void
 Define the metadatum
 
 ```php
-public set_metadatum(\Tainacan\Entities\Metadatum $metadatum = null): void
+public set_metadatum(\Tainacan\Entities\Metadatum|null $metadatum = null): void
 ```
 
 **Parameters:**
 
-| Parameter    | Type                             | Description |
-|--------------|----------------------------------|-------------|
-| `$metadatum` | **\Tainacan\Entities\Metadatum** |             |
+| Parameter    | Type                                   | Description |
+|--------------|----------------------------------------|-------------|
+| `$metadatum` | **\Tainacan\Entities\Metadatum\|null** |             |
 
 ***
 
@@ -471,6 +515,27 @@ Returns whether metadata value is valid
 ```php
 public validate(): bool
 ```
+
+***
+
+### resolve_term_id
+
+Resolves a term value to its term ID the same way save_terms_metadatum_value() does.
+
+```php
+private resolve_term_id(mixed $term_value, string $taxonomy_slug): int|null
+```
+
+**Parameters:**
+
+| Parameter        | Type       | Description                           |
+|------------------|------------|---------------------------------------|
+| `$term_value`    | **mixed**  | A Term entity, term ID, or term name. |
+| `$taxonomy_slug` | **string** | The taxonomy database identifier.     |
+
+**Return Value:**
+
+The term ID if the term exists, or null otherwise.
 
 ***
 

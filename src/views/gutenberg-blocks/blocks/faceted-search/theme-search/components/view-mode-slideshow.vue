@@ -428,7 +428,7 @@
 <script>
 import { nextTick } from 'vue';
 import { mapActions, mapGetters } from 'vuex';
-import axios from '../../../../../admin/js/axios';
+import axios from '../../../../../admin/js/axios/axios';
 import 'swiper/css';
 import 'swiper/css/mousewheel';
 import 'swiper/css/navigation';
@@ -796,7 +796,7 @@ export default {
 }
 </script>
 
-<style  lang="scss">
+<style lang="scss">
     @use "../scss/_view-mode-slideshow.scss";
 </style>
 

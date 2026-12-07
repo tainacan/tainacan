@@ -12,31 +12,6 @@ Class TainacanMetadatumType
 ```mermaid
 classDiagram
     direction TB
-    class Taxonomy {
-        #name : mixed
-        +post_type : string
-        #capability_type : string
-        #repository : string
-        +db_identifier_prefix : string
-        +__toString()
-        +tainacan_register_taxonomy()
-        +get_capabilities()
-        +get_name()
-        +get_description()
-        +get_allow_insert()
-        +get_hierarchical()
-        +get_slug()
-        +get_enabled_post_types()
-        +get_db_identifier()
-        +set_name(value)
-        +set_slug(value)
-        +set_description(value)
-        +set_allow_insert(value)
-        +set_hierarchical(value)
-        +set_enabled_post_types(value)
-        +validate()
-        +term_exists(term_name, parent, return_term)
-    }
     class Entity {
         #repository : Repository
         -errors : array
@@ -74,6 +49,31 @@ classDiagram
         +can_publish(user)
         +get_capabilities()
         +diff(which)
+    }
+    class Taxonomy {
+        #name : mixed
+        +post_type : string
+        #capability_type : string
+        #repository : string
+        +db_identifier_prefix : string
+        +__toString()
+        +tainacan_register_taxonomy()
+        +get_capabilities()
+        +get_name()
+        +get_description()
+        +get_allow_insert()
+        +get_hierarchical()
+        +get_slug()
+        +get_enabled_post_types()
+        +get_db_identifier()
+        +set_name(value)
+        +set_slug(value)
+        +set_description(value)
+        +set_allow_insert(value)
+        +set_hierarchical(value)
+        +set_enabled_post_types(value)
+        +validate()
+        +term_exists(term_name, parent, return_term)
     }
     Entity ..> Entity
     Entity <|-- Taxonomy
@@ -177,6 +177,50 @@ The HTML representation of the value, containing one or multiple terms, separate
 
 ***
 
+### get_value_as_string
+
+Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
+### resolve_term
+
+```php
+private resolve_term(mixed $term): mixed
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description             |
+|-----------|-----------|-------------------------|
+| `$term`   | **mixed** | Term entity or term id. |
+
+***
+
+### get_term_hierarchy_string
+
+```php
+private get_term_hierarchy_string(\Tainacan\Entities\Term $term): string
+```
+
+**Parameters:**
+
+| Parameter | Type                        | Description |
+|-----------|-----------------------------|-------------|
+| `$term`   | **\Tainacan\Entities\Term** |             |
+
+***
+
 ### render_terms_flat_list
 
 Renders a flat <ul><li> list of the given terms only (no ancestors, no nesting).
@@ -254,30 +298,30 @@ HTML fragment.
 ### get_term_hierarchy_html
 
 ```php
-private get_term_hierarchy_html(\Tainacan\Entities\Term $term, \Tainacan\Entities\Item $item = null): mixed
+private get_term_hierarchy_html(\Tainacan\Entities\Term $term, ?\Tainacan\Entities\Item $item = null): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type                        | Description |
-|-----------|-----------------------------|-------------|
-| `$term`   | **\Tainacan\Entities\Term** |             |
-| `$item`   | **\Tainacan\Entities\Item** |             |
+| Parameter | Type                         | Description |
+|-----------|------------------------------|-------------|
+| `$term`   | **\Tainacan\Entities\Term**  |             |
+| `$item`   | **?\Tainacan\Entities\Item** |             |
 
 ***
 
 ### term_to_html
 
 ```php
-private term_to_html(mixed $term, \Tainacan\Entities\Item $item = null): mixed
+private term_to_html(mixed $term, ?\Tainacan\Entities\Item $item = null): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type                        | Description |
-|-----------|-----------------------------|-------------|
-| `$term`   | **mixed**                   |             |
-| `$item`   | **\Tainacan\Entities\Item** |             |
+| Parameter | Type                         | Description |
+|-----------|------------------------------|-------------|
+| `$term`   | **mixed**                    |             |
+| `$item`   | **?\Tainacan\Entities\Item** |             |
 
 ***
 

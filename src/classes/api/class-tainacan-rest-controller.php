@@ -236,6 +236,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 				continue;
 			}
 
+			// A clause must be an array; anything else is dropped, as the other tax_query loops do
+			if ( ! is_array($tax_query) ) {
+				continue;
+			}
+
 			// Nested group (relation plus indexed clauses): convert its clauses recursively
 			if ( \Tainacan\Repositories\Repository::is_query_group($tax_query) ) {
 				$new_tax_query[] = $this->convert_tax_query_like_clauses($tax_query, $args);

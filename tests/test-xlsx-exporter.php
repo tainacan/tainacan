@@ -133,5 +133,62 @@ class TAINACAN_XLSX_Exporter extends TAINACAN_UnitTestCase {
 		$flattened = $this->flatten_rows( $resumed_rows );
 		$this->assertContains( 'resume-marker', $flattened );
 		$this->assertContains( 'second-batch', $flattened );
+		$this->assertSame( $first_pass_rows, array_slice( $resumed_rows, 0, count( $first_pass_rows ), true ) );
+	}
+
+	/**
+	 * Values the exporter writes with setCellValue(), classified by
+	 * PhpSpreadsheet's default value binder. A library bump that retypes
+	 * these cells changes what a collection export contains.
+	 */
+	public function test_xlsx_round_trip_keeps_binder_cell_types() {
+		list( $collection ) = $this->create_collection_with_item();
+		$exporter = $this->create_xlsx_exporter( $collection, 1 );
+		$exporter->process_collections();
+
+		$path = $exporter->get_file_path();
+		$before = $this->load_exported_sheet( $path );
+
+		$probes = array(
+			'00123',
+			'1234567890123456',
+			'42',
+			'=1+1',
+			'plain text',
+			'a||b',
+			'2020-01-02',
+			'true',
+			'Blue glaze',
+			'000',
+			'0',
+			'false',
+			' 42',
+			'hello, world',
+		);
+		$exporter->initialize_writer();
+		$exporter->addRowToSheet( $probes );
+		$exporter->finalize_writer();
+
+		$after = $this->load_exported_sheet( $path );
+		$this->assertSame( $before, array_slice( $after, 0, count( $before ), true ) );
+
+		$last = array_values( end( $after ) );
+		$expected = array(
+			'00123',
+			'1234567890123456',
+			'42',
+			'2',
+			'plain text',
+			'a||b',
+			'2020-01-02',
+			'true',
+			'Blue glaze',
+			'000',
+			'0',
+			'false',
+			' 42',
+			'hello, world',
+		);
+		$this->assertSame( $expected, array_slice( $last, 0, count( $expected ) ) );
 	}
 }

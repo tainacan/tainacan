@@ -40,6 +40,9 @@ class Exporter_Handler {
 			'manual_collection' => false
 		]);
 
+		// PhpSpreadsheet 5.9+ requires PHP 8.2, but the writer and reader used
+		// here still run on PHP 8.1. Helper/Handler.php is the only file that
+		// does not parse on 8.1, and this exporter never loads it.
 		if ( version_compare( PHP_VERSION, '8.1', '>=' ) ) {
 			$this->register_exporter([
 				'name' => 'XLSX',
