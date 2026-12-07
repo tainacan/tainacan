@@ -1225,6 +1225,245 @@ class ImporterTests extends TAINACAN_UnitTestCase {
 	}
 
 	/**
+	 * A saved match for a header this file does not have is kept for a later
+	 * file, and this run does not report it as missing. The screen never
+	 * listed that header, so the submission omits it.
+	 *
+	 * @group importer
+	 */
+	public function test_saved_mapping_for_absent_column_is_kept_and_not_logged() {
+		list( $importer_instance, $file_name ) = $this->open_csv_importer(
+			array( 'Subject' ),
+			array(
+				array( 'Alpha' ),
+				array( 'Beta' ),
+			)
+		);
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Absent saved columns',
+				'status' => 'publish',
+			),
+			true
+		);
+		$signature  = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Data de assinatura',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+		$group      = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Group',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+
+		$ids             = $this->core_metadata_ids( $collection );
+		$stale_title     = 'Title|core_title|display_yes';
+		$stale_signature = 'Data de assinatura|text|display_no';
+		$stale_group     = array(
+			'Group|compound|display_no' => array(
+				$signature->get_id() => 'Child',
+			),
+		);
+
+		$importer_instance->save_mapping(
+			$collection->get_id(),
+			array(
+				$ids['title']        => $stale_title,
+				$signature->get_id() => $stale_signature,
+				$group->get_id()     => $stale_group,
+				$ids['description']  => 'Subject',
+			)
+		);
+
+		// What the mapping screen sends: Subject is on screen, the others are not.
+		$importer_instance->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'mapping'     => array(
+					$ids['description'] => 'Subject',
+				),
+				'total_items' => 2,
+			)
+		);
+
+		while ( $importer_instance->run() ) {
+			continue;
+		}
+
+		$descriptions = array();
+		foreach ( \Tainacan\Repositories\Items::get_instance()->fetch( array(), $collection, 'OBJECT' ) as $item ) {
+			$descriptions[] = $item->get_description();
+		}
+		sort( $descriptions );
+		$this->assertEquals( array( 'Alpha', 'Beta' ), $descriptions );
+
+		$messages = $this->importer_error_messages( $importer_instance );
+		$this->assertNotContains( 'Mapped column "' . $stale_title . '" was not found in the CSV header.', $messages );
+		$this->assertNotContains( 'Mapped column "' . $stale_signature . '" was not found in the CSV header.', $messages );
+		$this->assertNotContains( 'Mapped column "Group|compound|display_no" was not found in the CSV header.', $messages );
+
+		$saved = $importer_instance->get_mapping( $collection->get_id() );
+		$this->assertSame( $stale_title, $saved[ $ids['title'] ] );
+		$this->assertSame( $stale_signature, $saved[ $signature->get_id() ] );
+		$this->assertEquals( $stale_group, $saved[ $group->get_id() ] );
+		$this->assertSame( 'Subject', $saved[ $ids['description'] ] );
+
+		unlink( $file_name );
+	}
+
+	/**
+	 * A column this file lists is decided by the submission. Clearing it on
+	 * the screen drops that saved match. A header the file does not have stays.
+	 *
+	 * @group importer
+	 */
+	public function test_submitted_mapping_replaces_columns_present_in_the_file() {
+		list( $importer_instance, $file_name ) = $this->open_csv_importer(
+			array( 'Column 1', 'Column 2' ),
+			array(
+				array( 'First title', 'First description' ),
+				array( 'Second title', 'Second description' ),
+			)
+		);
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Replace visible mapping',
+				'status' => 'publish',
+			),
+			true
+		);
+		$signature  = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Data de assinatura',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+
+		$ids             = $this->core_metadata_ids( $collection );
+		$stale_signature = 'Data de assinatura|text|display_no';
+		$importer_instance->save_mapping(
+			$collection->get_id(),
+			array(
+				$ids['description']  => 'Column 2',
+				$signature->get_id() => $stale_signature,
+			)
+		);
+
+		// Column 2 was cleared. Column 1 is newly mapped to the title.
+		$importer_instance->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'mapping'     => array(
+					$ids['title'] => 'Column 1',
+				),
+				'total_items' => 2,
+			)
+		);
+
+		while ( $importer_instance->run() ) {
+			continue;
+		}
+
+		$titles = array();
+		foreach ( \Tainacan\Repositories\Items::get_instance()->fetch( array(), $collection, 'OBJECT' ) as $item ) {
+			$titles[] = $item->get_title();
+			$this->assertSame( '', $item->get_description() );
+		}
+		sort( $titles );
+		$this->assertEquals( array( 'First title', 'Second title' ), $titles );
+
+		$messages = $this->importer_error_messages( $importer_instance );
+		$this->assertNotContains( 'Mapped column "' . $stale_signature . '" was not found in the CSV header.', $messages );
+
+		$saved = $importer_instance->get_mapping( $collection->get_id() );
+		$this->assertSame( 'Column 1', $saved[ $ids['title'] ] );
+		$this->assertSame( $stale_signature, $saved[ $signature->get_id() ] );
+		$this->assertArrayNotHasKey( $ids['description'], $saved );
+
+		unlink( $file_name );
+	}
+
+	/**
+	 * Choosing a title column replaces the saved title match, including one
+	 * whose header is not in this file. Skip would omit that header instead.
+	 *
+	 * @group importer
+	 */
+	public function test_reassigning_title_replaces_saved_match_for_absent_header() {
+		list( $importer_instance, $file_name ) = $this->open_csv_importer(
+			array( 'Nome' ),
+			array(
+				array( 'Item one' ),
+			)
+		);
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Replace stale title',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$ids         = $this->core_metadata_ids( $collection );
+		$stale_title = 'Title|core_title|display_yes';
+		$importer_instance->save_mapping(
+			$collection->get_id(),
+			array(
+				$ids['title'] => $stale_title,
+			)
+		);
+
+		$importer_instance->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'mapping'     => array(
+					$ids['title'] => 'Nome',
+				),
+				'total_items' => 1,
+			)
+		);
+
+		while ( $importer_instance->run() ) {
+			continue;
+		}
+
+		$items = \Tainacan\Repositories\Items::get_instance()->fetch( array(), $collection, 'OBJECT' );
+		$this->assertEquals( 1, count( $items ) );
+		$item = array_shift( $items );
+		$this->assertSame( 'Item one', $item->get_title() );
+
+		$messages = $this->importer_error_messages( $importer_instance );
+		$this->assertNotContains( 'Mapped column "' . $stale_title . '" was not found in the CSV header.', $messages );
+
+		$saved = $importer_instance->get_mapping( $collection->get_id() );
+		$this->assertSame( 'Nome', $saved[ $ids['title'] ] );
+		$this->assertEquals( 1, count( $saved ) );
+
+		unlink( $file_name );
+	}
+
+	/**
 	 * Bytes 0x80 and 0x93/0x94 are a euro sign and curly quotes in Windows-1252,
 	 * and C1 controls in ISO-8859-1. Automatic header decoding must keep the
 	 * Windows-1252 characters.
@@ -1839,6 +2078,56 @@ class ImporterTests extends TAINACAN_UnitTestCase {
 	}
 
 	/**
+	 * Opens a CSV importer on a fixture stored in the uploads directory.
+	 *
+	 * @param string[] $headers Header cells.
+	 * @param array[]  $rows    Data rows.
+	 * @return array Importer instance and the uploads path of the fixture.
+	 */
+	private function open_csv_importer( array $headers, array $rows ) {
+		$handler      = \Tainacan\Importer_Handler::get_instance();
+		$csv_importer = $handler->initialize_importer( 'csv' );
+		$handler->save_importer_instance( $csv_importer );
+		$importer_instance = $handler->get_importer_instance_by_session_id( $csv_importer->get_id() );
+
+		$file_name = $this->write_csv_fixture(
+			'demosaved-' . uniqid( '', true ) . '.csv',
+			$headers,
+			$rows
+		);
+		$file_name = $this->move_source_into_uploads( $file_name );
+		$this->assertNotFalse( $file_name );
+		$importer_instance->set_tmp_file( $file_name );
+
+		return array( $importer_instance, $file_name );
+	}
+
+	/**
+	 * Core title and description ids for a collection.
+	 *
+	 * @param \Tainacan\Entities\Collection $collection Collection that owns the metadata.
+	 * @return array Title and description metadatum ids.
+	 */
+	private function core_metadata_ids( $collection ) {
+		$ids = array(
+			'title'       => null,
+			'description' => null,
+		);
+		foreach ( \Tainacan\Repositories\Metadata::get_instance()->fetch_by_collection( $collection ) as $metadatum ) {
+			if ( $metadatum->get_metadata_type() === 'Tainacan\Metadata_Types\Core_Title' ) {
+				$ids['title'] = $metadatum->get_id();
+			} elseif ( $metadatum->get_metadata_type() === 'Tainacan\Metadata_Types\Core_Description' ) {
+				$ids['description'] = $metadatum->get_id();
+			}
+		}
+		$this->assertNotNull( $ids['title'] );
+		$this->assertNotNull( $ids['description'] );
+		return $ids;
+	}
+
+	/**
+	 * Error log messages recorded by an importer.
+	 *
 	 * @param \Tainacan\Importer\Importer $importer Importer instance.
 	 * @return string[]
 	 */

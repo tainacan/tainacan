@@ -645,25 +645,88 @@ export default {
         getChildOfSelectedCompoundMetadata(sourceMetadatum) {
             return this.collectionMetadata.filter((metadatum) => metadatum.parent == this.checkCurrentSelectedCollectionMetadatum(Object.entries(sourceMetadatum)[0][0], true));
         },
-        onRunImporter(skipTitleCheck) {
+        mappedHeaderName(mappingValue) {
+            if (typeof mappingValue === 'string')
+                return mappingValue;
 
-            if (skipTitleCheck !== true) {
-                let coreTitleIndex = this.collectionMetadata.findIndex((metadatum) => metadatum.metadata_type == 'Tainacan\\Metadata_Types\\Core_Title');
-                if (coreTitleIndex >= 0 &&
-                    this.mappedCollection &&
-                    this.mappedCollection.mapping &&
-                    !this.mappedCollection.mapping[this.collectionMetadata[coreTitleIndex].id]
-                ) {
-                    this._titlePromptModalTrigger = this.$modalFocusA11y.captureTrigger();
-                    this.showTitlePromptModal = true;
-                    return;     
-                }
+            if (mappingValue && typeof mappingValue === 'object') {
+                const keys = Object.keys(mappingValue);
+                return keys.length ? keys[0] : undefined;
             }
-        
+
+            return undefined;
+        },
+        sourceHeaderName(source) {
+            if (typeof source === 'string')
+                return source;
+
+            if (source && typeof source === 'object') {
+                const keys = Object.keys(source);
+                return keys.length ? keys[0] : undefined;
+            }
+
+            return undefined;
+        },
+        // A saved match counts only when its column is listed on this screen.
+        mappingValueIsOnScreen(mappingValue) {
+            const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
+            const header = this.mappedHeaderName(mappingValue);
+            if (header === undefined || header === '' || !Array.isArray(sourceMetadata))
+                return false;
+
+            return sourceMetadata.some((source) => this.sourceHeaderName(source) === header);
+        },
+        // Columns from an earlier file stay in the collection meta. This run
+        // sends only the columns on screen. An empty source list is left as it
+        // is, so a run before the file fields load does not wipe the saved map.
+        mappingForCurrentSource() {
+            const mapping = this.mappedCollection && this.mappedCollection.mapping;
+            const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
+            if (!mapping || typeof mapping !== 'object')
+                return {};
+
+            if (!Array.isArray(sourceMetadata) || sourceMetadata.length === 0)
+                return Object.assign({}, mapping);
+
+            const filtered = {};
+            Object.keys(mapping).forEach((key) => {
+                if (this.mappingValueIsOnScreen(mapping[key]))
+                    filtered[key] = mapping[key];
+            });
+            return filtered;
+        },
+        // A title saved against a header this file does not have still opens
+        // the prompt. Skipping it omits that header from this run.
+        coreTitleNeedsPrompt() {
+            const mapping = this.mappedCollection && this.mappedCollection.mapping;
+            const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
+            if (!Array.isArray(this.collectionMetadata) || !mapping || typeof mapping !== 'object')
+                return false;
+
+            const coreTitle = this.collectionMetadata.find((metadatum) => metadatum && metadatum.metadata_type === 'Tainacan\\Metadata_Types\\Core_Title');
+            if (!coreTitle)
+                return false;
+
+            if (!Array.isArray(sourceMetadata) || sourceMetadata.length === 0)
+                return !mapping[coreTitle.id];
+
+            return !this.mappingValueIsOnScreen(mapping[coreTitle.id]);
+        },
+        onRunImporter(skipTitleCheck) {
+            if (skipTitleCheck !== true && this.coreTitleNeedsPrompt()) {
+                this._titlePromptModalTrigger = this.$modalFocusA11y.captureTrigger();
+                this.showTitlePromptModal = true;
+                return;
+            }
+
             this.isLoadingRun = true;
             this.formErrorMessage = '';
 
-            this.updateImporterCollection({ sessionId: this.sessionId, collection: this.mappedCollection })
+            const collection = Object.assign({}, this.mappedCollection, {
+                mapping: this.mappingForCurrentSource()
+            });
+
+            this.updateImporterCollection({ sessionId: this.sessionId, collection: collection })
                 .then(updatedImporter => {    
                     this.importer = updatedImporter;
                     this.finishRunImporter();
