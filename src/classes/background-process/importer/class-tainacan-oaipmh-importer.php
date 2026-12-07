@@ -106,19 +106,6 @@ class Oaipmh_Importer extends Importer {
 		'dc:rights',
 	];
 
-	protected $steps = [
-		[
-			'name' => 'Read set names',
-			'progress_label' => 'Reading set names',
-			'callback' => 'read_set_names'
-		],
-		[
-			'name' => 'Import Items',
-			'progress_label' => 'Importing Items',
-			'callback' => 'process_collections'
-		],
-	];
-
 	/**
 	 * Metadatum entities of the mapping, cached while one page is inserted.
 	 *
@@ -142,6 +129,21 @@ class Oaipmh_Importer extends Importer {
 
 	public function __construct( $attributes = array() ) {
 		parent::__construct( $attributes );
+
+		// __() is not valid in a property default. These labels are shown under the progress bar,
+		// after the already translated "Step N of M".
+		$this->steps = [
+			[
+				'name' => __( 'Read set names', 'tainacan' ),
+				'progress_label' => __( 'Reading set names', 'tainacan' ),
+				'callback' => 'read_set_names'
+			],
+			[
+				'name' => __( 'Import Items', 'tainacan' ),
+				'progress_label' => __( 'Importing Items', 'tainacan' ),
+				'callback' => 'process_collections'
+			],
+		];
 
 		$this->set_default_options([
 			'source'   => 'set',
