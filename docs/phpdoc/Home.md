@@ -600,15 +600,18 @@ classDiagram
 ```
 #### Classes
 
-| Class                                                              | Description   |
-|--------------------------------------------------------------------|---------------|
-| [`CSV`](./classes/Tainacan/Importer/CSV.md)                           |               |
-| [`Flickr_Importer`](./classes/Tainacan/Importer/Flickr_Importer.md)   |               |
-| [`Importer`](./classes/Tainacan/Importer/Importer.md)                 |               |
-| [`Oaipmh_Importer`](./classes/Tainacan/Importer/Oaipmh_Importer.md)   |               |
-| [`Term_Importer`](./classes/Tainacan/Importer/Term_Importer.md)       |               |
-| [`Test_Importer`](./classes/Tainacan/Importer/Test_Importer.md)       | Test Importer |
-| [`Youtube_Importer`](./classes/Tainacan/Importer/Youtube_Importer.md) |               |
+| Class                                                              | Description                                                                                                                                                                                                                                                                                                                                                        |
+|--------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`CSV`](./classes/Tainacan/Importer/CSV.md)                           |                                                                                                                                                                                                                                                                                                                                                                    |
+| [`Flickr_Importer`](./classes/Tainacan/Importer/Flickr_Importer.md)   |                                                                                                                                                                                                                                                                                                                                                                    |
+| [`Importer`](./classes/Tainacan/Importer/Importer.md)                 |                                                                                                                                                                                                                                                                                                                                                                    |
+| [`Oaipmh_Importer`](./classes/Tainacan/Importer/Oaipmh_Importer.md)   | Imports the records of an OAI-PMH 2.0 data provider (`oai_dc` format) as items of ONE
+collection chosen by the user, through the standard importer flow: the user picks the
+destination collection and maps the Dublin Core elements to its metadata (manual collection
+and manual mapping, as in the CSV importer). The background job never creates collections. |
+| [`Term_Importer`](./classes/Tainacan/Importer/Term_Importer.md)       |                                                                                                                                                                                                                                                                                                                                                                    |
+| [`Test_Importer`](./classes/Tainacan/Importer/Test_Importer.md)       | Test Importer                                                                                                                                                                                                                                                                                                                                                      |
+| [`Youtube_Importer`](./classes/Tainacan/Importer/Youtube_Importer.md) |                                                                                                                                                                                                                                                                                                                                                                    |
 
 ### \Tainacan\Integrations
 
