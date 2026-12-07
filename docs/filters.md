@@ -3120,6 +3120,68 @@ Source: [class-tainacan-filters.php](https://github.com/tainacan/tainacan/blob/m
 ---------------------------------
 <br>
 
+## `tainacan-oaipmh-importer-max-set-pages` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`self::MAX_SET_PAGES` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 453](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L453-L453)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-sslverify` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`true` |  | 
+`$url` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1169](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1169-L1169)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-max-response-size` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`16 * MB_IN_BYTES` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1216](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1216-L1216)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-retry-wait` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`10 * $attempts` |  | 
+`$attempts` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1282](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1282-L1282)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-max-sleep` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`self::MAX_SLEEP_PER_ITERATION` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1313](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1313-L1313)
+
+---------------------------------
+<br>
+
 ## `tainacan_background_process_query_url` <!-- {docsify-ignore} -->
 
 *Filters the query URL used to dispatch background processes.*
