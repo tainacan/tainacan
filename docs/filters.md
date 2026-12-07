@@ -5543,7 +5543,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `!$search_each_word_by_default` |  | 
 
-Source: [class-tainacan-search-engine.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php), [line 464](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php#L464-L474)
+Source: [class-tainacan-search-engine.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php), [line 519](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php#L519-L529)
 
 ---------------------------------
 <br>
