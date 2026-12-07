@@ -27,25 +27,23 @@
                     role="radiogroup"
                     aria-labelledby="advanced-search-relation-label"
                     class="advanced-search-relation-options">
-                <b-radio-button
+                <b-radio
                         id="advanced-search-relation-and"
                         name="advanced-search-relation"
                         native-value="AND"
-                        size="is-small"
                         :model-value="effectiveRelation"
                         @update:model-value="setRelation">
                     {{ $i18n.get('label_match_all_criteria') }}
-                </b-radio-button>
-                <b-radio-button
+                </b-radio>
+                <b-radio
                         id="advanced-search-relation-or"
                         name="advanced-search-relation"
                         native-value="OR"
-                        size="is-small"
                         :disabled="hasMixedCriteriaKinds"
                         :model-value="effectiveRelation"
                         @update:model-value="setRelation">
                     {{ $i18n.get('label_match_any_criteria') }}
-                </b-radio-button>
+                </b-radio>
             </div>
             <p
                     v-if="hasMixedCriteriaKinds"
@@ -1029,7 +1027,12 @@
                 .advanced-search-relation-options {
                     display: flex;
                     flex-wrap: wrap;
-                    gap: 0.25em;
+                    gap: 0.25em 1.25em;
+                    font-size: 0.875em;
+
+                    .b-radio.radio {
+                        margin: 0;
+                    }
                 }
                 .help {
                     margin-top: 0.375em;
