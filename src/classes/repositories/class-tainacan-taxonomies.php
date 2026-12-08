@@ -362,8 +362,11 @@ class Taxonomies extends Repository {
 		}
 
 		//$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id );
-		// issue #1346: explicitly unregister the taxonomy when it is no longer used by the collection.
-		$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, true );
+		// issue #1346: only unregister the taxonomy from the collection when
+		// there is no other active metadatum using the same taxonomy.
+		if ( empty( $remaining_metadata ) ) {
+			$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, true );
+		}
 	}
 	
 	/*public function update_taxonomy_registry_for_collection($taxonomy_id, $collection_id) {
@@ -400,11 +403,15 @@ class Taxonomies extends Repository {
 		}
 
 		$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
+
+		// issue #1346: include the collection itself when registering or unregistering
+		// the taxonomy, not only its descendant collections.
 		$children_ids = $Tainacan_Collections->get_descendants_ids( $collection_id );
+		$collections_ids = array_merge( [ $collection_id ], $children_ids );
 
 		$tax_slug = Entities\Taxonomy::$db_identifier_prefix . $taxonomy_id;
 
-		foreach ( $children_ids as $child_id ) {
+		foreach ( $collections_ids as $child_id ) {
 			$collection_slug =
 				Entities\Collection::$db_identifier_prefix .
 				$child_id .
