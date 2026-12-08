@@ -288,18 +288,34 @@ class Taxonomies extends Repository {
 
 	public function added_collection( $taxonomy_id, $collection_id ) {
 		$id = $taxonomy_id;
-		if ( ! empty( $id ) && is_numeric( $id ) && is_numeric($collection_id) ) {
+
+		if ( ! empty( $id ) && is_numeric( $id ) && is_numeric( $collection_id ) ) {
 			$tax = $this->fetch( (int) $id );
 
 			if ( $tax instanceof Entities\Taxonomy ) {
 				$tax->add_collection_id( $collection_id );
-				
-				if ( $tax->validate() )
+
+				if ( $tax->validate() ) {
 					$this->insert( $tax );
+
+					// issue #1346: inserting the taxonomy re-registers it and clears
+					// previous collection object-type associations. Restore all
+					// collections currently related to this taxonomy.
+					foreach ( $tax->get_collections_ids() as $related_collection_id ) {
+						$this->update_taxonomy_registry_for_collection(
+							$taxonomy_id,
+							$related_collection_id,
+							false
+						);
+					}
+				}
 			}
+
+			return;
 		}
-		//$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
-		// issue #1346: explicitly register the taxonomy when it is added to a collection.
+
+		// issue #1346: repository-level metadata must still update
+		// the taxonomy registry for all collections.
 		$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, false );
 	}
 
