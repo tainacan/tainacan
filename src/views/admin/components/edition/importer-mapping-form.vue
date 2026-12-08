@@ -226,7 +226,7 @@
                 <div class="control">
                     <button
                             id="button-submit-importer-mapping"
-                            :disabled="sessionId == undefined || importer == undefined"
+                            :disabled="!canRunImporter"
                             :class="{ 'is-loading': isLoadingRun, 'is-success': !isLoadingRun }"
                             class="button"
                             @click.prevent="onRunImporter">{{ $i18n.get('run') }}</button>
@@ -407,6 +407,8 @@ export default {
             importer: null,
             isLoading: false,
             isLoadingSourceInfo: false,
+            isFetchingCollectionMetadata: false,
+            mappingLoaded: false,
             isLoadingRun: false,
             mappedCollection: {
                 'id': Number,
@@ -438,6 +440,14 @@ export default {
         }),
         collectionNonChildMetadata() {
             return Array.isArray(this.collectionMetadata) ? this.collectionMetadata.filter((metadatum) => !this.checkIfMetadatumIsChild(metadatum)) : [];
+        },
+        canRunImporter() {
+            return this.sessionId != undefined
+                && this.importer != undefined
+                && this.importerSourceInfo != null
+                && this.mappingLoaded
+                && !this.isLoadingSourceInfo
+                && !this.isFetchingCollectionMetadata;
         }
     },
     created() {
@@ -573,6 +583,7 @@ export default {
                             .then(res => {
                                 if (res)
                                     this.mappedCollection['mapping'] = res;
+                                this.mappingLoaded = true;
                             })
                             .catch((error) => {
                                 this.applyApiFormError(error);
@@ -645,25 +656,79 @@ export default {
         getChildOfSelectedCompoundMetadata(sourceMetadatum) {
             return this.collectionMetadata.filter((metadatum) => metadatum.parent == this.checkCurrentSelectedCollectionMetadatum(Object.entries(sourceMetadatum)[0][0], true));
         },
-        onRunImporter(skipTitleCheck) {
+        headerName(value) {
+            if (typeof value === 'string')
+                return value;
 
-            if (skipTitleCheck !== true) {
-                let coreTitleIndex = this.collectionMetadata.findIndex((metadatum) => metadatum.metadata_type == 'Tainacan\\Metadata_Types\\Core_Title');
-                if (coreTitleIndex >= 0 &&
-                    this.mappedCollection &&
-                    this.mappedCollection.mapping &&
-                    !this.mappedCollection.mapping[this.collectionMetadata[coreTitleIndex].id]
-                ) {
-                    this._titlePromptModalTrigger = this.$modalFocusA11y.captureTrigger();
-                    this.showTitlePromptModal = true;
-                    return;     
-                }
+            if (value && typeof value === 'object') {
+                const keys = Object.keys(value);
+                return keys.length ? keys[0] : undefined;
             }
-        
+
+            return undefined;
+        },
+        // A saved match counts only when its column is listed on this screen.
+        // A loaded empty list means the file has no regular columns.
+        mappingValueIsOnScreen(mappingValue) {
+            const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
+            const header = this.headerName(mappingValue);
+            if (header === undefined || header === '' || !Array.isArray(sourceMetadata))
+                return false;
+
+            return sourceMetadata.some((source) => this.headerName(source) === header);
+        },
+        // Columns from an earlier file stay in the collection meta. This run
+        // sends only the columns on screen. Before source info loads there is
+        // no list to compare, so the saved map is left unchanged.
+        mappingForCurrentSource() {
+            const mapping = this.mappedCollection && this.mappedCollection.mapping;
+            const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
+            if (!mapping || typeof mapping !== 'object')
+                return {};
+
+            if (!Array.isArray(sourceMetadata))
+                return Object.assign({}, mapping);
+
+            const filtered = {};
+            Object.keys(mapping).forEach((key) => {
+                if (this.mappingValueIsOnScreen(mapping[key]))
+                    filtered[key] = mapping[key];
+            });
+            return filtered;
+        },
+        // A title saved against a header this file does not have still opens
+        // the prompt. Skipping it omits that header from this run. A file with
+        // no regular columns lists nothing, so a saved title still prompts.
+        coreTitleNeedsPrompt() {
+            const mapping = this.mappedCollection && this.mappedCollection.mapping;
+            const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
+            if (!Array.isArray(this.collectionMetadata) || !mapping || typeof mapping !== 'object')
+                return false;
+
+            const coreTitle = this.collectionMetadata.find((metadatum) => metadatum && metadatum.metadata_type === 'Tainacan\\Metadata_Types\\Core_Title');
+            if (!coreTitle)
+                return false;
+
+            if (!Array.isArray(sourceMetadata))
+                return !mapping[coreTitle.id];
+
+            return !this.mappingValueIsOnScreen(mapping[coreTitle.id]);
+        },
+        onRunImporter(skipTitleCheck) {
+            if (skipTitleCheck !== true && this.coreTitleNeedsPrompt()) {
+                this._titlePromptModalTrigger = this.$modalFocusA11y.captureTrigger();
+                this.showTitlePromptModal = true;
+                return;
+            }
+
             this.isLoadingRun = true;
             this.formErrorMessage = '';
 
-            this.updateImporterCollection({ sessionId: this.sessionId, collection: this.mappedCollection })
+            const collection = Object.assign({}, this.mappedCollection, {
+                mapping: this.mappingForCurrentSource()
+            });
+
+            this.updateImporterCollection({ sessionId: this.sessionId, collection: collection })
                 .then(updatedImporter => {    
                     this.importer = updatedImporter;
                     this.finishRunImporter();

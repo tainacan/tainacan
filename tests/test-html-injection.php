@@ -77,7 +77,7 @@ class TAINACAN_HTML_Injection extends TAINACAN_UnitTestCase
         );
 
         $item = $Tainacan_Items->fetch($item->get_id());
-        $this->assertEquals($item->get_title(), 'title item console.log("XSS")');
+        $this->assertEquals($item->get_title(), $this->expected_after_kses('title item console.log("XSS")', 'title item'));
         $this->assertEquals($item->get_description(), $this->expected_desc);
 
         $this->item = $item;
@@ -145,7 +145,7 @@ class TAINACAN_HTML_Injection extends TAINACAN_UnitTestCase
 		$item_metadata->validate();
 		$item_metadata = $Tainacan_Item_Metadata->insert($item_metadata);
 
-		$this->assertEquals($item_metadata->get_value(), "alert('XSS')");
+		$this->assertEquals($item_metadata->get_value(), $this->expected_after_kses("alert('XSS')", ''));
 
 		$item_metadata->set_value($this->link);
 		$item_metadata->validate();
@@ -155,7 +155,7 @@ class TAINACAN_HTML_Injection extends TAINACAN_UnitTestCase
 		$item_metadata->set_value($this->css);
 		$item_metadata->validate();
 		$item_metadata = $Tainacan_Item_Metadata->update($item_metadata);
-		$this->assertEquals($item_metadata->get_value(), 'my text along with some style a { display: none }');
+		$this->assertEquals($item_metadata->get_value(), $this->expected_after_kses('my text along with some style a { display: none }', 'my text along with some style'));
 
 		$item_metadata->set_value($this->iframe);
 		$item_metadata->validate();
@@ -189,6 +189,23 @@ class TAINACAN_HTML_Injection extends TAINACAN_UnitTestCase
 
 		$this->assertSame( 'Collection Tainacan', $collection->get_name() );
 		$this->assertSame( 'Description ' . $link, $collection->get_description() );
+	}
+
+	/**
+	 * Text left behind when a disallowed script or style tag is removed.
+	 *
+	 * WordPress 7.2 sanitizes HTML with the HTML API and drops the contents
+	 * of those tags. Older releases leave the contents in place.
+	 *
+	 * @param string $legacy   Value expected before WordPress 7.2.
+	 * @param string $current  Value expected when the HTML API sanitizer is active.
+	 * @return string
+	 */
+	private function expected_after_kses( $legacy, $current ) {
+		if ( function_exists( 'wp_sanitize_html_kses' ) && ! apply_filters( 'wp_kses_force_legacy_parser', true ) ) {
+			return $current;
+		}
+		return $legacy;
 	}
 
 	public function test_text_metadata_removes_links_and_core_description_keeps_them() {
