@@ -226,7 +226,7 @@
                 <div class="control">
                     <button
                             id="button-submit-importer-mapping"
-                            :disabled="sessionId == undefined || importer == undefined"
+                            :disabled="!canRunImporter"
                             :class="{ 'is-loading': isLoadingRun, 'is-success': !isLoadingRun }"
                             class="button"
                             @click.prevent="onRunImporter">{{ $i18n.get('run') }}</button>
@@ -407,6 +407,8 @@ export default {
             importer: null,
             isLoading: false,
             isLoadingSourceInfo: false,
+            isFetchingCollectionMetadata: false,
+            mappingLoaded: false,
             isLoadingRun: false,
             mappedCollection: {
                 'id': Number,
@@ -438,6 +440,14 @@ export default {
         }),
         collectionNonChildMetadata() {
             return Array.isArray(this.collectionMetadata) ? this.collectionMetadata.filter((metadatum) => !this.checkIfMetadatumIsChild(metadatum)) : [];
+        },
+        canRunImporter() {
+            return this.sessionId != undefined
+                && this.importer != undefined
+                && this.importerSourceInfo != null
+                && this.mappingLoaded
+                && !this.isLoadingSourceInfo
+                && !this.isFetchingCollectionMetadata;
         }
     },
     created() {
@@ -573,6 +583,7 @@ export default {
                             .then(res => {
                                 if (res)
                                     this.mappedCollection['mapping'] = res;
+                                this.mappingLoaded = true;
                             })
                             .catch((error) => {
                                 this.applyApiFormError(error);
@@ -645,47 +656,37 @@ export default {
         getChildOfSelectedCompoundMetadata(sourceMetadatum) {
             return this.collectionMetadata.filter((metadatum) => metadatum.parent == this.checkCurrentSelectedCollectionMetadatum(Object.entries(sourceMetadatum)[0][0], true));
         },
-        mappedHeaderName(mappingValue) {
-            if (typeof mappingValue === 'string')
-                return mappingValue;
+        headerName(value) {
+            if (typeof value === 'string')
+                return value;
 
-            if (mappingValue && typeof mappingValue === 'object') {
-                const keys = Object.keys(mappingValue);
-                return keys.length ? keys[0] : undefined;
-            }
-
-            return undefined;
-        },
-        sourceHeaderName(source) {
-            if (typeof source === 'string')
-                return source;
-
-            if (source && typeof source === 'object') {
-                const keys = Object.keys(source);
+            if (value && typeof value === 'object') {
+                const keys = Object.keys(value);
                 return keys.length ? keys[0] : undefined;
             }
 
             return undefined;
         },
         // A saved match counts only when its column is listed on this screen.
+        // A loaded empty list means the file has no regular columns.
         mappingValueIsOnScreen(mappingValue) {
             const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
-            const header = this.mappedHeaderName(mappingValue);
+            const header = this.headerName(mappingValue);
             if (header === undefined || header === '' || !Array.isArray(sourceMetadata))
                 return false;
 
-            return sourceMetadata.some((source) => this.sourceHeaderName(source) === header);
+            return sourceMetadata.some((source) => this.headerName(source) === header);
         },
         // Columns from an earlier file stay in the collection meta. This run
-        // sends only the columns on screen. An empty source list is left as it
-        // is, so a run before the file fields load does not wipe the saved map.
+        // sends only the columns on screen. Before source info loads there is
+        // no list to compare, so the saved map is left unchanged.
         mappingForCurrentSource() {
             const mapping = this.mappedCollection && this.mappedCollection.mapping;
             const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
             if (!mapping || typeof mapping !== 'object')
                 return {};
 
-            if (!Array.isArray(sourceMetadata) || sourceMetadata.length === 0)
+            if (!Array.isArray(sourceMetadata))
                 return Object.assign({}, mapping);
 
             const filtered = {};
@@ -696,7 +697,8 @@ export default {
             return filtered;
         },
         // A title saved against a header this file does not have still opens
-        // the prompt. Skipping it omits that header from this run.
+        // the prompt. Skipping it omits that header from this run. A file with
+        // no regular columns lists nothing, so a saved title still prompts.
         coreTitleNeedsPrompt() {
             const mapping = this.mappedCollection && this.mappedCollection.mapping;
             const sourceMetadata = this.importerSourceInfo && this.importerSourceInfo.source_metadata;
@@ -707,7 +709,7 @@ export default {
             if (!coreTitle)
                 return false;
 
-            if (!Array.isArray(sourceMetadata) || sourceMetadata.length === 0)
+            if (!Array.isArray(sourceMetadata))
                 return !mapping[coreTitle.id];
 
             return !this.mappingValueIsOnScreen(mapping[coreTitle.id]);

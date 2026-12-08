@@ -1464,6 +1464,112 @@ class ImporterTests extends TAINACAN_UnitTestCase {
 	}
 
 	/**
+	 * A file whose header is only special_* columns lists nothing on the
+	 * mapping screen. The submission is empty, the saved matches stay, and
+	 * this run does not report them as missing.
+	 *
+	 * @group importer
+	 */
+	public function test_special_only_file_keeps_saved_mapping_and_does_not_log_it() {
+		list( $importer_instance, $file_name ) = $this->open_csv_importer(
+			array( 'special_item_id', 'special_document' ),
+			array(
+				array( '10', 'https://example.test/file.pdf' ),
+			)
+		);
+
+		$this->assertSame( array(), $importer_instance->get_source_metadata() );
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Special columns only',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$ids         = $this->core_metadata_ids( $collection );
+		$stale_title = 'Title|core_title|display_yes';
+		$importer_instance->save_mapping(
+			$collection->get_id(),
+			array(
+				$ids['title'] => $stale_title,
+			)
+		);
+
+		$importer_instance->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'mapping'     => array(),
+				'total_items' => 1,
+			)
+		);
+
+		while ( $importer_instance->run() ) {
+			continue;
+		}
+
+		$messages = $this->importer_error_messages( $importer_instance );
+		$this->assertNotContains( 'Mapped column "' . $stale_title . '" was not found in the CSV header.', $messages );
+
+		$saved = $importer_instance->get_mapping( $collection->get_id() );
+		$this->assertSame( $stale_title, $saved[ $ids['title'] ] );
+
+		unlink( $file_name );
+	}
+
+	/**
+	 * A file that cannot be read is not an empty header list. The stored map
+	 * stays as it was, including a column the submission no longer contains.
+	 *
+	 * @group importer
+	 */
+	public function test_unreadable_file_does_not_rewrite_saved_mapping() {
+		list( $importer_instance, $file_name ) = $this->open_csv_importer(
+			array( 'Column 1', 'Column 2' ),
+			array(
+				array( 'First title', 'First description' ),
+			)
+		);
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Unreadable mapping file',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$ids = $this->core_metadata_ids( $collection );
+		$importer_instance->save_mapping(
+			$collection->get_id(),
+			array(
+				$ids['title']       => 'Column 1',
+				$ids['description'] => 'Column 2',
+			)
+		);
+
+		unlink( $file_name );
+		$this->assertFileDoesNotExist( $file_name );
+
+		$importer_instance->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'mapping'     => array(
+					$ids['title'] => 'Column 1',
+				),
+				'total_items' => 1,
+			)
+		);
+
+		$saved = $importer_instance->get_mapping( $collection->get_id() );
+		$this->assertSame( 'Column 1', $saved[ $ids['title'] ] );
+		$this->assertSame( 'Column 2', $saved[ $ids['description'] ] );
+	}
+
+	/**
 	 * Bytes 0x80 and 0x93/0x94 are a euro sign and curly quotes in Windows-1252,
 	 * and C1 controls in ISO-8859-1. Automatic header decoding must keep the
 	 * Windows-1252 characters.
