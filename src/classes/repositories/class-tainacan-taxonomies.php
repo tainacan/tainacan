@@ -356,16 +356,17 @@ class Taxonomies extends Repository {
 
 					if ( $tax->validate() ) {
 						$this->insert( $tax );
+
+						// issue #1346: unregister the taxonomy only when this collection
+						// no longer has any active metadatum using it.
+						$this->update_taxonomy_registry_for_collection(
+							$taxonomy_id,
+							$collection_id,
+							true
+						);
 					}
 				}
 			}
-		}
-
-		//$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id );
-		// issue #1346: only unregister the taxonomy from the collection when
-		// there is no other active metadatum using the same taxonomy.
-		if ( empty( $remaining_metadata ) ) {
-			$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, true );
 		}
 	}
 	
