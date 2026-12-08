@@ -47,6 +47,10 @@
             "type": "string",
             "default": "search"
         },
+        "updateCurrentPage": {
+            "type": "boolean",
+            "default": false
+        },
         "showCollectionHeader": {
             "type": "boolean",
             "value": false
