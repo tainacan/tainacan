@@ -65,6 +65,14 @@ class Item_Metadata extends Repository {
 			}
 			return $item_metadata;
 		} else {
+			// A child saved without its meta id joins the compound row the item already has.
+			// Copies in the other rows are removed only after this write succeeds.
+			if ( $unique && (int) $item_metadata->get_metadatum()->get_parent() > 0 && is_null( $item_metadata->get_meta_id() ) ) {
+				$this->join_unique_compound_value( $item_metadata );
+			}
+
+			$stored_unique_compound_child = false;
+
 			if ( $unique ) {
 				$item_metadata_value = $this->sanitize_item_metadata_value( $item_metadata, $item_metadata->get_value() );
 				if ( !is_numeric($item_metadata->get_value()) && empty( $item_metadata->get_value() ) ) {
@@ -81,6 +89,9 @@ class Item_Metadata extends Repository {
 						// The child row is gone. Remember that so the returned entity
 						// does not fall back to another group's value for this metadatum.
 						$cleared_child_value = true;
+						// A parent id is set only when the row belongs to this item, so the
+						// other copies of this child can be removed now that the clear is stored.
+						$stored_unique_compound_child = (int) $item_metadata->get_parent_meta_id() > 0;
 					}
 					else
 						delete_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id() );
@@ -92,6 +103,7 @@ class Item_Metadata extends Repository {
 					);
 					if ( $owned_meta ) {
 						update_metadata_by_mid( 'post', $owned_meta->meta_id, $item_metadata_value );
+						$stored_unique_compound_child = (int) $item_metadata->get_parent_meta_id() > 0;
 					}
 				} else {
 
@@ -104,6 +116,10 @@ class Item_Metadata extends Repository {
 					if ( $item_metadata->get_metadatum()->get_parent() > 0 && is_null( $item_metadata->get_meta_id() ) ) {
 						$added_meta_id  = add_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id(), wp_slash( $item_metadata_value ) );
 						$added_compound = $this->add_compound_value( $item_metadata, $added_meta_id );
+						if ( is_int( $added_compound ) ) {
+							$item_metadata->set_parent_meta_id( $added_compound );
+							$stored_unique_compound_child = true;
+						}
 					} else {
 						update_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id(), wp_slash( $item_metadata_value ) );
 					}
@@ -128,7 +144,10 @@ class Item_Metadata extends Repository {
 					}
 				}
 			}
-			
+
+			if ( $stored_unique_compound_child ) {
+				$this->remove_child_from_other_compound_values( $item_metadata );
+			}
 		}
 		
 		do_action( 'tainacan-insert', $item_metadata );
@@ -279,6 +298,145 @@ class Item_Metadata extends Repository {
 		}
 
 		return $meta;
+	}
+
+	/**
+	 * Makes a child of a unique compound metadatum, saved without its meta ids, use the compound value
+	 * that the item already has, and the child value already stored there.
+	 *
+	 * This happens, for example, when the item form saves two fields of the compound before the answer
+	 * with the compound meta id arrives. Without it, each save adds another compound value, and only one
+	 * of them is read back. See https://github.com/tainacan/tainacan/issues/711.
+	 *
+	 * @param Entities\Item_Metadata_Entity $item_metadata The child item metadata. Its parent and meta ids are set here.
+	 *
+	 * @return void
+	 */
+	private function join_unique_compound_value( Entities\Item_Metadata_Entity $item_metadata ) {
+		$item      = $item_metadata->get_item();
+		$metadatum = $item_metadata->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return;
+		}
+
+		$compound = Metadata::get_instance()->fetch( $metadatum->get_parent() );
+
+		if ( ! $compound instanceof Entities\Metadatum || $compound->is_multiple() ) {
+			return;
+		}
+
+		$item_id = (int) $item->get_id();
+
+		if ( (int) $item_metadata->get_parent_meta_id() <= 0 ) {
+			global $wpdb;
+			// The last inserted compound row, if older versions left more than one.
+			$parent_meta_id = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT meta_id FROM $wpdb->postmeta WHERE post_id = %d AND meta_key = %s ORDER BY meta_id DESC LIMIT 1",
+					$item_id,
+					$compound->get_id()
+				)
+			);
+
+			if ( ! $parent_meta_id ) {
+				return;
+			}
+
+			$item_metadata->set_parent_meta_id( (int) $parent_meta_id );
+		}
+
+		$compound_value = $this->get_item_post_meta( $item_metadata->get_parent_meta_id(), $item_id, $compound->get_id() );
+
+		if ( ! $compound_value || ! is_array( $compound_value->meta_value ) ) {
+			return;
+		}
+
+		// A unique compound holds one value per child, so the one already there is updated.
+		foreach ( array_reverse( wp_parse_id_list( $compound_value->meta_value ) ) as $child_meta_id ) {
+			$child_meta = $this->get_item_post_meta( $child_meta_id, $item_id, $metadatum->get_id() );
+
+			if ( $child_meta ) {
+				$item_metadata->set_meta_id( (int) $child_meta->meta_id );
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Removes copies of one child of a unique compound from the item's other compound rows.
+	 *
+	 * Called only after the new value is stored on a compound row of this item. Older versions
+	 * could split a unique compound across several rows, and reading joins them, the last inserted
+	 * copy of each child winning. Without this, clearing a child would show an older copy again.
+	 * A multiple compound is left unchanged. See https://github.com/tainacan/tainacan/issues/711.
+	 *
+	 * @param Entities\Item_Metadata_Entity $item_metadata The child item metadata, already stored in the compound row it is saved in.
+	 *
+	 * @return void
+	 */
+	private function remove_child_from_other_compound_values( Entities\Item_Metadata_Entity $item_metadata ) {
+		$item      = $item_metadata->get_item();
+		$metadatum = $item_metadata->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return;
+		}
+
+		$compound = Metadata::get_instance()->fetch( $metadatum->get_parent() );
+
+		if ( ! $compound instanceof Entities\Metadatum || $compound->is_multiple() ) {
+			return;
+		}
+
+		$item_id = (int) $item->get_id();
+		$parent  = $this->get_item_post_meta( $item_metadata->get_parent_meta_id(), $item_id, $compound->get_id() );
+
+		// The row just written is the one to keep. Anything else is not a reason to delete copies.
+		if ( ! $parent ) {
+			return;
+		}
+
+		global $wpdb;
+		$child_key = (string) $metadatum->get_id();
+
+		$other_compound_meta_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT meta_id FROM $wpdb->postmeta WHERE post_id = %d AND meta_key = %s AND meta_id <> %d",
+				$item_id,
+				$compound->get_id(),
+				$parent->meta_id
+			)
+		);
+
+		foreach ( $other_compound_meta_ids as $compound_meta_id ) {
+			$compound_value = $this->get_item_post_meta( $compound_meta_id, $item_id, $compound->get_id() );
+
+			if ( ! $compound_value || ! is_array( $compound_value->meta_value ) ) {
+				continue;
+			}
+
+			$children      = wp_parse_id_list( $compound_value->meta_value );
+			$kept_children = array();
+
+			foreach ( $children as $child_meta_id ) {
+				$child_meta = $this->get_item_post_meta( $child_meta_id, $item_id, $child_key );
+
+				if ( $child_meta ) {
+					delete_metadata_by_mid( 'post', $child_meta->meta_id );
+				} else {
+					$kept_children[] = $child_meta_id;
+				}
+			}
+
+			if ( count( $kept_children ) === count( $children ) ) {
+				continue;
+			}
+
+			if ( empty( $kept_children ) ) {
+				delete_metadata_by_mid( 'post', $compound_value->meta_id );
+			} else {
+				update_metadata_by_mid( 'post', $compound_value->meta_id, $kept_children );
+			}
+		}
 	}
 
 	/**
@@ -568,7 +726,8 @@ class Item_Metadata extends Repository {
 
 			global $wpdb;
 			$rows = $wpdb->get_results(
-				$wpdb->prepare( "SELECT * FROM $wpdb->postmeta WHERE post_id = %d AND meta_key = %s", $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id() ),
+				// Ordered by creation, so multiple compound values keep their order.
+				$wpdb->prepare( "SELECT * FROM $wpdb->postmeta WHERE post_id = %d AND meta_key = %s ORDER BY meta_id ASC", $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id() ),
 				ARRAY_A );
 
 			$return_value = [];
@@ -581,8 +740,14 @@ class Item_Metadata extends Repository {
 					if ( empty($value) )
 						continue;
 					if ( $unique ) {
-						$return_value = $value;
-						break;
+						// Older versions could split a unique compound in several rows (#711). Every child
+						// is read. The copy with the highest meta_id wins: that id is the last insert, and
+						// an in-place update does not change it.
+						foreach ( $value as $child_metadatum_id => $child_item_metadata ) {
+							if ( ! isset( $return_value[ $child_metadatum_id ] ) || (int) $child_item_metadata->get_meta_id() > (int) $return_value[ $child_metadatum_id ]->get_meta_id() ) {
+								$return_value[ $child_metadatum_id ] = $child_item_metadata;
+							}
+						}
 					} else {
 						$return_value[] = $value;
 					}

@@ -377,9 +377,15 @@ class Bulk_Edit_Process extends Generic_Process {
 			$unique = !$compoundItem->is_multiple();
 			$compoundValue = $compoundItem->get_value();
 			if ( $unique && !empty($compoundValue) ) {
-				$key = array_keys($compoundValue)[0]; // get the first metadata ID, if the argument metadata does not exist
-				$parent_meta_id = $compoundValue[$key]->get_parent_meta_id();
-				return $parent_meta_id;
+				$child_id = $metadatum->get_id();
+				// A split unique compound keeps each child in its own row (#711). The first
+				// child in the merged value can belong to a different row from this one.
+				if ( isset( $compoundValue[ $child_id ] ) && $compoundValue[ $child_id ] instanceof Entities\Item_Metadata_Entity ) {
+					$parent_meta_id = (int) $compoundValue[ $child_id ]->get_parent_meta_id();
+					return $parent_meta_id > 0 ? $parent_meta_id : null;
+				}
+				// No value for this child yet. insert() joins the last inserted compound row.
+				return null;
 			} // elseif ((is_array($compoundValue) && sizeof($compoundValue) > 0))
 		}
 		return null;
