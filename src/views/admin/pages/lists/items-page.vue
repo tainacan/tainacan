@@ -619,8 +619,6 @@
                 aria-labelledby="filters-label-landmark"
                 custom-class="tainacan-modal tainacan-form filters-menu"
                 :close-button-aria-label="$i18n.get('close')"
-                @after-leave="filtersModalStateHasChanged = !filtersModalStateHasChanged"
-                @after-enter="filtersModalStateHasChanged = !filtersModalStateHasChanged"
                 @close="onFiltersModalClose()">
             <filters-items-list
                     id="filters-items-list"
@@ -655,6 +653,9 @@
             <items-status-tabs 
                     v-if="!$adminOptions.hideItemsListStatusTabs"
                     :is-repository-level="isRepositoryLevel" />
+
+            <unmanaged-items-warning
+                    v-if="!isRepositoryLevel" />
 
             <!-- FILTERS TAG LIST-->
             <template v-if="hasFiltered && !openAdvancedSearch">
@@ -737,7 +738,6 @@
                         :is-on-trash="status == 'trash'"
                         :view-mode="adminViewMode"
                         :is-repository-level="isRepositoryLevel"
-                        :filters-modal-state-has-changed="filtersModalStateHasChanged"
                         @update-is-loading="(newIsLoadingState) => isLoadingItems = newIsLoadingState" />
 
                 <!-- Empty Placeholder -->
@@ -755,7 +755,7 @@
                                 <i class="tainacan-icon tainacan-icon-30px tainacan-icon-items" />
                             </span>
                         </p>
-                        <p v-if="status == undefined || status == '' || status == 'publish,private,pending,draft'">
+                        <p v-if="status == undefined || status == '' || status == $statusHelper.getManagedItemStatusesQuery()">
                             {{ (hasFiltered || openAdvancedSearch || searchQuery) ? $i18n.get('info_no_item_found_filter') : (isSortingByCustomMetadata ? $i18n.get('info_no_item_found') : ( ($route.name == 'CollectionMyItemsPage' || $route.name == 'RepositoryMyItemsPage') ? $i18n.get('info_no_item_found_by_you') : $i18n.get('info_no_item_created') )) }}
                         </p>
                         <p v-else>
@@ -848,6 +848,7 @@
             FiltersTagsList: defineAsyncComponent(() => import('../../components/search/filters-tags-list.vue')),
             FiltersItemsList: defineAsyncComponent(() => import('../../components/search/filters-items-list.vue')),
             ItemsStatusTabs: defineAsyncComponent(() => import('../../components/other/items-status-tabs.vue')),
+            UnmanagedItemsWarning: defineAsyncComponent(() => import('../../components/other/unmanaged-items-warning.vue')),
             ItemsPagination,
             AdvancedSearch: defineAsyncComponent(() => import('../../components/search/advanced-search.vue'))
         },
@@ -876,7 +877,6 @@
                 windowWidth: null,
                 newOrder: 'DESC',
                 newOrderBy: 'date',
-                filtersModalStateHasChanged: false,
                 repositoryItemsURL: tainacan_plugin.theme_items_list_url
             }
         },

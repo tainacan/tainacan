@@ -6,6 +6,7 @@
             <button
                     type="button"
                     class="button is-secondary"
+                    :disabled="isDocumentDropBusy"
                     @click="$emit('on-submit')">
                 {{ $i18n.get('label_back_to_related_item') }}
             </button>
@@ -19,6 +20,7 @@
                     v-if="isOnSequenceEdit && hasPreviousItemOnSequenceEdit"
                     type="button"
                     class="button sequence-button"
+                    :disabled="isDocumentDropBusy"
                     @click="$emit('on-prev-in-sequence')">
                 <span 
                         aria-hidden="true"
@@ -34,11 +36,13 @@
                         v-if="!$adminOptions.mobileAppMode"
                         type="button"
                         class="button is-outlined is-danger"
+                        :disabled="isDocumentDropBusy"
                         @click="$emit('on-discard')">{{ $i18n.get('label_discard') }}</button>
                 <button
                         type="button"
                         class="button is-secondary"
                         :style="{ marginInlineStart: $adminOptions.mobileAppMode ? 'auto' : '0.5em' }"
+                        :disabled="isDocumentDropBusy"
                         @click="openItemCreationStatusDialog">{{ $i18n.get('label_create_item') }}</button>
             </template>
 
@@ -50,6 +54,7 @@
                         v-if="!isOnSequenceEdit && currentUserCanDelete && !$adminOptions.mobileAppMode"
                         type="button"
                         class="button is-outlined is-danger"
+                        :disabled="isDocumentDropBusy"
                         @click="$emit('on-submit', 'trash')">
                     <span v-if="!isMobileScreen">{{ $i18n.get('label_send_to_trash') }}</span>
                     <span v-else>{{ $i18n.get('status_trash') }}</span>
@@ -69,7 +74,7 @@
                         :style="{ marginInlineStart: $adminOptions.mobileAppMode ? 'auto' : '0.5em' }">
                     <template #trigger>
                         <button 
-                                :disabled="hasSomeError && (status == 'publish' || status == 'private' || status == 'pending')"
+                                :disabled="isDocumentDropBusy || (hasSomeError && (status == 'publish' || status == 'private' || status == 'pending'))"
                                 type="button"
                                 class="button"
                                 :class="{ 
@@ -94,7 +99,7 @@
                                     style="margin-inline-start: 0.5em;"
                                     aria-hidden="true"
                                     class="icon is-small"
-                                    @mouseenter="$refs && $refs['item-edition-footer-dropdown'] && !$refs['item-edition-footer-dropdown'].isActive ? $refs['item-edition-footer-dropdown'].toggle() : null">
+                                    @mouseenter="!isDocumentDropBusy && $refs && $refs['item-edition-footer-dropdown'] && !$refs['item-edition-footer-dropdown'].isActive ? $refs['item-edition-footer-dropdown'].toggle() : null">
                                 <i class="tainacan-icon tainacan-icon-1-25em tainacan-icon-arrowup" />
                             </span>
                         </button>
@@ -190,7 +195,7 @@
                 <!-- In case we do not want to show status, just an update button -->
                 <button 
                         v-else-if="!isOnSequenceEdit"
-                        :disabled="hasSomeError && (status == 'publish' || status == 'private' || status == 'pending')"
+                        :disabled="isDocumentDropBusy || (hasSomeError && (status == 'publish' || status == 'private' || status == 'pending'))"
                         type="button"
                         class="button"
                         :class="{ 
@@ -206,7 +211,7 @@
             <!-- Sequence edition Next button if user cannot publish (only goes to next, without changing status) -->
             <button 
                     v-if="(!currentUserCanPublish || !$adminOptions.itemEditionStatusOptionOnFooterDropdown) && isOnSequenceEdit && hasNextItemOnSequenceEdit"
-                    :disabled="(status == 'publish' || status == 'private' || status == 'pending') && hasSomeError"
+                    :disabled="isDocumentDropBusy || ((status == 'publish' || status == 'private' || status == 'pending') && hasSomeError)"
                     type="button"
                     class="button is-success"
                     @click="$emit('on-next-in-sequence')">
@@ -223,6 +228,7 @@
                     v-if="isOnSequenceEdit && isLastItemOnSequenceEdit"
                     type="button"
                     class="button sequence-button is-success"
+                    :disabled="isDocumentDropBusy"
                     @click="$router.push($routerHelper.getCollectionPath(collectionId))">
                 <span 
                         aria-hidden="true"
@@ -252,7 +258,11 @@ export default {
         hasSomeError: Boolean,
         currentUserCanDelete: Boolean,
         currentUserCanPublish: Boolean,
-        isEditingItemMetadataInsideIframe: Boolean
+        isEditingItemMetadataInsideIframe: Boolean,
+        isDocumentDropBusy: {
+            type: Boolean,
+            default: false
+        }
     },
     emits: [
         'on-submit',
@@ -262,6 +272,9 @@ export default {
     ],
     mounted() {
         this.$emitter.on('toggleItemEditionFooterDropdown', () => {
+            if (this.isDocumentDropBusy)
+                return;
+
             if (this.$refs && this.$refs['item-edition-footer-dropdown'])
                 this.$refs['item-edition-footer-dropdown'].toggle();
         });

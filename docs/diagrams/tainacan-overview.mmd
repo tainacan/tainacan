@@ -123,6 +123,7 @@ classDiagram
     Roles ..> entities_Metadatum
     Search_Engine ..> entities_Collection
     Search_Engine ..> entities_Metadatum
+    Search_Engine ..> media_helper_Media
     Search_Engine ..> repositories_Collections
     Search_Engine ..> repositories_Metadata
     Search_Engine ..> repositories_Taxonomies
@@ -163,6 +164,7 @@ classDiagram
     api_endpoints_REST_Bulkedit_Controller ..> background_process_generic_process_Generic_Process_Handler
     api_endpoints_REST_Bulkedit_Controller ..> entities_Collection
     api_endpoints_REST_Bulkedit_Controller ..> repositories_Collections
+    api_endpoints_REST_Bulkedit_Controller ..> repositories_Items
     api_endpoints_REST_Bulkedit_Controller ..> repositories_Metadata
     api_endpoints_REST_Collections_Controller ..> entities_Collection
     api_endpoints_REST_Collections_Controller ..> entities_Metadata_Section
@@ -281,6 +283,7 @@ classDiagram
     background_process_exporter_XLSX_Exporter ..> entities_Item
     background_process_exporter_XLSX_Exporter ..> repositories_Collections
     background_process_exporter_XLSX_Exporter ..> repositories_Items
+    background_process_exporter_traits_Exporter_Handler_Cell ..> background_process_exporter_XLSX_Exporter
     background_process_exporter_traits_Exporter_Handler_Cell ..> entities_Metadata_Section
     background_process_generic_process_Bulk_Edit_Process ..> entities_Collection
     background_process_generic_process_Bulk_Edit_Process ..> entities_Item
@@ -335,17 +338,12 @@ classDiagram
     background_process_importer_Importer_Handler ..> background_process_importer_Importer
     background_process_importer_Oaipmh_Importer ..> entities_Collection
     background_process_importer_Oaipmh_Importer ..> entities_Item
-    background_process_importer_Oaipmh_Importer ..> entities_Item_Metadata_Entity
     background_process_importer_Oaipmh_Importer ..> entities_Metadatum
     background_process_importer_Oaipmh_Importer ..> entities_Taxonomy
-    background_process_importer_Oaipmh_Importer ..> entities_Term
     background_process_importer_Oaipmh_Importer ..> mappers_Mappers_Handler
     background_process_importer_Oaipmh_Importer ..> repositories_Collections
-    background_process_importer_Oaipmh_Importer ..> repositories_Item_Metadata
-    background_process_importer_Oaipmh_Importer ..> repositories_Items
     background_process_importer_Oaipmh_Importer ..> repositories_Metadata
     background_process_importer_Oaipmh_Importer ..> repositories_Taxonomies
-    background_process_importer_Oaipmh_Importer ..> repositories_Terms
     background_process_importer_Term_Importer ..> entities_Taxonomy
     background_process_importer_Term_Importer ..> entities_Term
     background_process_importer_Term_Importer ..> repositories_Taxonomies

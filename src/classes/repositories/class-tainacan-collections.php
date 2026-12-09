@@ -632,7 +632,6 @@ class Collections extends Repository {
 				'title',
 				'editor',
 				'thumbnail',
-				'revisions',
 				'page-attributes'
 			]
 		);

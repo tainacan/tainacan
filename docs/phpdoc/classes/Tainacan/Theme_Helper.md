@@ -89,6 +89,7 @@ classDiagram
         +get_metadata_section_template(metadata_section, args, section_index, collection_id)
         +get_tainacan_item_gallery_template(args)
         +get_taxonomies_query_args()
+        -taxonomy_terms_int(value, fallback, minimum)
         +register_tainacan_oficial_view_modes()
         -parse_id_list(ids)
         -convert_params_to_camel_case(params)
@@ -849,7 +850,8 @@ public get_adjacent_items(): array{next: array|null, previous: array|null}
 The query string is the list the visitor came from. Unless they may edit
 other people's items in that collection (or manage Tainacan), filters on
 a status, an author, or a metadatum or taxonomy they cannot read are
-removed before the query runs. An unreadable row is skipped, and the
+removed before the query runs. A filter on the item's collection stays,
+since that is not a private field. An unreadable row is skipped, and the
 neighbor is the next item they can read, at that item's own index. The
 neighbor URL is built from that same narrowed query, so a dropped status
 or metakey is not forwarded either.
@@ -1022,6 +1024,12 @@ Whether the visitor may filter or sort by this metadata key.
 ```php
 private navigation_metadatum_is_queryable(mixed $key, \Tainacan\Entities\Collection|null $collection): bool
 ```
+
+collection_id is the one key that is not a metadatum. It is the item's
+own collection, which the permalink of any item the visitor can read
+already names, and a term link limited to some collections sends it.
+Items::fetch() leaves out the collections the visitor cannot read, so
+this clause can only narrow the list. No other post meta key passes.
 
 **Parameters:**
 
@@ -1507,9 +1515,36 @@ The HTML div to be used for rendering the item galery component
 
 ### get_taxonomies_query_args
 
+Query arguments for the taxonomy terms list.
+
 ```php
-public get_taxonomies_query_args(): mixed
+public get_taxonomies_query_args(): array
 ```
+
+termspaged and termsparent are public query vars. A non-numeric
+termspaged reaches subtraction in the terms template and throws a
+TypeError on PHP 8. perpage is not a public query var; a value below 1
+still reaches the pagination division, so it falls back to the default.
+An array, as in ?termspaged[]=2, is the same fallback: absint() would
+warn on PHP 8 because intval() casts that array to a string.
+
+***
+
+### taxonomy_terms_int
+
+An integer query value, or the fallback when it cannot be used.
+
+```php
+private taxonomy_terms_int(mixed $value, int $fallback, int $minimum): int
+```
+
+**Parameters:**
+
+| Parameter   | Type      | Description                                             |
+|-------------|-----------|---------------------------------------------------------|
+| `$value`    | **mixed** | Raw query var or filter value.                          |
+| `$fallback` | **int**   | Value used for a non-scalar or a number below $minimum. |
+| `$minimum`  | **int**   | Smallest accepted integer. The parent allows 0.         |
 
 ***
 

@@ -23,8 +23,10 @@ classDiagram
         +get_multivalue_prefix()
         +get_multivalue_suffix()
         +get_multivalue_separator()
+        +get_multivalue_separator_as_string()
         +get_value_as_html()
         +get_value_as_string()
+        -plain_scalar(value)
         +get_value_as_array()
         +_toArray(formatted_values, cascade)
         +set_item(item)
@@ -212,12 +214,32 @@ public get_multivalue_suffix(): string
 
 ### get_multivalue_separator
 
-Gets the string used in between each value when concatenating multiple values
-to display item metadata value as html or string
+HTML placed between values when a multivalued metadatum is displayed inline.
 
 ```php
 public get_multivalue_separator(): string
 ```
+
+The default is a span.multivalue-separator, which themes style. The filter
+receives and returns that HTML. Plain text, such as an export or the API
+field value_as_string, uses get_multivalue_separator_as_string().
+
+***
+
+### get_multivalue_separator_as_string
+
+Plain text placed between values of a multivalued metadatum.
+
+```php
+public get_multivalue_separator_as_string(): string
+```
+
+Read from get_multivalue_separator() with the tags removed, so a filter
+that still returns the span keeps reaching exports and other strings.
+Nothing left after that falls back to " | ", and the values are never
+joined with an empty string. The text filter can then replace it, and
+its return is kept as given: exporters set their own delimiter there.
+List or inline is a display choice and does not change this text.
 
 ***
 
@@ -238,6 +260,26 @@ Get the value as a plain text string
 ```php
 public get_value_as_string(): string
 ```
+
+***
+
+### plain_scalar
+
+Plain text for one stored value that has no type-specific string renderer.
+
+```php
+private plain_scalar(mixed $value): string
+```
+
+Paragraphs, line breaks and list items become lines. One paragraph stays
+one line, and adjacent blocks are separated by a single newline. Text
+without tags is returned as stored. Other markup is reduced to its text.
+
+**Parameters:**
+
+| Parameter | Type      | Description   |
+|-----------|-----------|---------------|
+| `$value`  | **mixed** | Stored value. |
 
 ***
 

@@ -212,7 +212,11 @@ class CompoundMetadatumTypes extends TAINACAN_UnitTestCase {
 		$this->assertEquals( 'Green', $compoundValue[1][$metadatum_child1->get_id()]->get_value() , 'First element of value should have "Red" value' );
 		$this->assertEquals( 'Yellow', $compoundValue[1][$metadatum_child2->get_id()]->get_value() , 'Second element of value should have "Blue" value' );
 
-		$item_metadata_removed = $Tainacan_Item_Metadata->remove_compound_value($item_metadata3->get_parent_meta_id());
+		$item_metadata_removed = $Tainacan_Item_Metadata->remove_compound_value(
+			$item_metadata3->get_parent_meta_id(),
+			$i->get_id(),
+			$metadatum->get_id()
+		);
 		$compoundItem = new Item_Metadata_Entity($i, $metadatum);
 		$compoundValue = $compoundItem->get_value();
 
@@ -628,7 +632,7 @@ class CompoundMetadatumTypes extends TAINACAN_UnitTestCase {
 
 	/**
 	 * Items saved before this fix may already have a unique compound split in several rows.
-	 * Its value joins them, the most recent child value winning, and an edit to any child shows up.
+	 * Its value joins them, the last inserted child value winning, and an edit to any child shows up.
 	 *
 	 * @see https://github.com/tainacan/tainacan/issues/711
 	 */
@@ -742,5 +746,51 @@ class CompoundMetadatumTypes extends TAINACAN_UnitTestCase {
 		$this->assertEquals( 1, $this->count_compound_rows( $item, $street ) );
 		$this->assertEquals( 1, $this->count_compound_rows( $item, $compound ), 'The split rows must be joined back into one' );
 	}
-}
 
+	/**
+	 * A parent meta id that is not a compound row of this item is ignored. The value is stored
+	 * on the item's own compound row, and the other row is left as it was.
+	 *
+	 * @see https://github.com/tainacan/tainacan/issues/711
+	 */
+	public function test_unique_compound_foreign_parent_meta_id_does_not_replace_another_row() {
+		list( $item, $compound, $street ) = $this->create_unique_compound_scenario();
+
+		$this->save_compound_child( $item, $street, 'Rua A' );
+
+		$foreign_post    = wp_insert_post(
+			array(
+				'post_title'  => 'foreign',
+				'post_status' => 'publish',
+				'post_type'   => 'post',
+			)
+		);
+		$foreign_meta_id = add_post_meta( $foreign_post, 'not-a-compound', 'leave-me' );
+
+		$this->save_compound_child( $item, $street, 'Rua B', (int) $foreign_meta_id );
+
+		$foreign_meta = get_metadata_by_mid( 'post', $foreign_meta_id );
+		$this->assertEquals( 'leave-me', $foreign_meta->meta_value );
+		$this->assertEquals( 'Rua B', $this->get_compound_child_value( $item, $compound, $street ) );
+		$this->assertEquals( 1, $this->count_compound_rows( $item, $compound ) );
+		$this->assertEquals( 1, $this->count_compound_rows( $item, $street ) );
+	}
+
+	/**
+	 * Using a child row as the compound parent does not turn that child into a compound value.
+	 * The new child is stored on the compound row the item already has.
+	 *
+	 * @see https://github.com/tainacan/tainacan/issues/711
+	 */
+	public function test_unique_compound_child_meta_id_is_not_used_as_the_compound_row() {
+		list( $item, $compound, $street, $city ) = $this->create_unique_compound_scenario();
+
+		$saved_street = $this->save_compound_child( $item, $street, 'Rua A' );
+
+		$this->save_compound_child( $item, $city, 'Brasília', (int) $saved_street->get_meta_id() );
+
+		$this->assertEquals( 'Rua A', $this->get_compound_child_value( $item, $compound, $street ) );
+		$this->assertEquals( 'Brasília', $this->get_compound_child_value( $item, $compound, $city ) );
+		$this->assertEquals( 1, $this->count_compound_rows( $item, $compound ) );
+	}
+}

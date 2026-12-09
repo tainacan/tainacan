@@ -123,7 +123,7 @@ class Metadata_Sections extends Repository {
 			'public'              => true,
 			'show_ui'             => tainacan_enable_dev_wp_interface(),
 			'show_in_menu'        => tainacan_enable_dev_wp_interface(),
-			'publicly_queryable'  => true,
+			'publicly_queryable'  => false,
 			'exclude_from_search' => true,
 			'has_archive'         => false,
 			'query_var'           => true,

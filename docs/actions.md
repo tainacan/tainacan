@@ -422,7 +422,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L295)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L344)
 
 ---------------------------------
 <br>
@@ -435,7 +435,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L296)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L345)
 
 ---------------------------------
 <br>
@@ -448,7 +448,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L301)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L350)
 
 ---------------------------------
 <br>
@@ -461,7 +461,7 @@ Argument | Type | Description
 `$deleted` |  | 
 `$permanent` | `bool` | this parameter is not used by Terms repository. Delete is always permanent
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 284](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L284-L302)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 333](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L333-L351)
 
 ---------------------------------
 <br>
@@ -571,7 +571,7 @@ Argument | Type | Description
 `$this->current_taxonomy` |  | 
 `$collection` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1703](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1703-L1725)
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1774](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1774-L1796)
 
 ---------------------------------
 <br>
@@ -589,7 +589,7 @@ Argument | Type | Description
 `$new_tax` |  | 
 `$collection` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1703](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1703-L1729)
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1774](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1774-L1800)
 
 ---------------------------------
 <br>
@@ -613,7 +613,7 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L10-L1780)
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L10-L1851)
 
 ---------------------------------
 <br>
@@ -655,7 +655,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$this` |  | 
 
-Source: [class-tainacan-exporter-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php), [line 54](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php#L54-L54)
+Source: [class-tainacan-exporter-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php), [line 57](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php#L57-L57)
 
 ---------------------------------
 <br>

@@ -1100,42 +1100,35 @@ export default {
 
                                 this.linkToCreatedItem = item.url;
                             })
-                            .catch((errors) => {
-                                if (errors.errors) {
-                                    for (let error of errors.errors) {
-                                        for (let metadatum of Object.keys(error)) {
-                                            this.errors.push({
-                                                metadatum_id: metadatum,
-                                                errors: error[metadatum]
-                                            });
-                                        }
-                                    }
-                                }
-                                this.formErrorMessage = errors.error_message;
-                                
-                                this.isSubmitting =  false;
-                                this.hasSentForm = false;
-                                this.isUploading = false;
-                            });
+                            .catch((errors) => this.onSubmissionError(errors));
+                    } else {
+                        this.onSubmissionError();
                     }
                 })
-                .catch((errors) => {
-                    if (errors.errors) {
-                        for (let error of errors.errors) {
-                            for (let metadatum of Object.keys(error)) {
-                                this.errors.push({
-                                    metadatum_id: metadatum,
-                                    errors: error[metadatum]
-                                });
-                            }
-                        }
+                .catch((errors) => this.onSubmissionError(errors));
+        },
+        /**
+         * Returns the form to its editable state and shows why the submission failed.
+         * A rejection without a message (no server response, a response without
+         * JSON, an invalid submission id) still gets the generic one, so the form
+         * never comes back with no feedback.
+         */
+        onSubmissionError(errors) {
+            if (errors && Array.isArray(errors.errors)) {
+                for (let error of errors.errors) {
+                    for (let metadatum of Object.keys(error)) {
+                        this.errors.push({
+                            metadatum_id: metadatum,
+                            errors: error[metadatum]
+                        });
                     }
-                    this.formErrorMessage = errors.error_message;
+                }
+            }
+            this.formErrorMessage = (errors && errors.error_message) ? errors.error_message : this.$i18n.get('error_other');
 
-                    this.isSubmitting =  false;
-                    this.hasSentForm = false;
-                    this.isUploading = false;
-                });
+            this.isSubmitting =  false;
+            this.hasSentForm = false;
+            this.isUploading = false;
         },
         hasErrorsOnForm(hasErrors) {
             if (hasErrors) {

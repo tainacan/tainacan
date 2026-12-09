@@ -827,8 +827,42 @@ class Media {
 		return true;
 	}
 
+	/**
+	 * Returns the URL of the viewer used to display an attachment (for example, in the gallery lightbox).
+	 *
+	 * Integrations may replace the URL with the `tainacan-get-attachment-html-url` filter.
+	 * The value is printed inside HTML attributes (src="..."), so it is escaped with esc_url().
+	 * If the filter returns something that is not a string, or that esc_url() rejects
+	 * (for example, a javascript: URL), the default Tainacan viewer URL is used.
+	 *
+	 * A replacement URL must not expose a file the current user cannot read.
+	 * Core does not re-validate replacement URLs.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return string Escaped viewer URL.
+	 */
 	public function get_attachment_html_url($attachment_id) {
-		return site_url( $this->attachment_html_url_base . '/' . (int) $attachment_id );
+		$attachment_id = (int) $attachment_id;
+		$default_url   = site_url( $this->attachment_html_url_base . '/' . $attachment_id );
+
+		/**
+		 * Filters the attachment viewer URL used by the media gallery lightbox.
+		 *
+		 * The returned URL must not expose a file the current user cannot read.
+		 * Core does not re-validate it.
+		 *
+		 * @param string $url           Default Tainacan attachment viewer URL.
+		 * @param int    $attachment_id Attachment ID.
+		 */
+		$url = apply_filters( 'tainacan-get-attachment-html-url', $default_url, $attachment_id );
+
+		$escaped_url = is_string( $url ) ? esc_url( $url ) : '';
+
+		if ( $escaped_url === '' ) {
+			return esc_url( $default_url );
+		}
+
+		return $escaped_url;
 	}
 
 	public function attachment_page() {

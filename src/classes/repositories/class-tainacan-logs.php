@@ -749,7 +749,7 @@ class Logs extends Repository {
 
 		$old = new Entities\Item_Metadata_Entity($unsaved->get_item(), $unsaved->get_metadatum());
 
-		add_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, '__temporary_multivalue_separator']);
 
 		if ( $old instanceof Entities\Item_Metadata_Entity ) {
 			$diff['old'] = \explode($this->__temporary_multivalue_separator(''), (string) $old->get_value_as_string());
@@ -757,7 +757,7 @@ class Logs extends Repository {
 
 		$diff['new'] = \explode($this->__temporary_multivalue_separator(''), (string) $unsaved->get_value_as_string());
 
-		remove_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
+		remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, '__temporary_multivalue_separator']);
 
 		$diff = apply_filters( 'tainacan-entity-diff', $diff, $unsaved, $old );
 

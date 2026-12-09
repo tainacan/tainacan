@@ -1,4 +1,4 @@
-import axios from '../../../axios';
+import axios from '../../../axios/axios';
 
 /**
  * Builds a REST path from a template. Each inserted value must be a positive integer.
@@ -484,9 +484,7 @@ export const updateItemDocumentContentIndex = ({}, { itemId, documentContentInde
 export const sendAttachment = ( { commit }, { item_id, file }) => {
     commit('cleanAttachment');
     return new Promise(( resolve, reject ) => {
-        axios.wpApi.post('/media/?post=' + item_id, file, {
-            headers: { 'Content-Disposition': 'attachment; filename=' + file.name },
-        })
+        axios.uploadMediaFile({ file, postId: item_id })
             .then( res => {
                 let attachment = res.data;
                 commit('setSingleAttachment', attachment);
@@ -496,6 +494,21 @@ export const sendAttachment = ( { commit }, { item_id, file }) => {
             .catch(error => {
                 reject( error.response );
             });
+    });
+};
+
+/**
+ * Uploads a file to be used as the item document via WordPress media API.
+ * Unlike `sendAttachment`, it does not add the raw media response to the attachments list,
+ * which expects the Tainacan attachment format and is reloaded once the document is set.
+ * Dispatches `item/sendDocumentFile`.
+ * @returns {Promise<Object>} Resolves with uploaded media data; rejects with the request error.
+ */
+export const sendDocumentFile = ( {}, { item_id, file, onUploadProgress }) => {
+    return new Promise(( resolve, reject ) => {
+        axios.uploadMediaFile({ file, postId: item_id, onUploadProgress })
+            .then( res => resolve( res.data ) )
+            .catch( error => reject( error ) );
     });
 };
 
@@ -749,9 +762,13 @@ export const submitItemSubmission = ({}, { itemSubmission, itemSubmissionMetadat
             .then( res => {
                 resolve( res.data.id );
             }).catch( error => { 
+                // The request may fail without a JSON body (server error) or without a response
+                // at all (connection dropped). The message then is the one set by the error handler.
+                const response = error.error && error.error.response ? error.error.response : {};
+                const data = response.data && typeof response.data === 'object' ? response.data : {};
                 reject({
-                    errors: error.error.response.data.errors,
-                    error_message: error.error.response.data.error_message
+                    errors: Array.isArray(data.errors) ? data.errors : [],
+                    error_message: data.error_message || error.errorMessage || ''
                 });
             });
     }); 
@@ -777,18 +794,25 @@ export const finishItemSubmission = ({}, { itemSubmission, fakeItemId }) => {
                     formData.append(key + '[' + i + ']', itemSubmission[key][i]);
             }
         }
-        const endpoint = idPath`/collection/${itemSubmission.collection_id}/items/submission/${fakeItemId}/finish`;
-        if (endpoint == null) {
+        // The submission id is not an item id. The API returns an md5 hash that stands
+        // for the item until it is finished, and the route accepts [a-z0-9]+.
+        const submissionPath = idPath`/collection/${itemSubmission.collection_id}/items/submission/`;
+        const submissionId = String(fakeItemId == null ? '' : fakeItemId);
+        if (submissionPath == null || !/^[a-z0-9]+$/.test(submissionId)) {
             reject(new Error('Invalid item id.'));
             return;
         }
-        axios.tainacanApi.post(endpoint, formData, config )
+        axios.tainacanApi.post(submissionPath + submissionId + '/finish', formData, config )
             .then( res => {
                 resolve( res.data );
             }).catch( error => {
+                // The upload may fail without a JSON body (file too large, server error) or without
+                // a response at all (connection dropped). The message then is the one set by the error handler.
+                const response = error.error && error.error.response ? error.error.response : {};
+                const data = response.data && typeof response.data === 'object' ? response.data : {};
                 reject({
-                    errors: error.error.response.data.errors,
-                    error_message: error.error.response.data.error_message
+                    errors: Array.isArray(data.errors) ? data.errors : [],
+                    error_message: data.error_message || error.errorMessage || ''
                 });
             });
     }); 

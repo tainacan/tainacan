@@ -39,18 +39,18 @@ class Item_Metadata_Entity extends Entity {
 		$this->set_item($item);
 		$this->set_metadatum($metadatum);
 
-		if (!is_null($meta_id) && is_int($meta_id)) {
-			$this->set_meta_id($meta_id);
-		}
-
-		if (!is_null($parent_meta_id) && is_int($parent_meta_id)) {
-			$this->set_parent_meta_id($parent_meta_id);
-
-			//set the meta_id according to item metadatum and parent_meta_id
-			$childrens = get_metadata_by_mid( 'post', $parent_meta_id );
-			if ( is_object( $childrens ) ) {
-				$childrens = $childrens->meta_value;
-				if ( is_array($childrens) && !empty($childrens) ) {
+		// A parent row is stored only when it belongs to this item. Its value is
+		// reused for the child lookup, which is already limited to this post and
+		// meta key, so that result is stored without a second read.
+		$meta_id_from_parent = false;
+		if ( $item && $metadatum && ! is_null( $parent_meta_id ) && is_int( $parent_meta_id ) && $parent_meta_id > 0 ) {
+			$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+			$parent_key = $repository->get_compound_parent_meta_key( $metadatum );
+			$parent = null === $parent_key ? null : $repository->get_item_post_meta( $parent_meta_id, $item->get_id(), $parent_key );
+			if ( $parent ) {
+				$this->parent_meta_id = (int) $parent->meta_id;
+				$childrens = $parent->meta_value;
+				if ( is_array( $childrens ) && ! empty( $childrens ) ) {
 					$children_ids = wp_parse_id_list( $childrens );
 					if ( ! empty( $children_ids ) ) {
 						global $wpdb;
@@ -63,13 +63,17 @@ class Item_Metadata_Entity extends Entity {
 											meta_id IN ($placeholders)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is a generated list of %d tokens.
 								array_merge( array( $item->get_id(), $metadatum->get_id() ), $children_ids )
 						), ARRAY_A );
-						if( is_array($item_metadata) && !empty($item_metadata) ) {
-							$meta_id = (int)$item_metadata[0]['meta_id'];
-							$this->set_meta_id($meta_id);
+						if ( is_array( $item_metadata ) && ! empty( $item_metadata ) ) {
+							$this->meta_id = (int) $item_metadata[0]['meta_id'];
+							$meta_id_from_parent = true;
 						}
 					}
 				}
 			}
+		}
+
+		if ( ! $meta_id_from_parent && ! is_null( $meta_id ) && is_int( $meta_id ) ) {
+			$this->set_meta_id( $meta_id );
 		}
 	}
 	
@@ -118,10 +122,13 @@ class Item_Metadata_Entity extends Entity {
 	}
 	
 	/**
-	 * Gets the string used in between each value when concatenating multiple values 
-	 * to display item metadata value as html or string 
-	 * 
-	 * @return string 
+	 * HTML placed between values when a multivalued metadatum is displayed inline.
+	 *
+	 * The default is a span.multivalue-separator, which themes style. The filter
+	 * receives and returns that HTML. Plain text, such as an export or the API
+	 * field value_as_string, uses get_multivalue_separator_as_string().
+	 *
+	 * @return string
 	 */
 	public function get_multivalue_separator() {
 		$metadatum = $this->get_metadatum();
@@ -138,7 +145,37 @@ class Item_Metadata_Entity extends Entity {
 		}
 		return apply_filters('tainacan-item-metadata-get-multivalue-separator', $value, $this);
 	}
-	
+
+	/**
+	 * Plain text placed between values of a multivalued metadatum.
+	 *
+	 * Read from get_multivalue_separator() with the tags removed, so a filter
+	 * that still returns the span keeps reaching exports and other strings.
+	 * Nothing left after that falls back to " | ", and the values are never
+	 * joined with an empty string. The text filter can then replace it, and
+	 * its return is kept as given: exporters set their own delimiter there.
+	 * List or inline is a display choice and does not change this text.
+	 *
+	 * @return string
+	 */
+	public function get_multivalue_separator_as_string() {
+		$value = $this->get_multivalue_separator();
+		// wp_strip_all_tags() trims, and the spaces in " | " belong to the separator.
+		// A character that is not whitespace is added on each side and removed after the trim.
+		$value = is_string( $value ) ? substr( wp_strip_all_tags( 'X' . $value . 'X' ), 1, -1 ) : '';
+		if ( '' === trim( $value ) ) {
+			$value = ' | ';
+		}
+
+		/**
+		 * Filters the plain text placed between values of a multivalued metadatum.
+		 *
+		 * @param string                $value Plain separator.
+		 * @param Item_Metadata_Entity $this  The item metadatum.
+		 */
+		return apply_filters( 'tainacan-item-metadata-get-multivalue-separator-as-string', $value, $this );
+	}
+
 	/**
 	 * Get the value as a HTML string, with markup and links
 	 * @return string
@@ -221,7 +258,20 @@ class Item_Metadata_Entity extends Entity {
 				}
 			}
 		}
-		
+
+		$value = $this->get_value();
+		if ( $value === false || $value === null ) {
+			$return = '';
+		} elseif ( $this->is_multiple() ) {
+			$parts = [];
+			foreach ( (array) $value as $part ) {
+				$parts[] = $this->plain_scalar( $part );
+			}
+			$return = implode( $this->get_multivalue_separator_as_string(), $parts );
+		} else {
+			$return = $this->plain_scalar( $value );
+		}
+
 		return 
 			/**
 			 * Filter the item metadatum value as string
@@ -231,7 +281,47 @@ class Item_Metadata_Entity extends Entity {
 			 * 
 			 * @return string the item metadatum value string 
 			 */
-			apply_filters( 'tainacan-item-metadata-get-value-as-string', wp_strip_all_tags($this->get_value_as_html()), $this );
+			apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $this );
+	}
+
+	/**
+	 * Plain text for one stored value that has no type-specific string renderer.
+	 *
+	 * Paragraphs, line breaks and list items become lines. One paragraph stays
+	 * one line, and adjacent blocks are separated by a single newline. Text
+	 * without tags is returned as stored. Other markup is reduced to its text.
+	 *
+	 * @param mixed $value Stored value.
+	 * @return string
+	 */
+	private function plain_scalar( $value ) {
+		if ( is_array( $value ) || is_object( $value ) ) {
+			return '';
+		}
+		$text = (string) $value;
+		if ( strpos( $text, '<' ) === false ) {
+			return $text;
+		}
+		$block = '/<br\b[^>]*>|<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i';
+		$has_block = preg_match( $block, $text ) === 1;
+
+		$text = preg_replace( '/<br\b[^>]*>/i', "\n", $text );
+		$text = preg_replace( '/<\/(?:p|div|h[1-6]|li|tr|blockquote|pre|section|article)>/i', "\n", $text );
+		$text = wp_strip_all_tags( $text );
+
+		if ( ! $has_block ) {
+			return $text;
+		}
+
+		$text = str_replace( array( "\r\n", "\r" ), "\n", $text );
+		$lines = array();
+		foreach ( preg_split( "/\n/", $text ) as $line ) {
+			$line = trim( $line );
+			if ( $line !== '' ) {
+				$lines[] = $line;
+			}
+		}
+		return implode( "\n", $lines );
 	}
 	
 	/**
@@ -383,12 +473,24 @@ class Item_Metadata_Entity extends Entity {
 	 * @param int $meta_id the ID of a specifica post_meta row
 	 */
 	function set_meta_id($meta_id) {
-		if (is_int($meta_id)) {
-			$this->meta_id = $meta_id;
-			return true;
-			// TODO: Should we check here to see if this meta_id is really from this metadatum and item?
+		if ( ! is_int( $meta_id ) || $meta_id <= 0 ) {
+			return false;
 		}
-		return false;
+		$item = $this->get_item();
+		$metadatum = $this->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return false;
+		}
+		$owned = \Tainacan\Repositories\Item_Metadata::get_instance()->get_item_post_meta(
+			$meta_id,
+			$item->get_id(),
+			$metadatum->get_id()
+		);
+		if ( ! $owned ) {
+			return false;
+		}
+		$this->meta_id = (int) $owned->meta_id;
+		return true;
 	}
 	
 	/**
@@ -399,12 +501,28 @@ class Item_Metadata_Entity extends Entity {
 	 * @param [type] $parent_meta_id [description]
 	 */
 	function set_parent_meta_id($parent_meta_id) {
-		if (is_int($parent_meta_id)) {
-			$this->parent_meta_id = $parent_meta_id;
-			return true;
-			// TODO: Should we check here to see if this meta_id is really from this metadatum and item?
+		if ( ! is_int( $parent_meta_id ) || $parent_meta_id <= 0 ) {
+			return false;
 		}
-		return false;
+		$item = $this->get_item();
+		$metadatum = $this->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return false;
+		}
+		$meta_key = \Tainacan\Repositories\Item_Metadata::get_instance()->get_compound_parent_meta_key( $metadatum );
+		if ( null === $meta_key ) {
+			return false;
+		}
+		$owned = \Tainacan\Repositories\Item_Metadata::get_instance()->get_item_post_meta(
+			$parent_meta_id,
+			$item->get_id(),
+			$meta_key
+		);
+		if ( ! $owned ) {
+			return false;
+		}
+		$this->parent_meta_id = (int) $owned->meta_id;
+		return true;
 	}
 	
 	/**

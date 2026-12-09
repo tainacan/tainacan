@@ -19,8 +19,7 @@ export const viewModesMixin = {
         isLoading: false,
         totalItems: Number,
         enabledViewModes: Array,
-        containerId: String,
-        filtersModalStateHasChanged: false
+        containerId: String
     },
     computed: {
         queries() {

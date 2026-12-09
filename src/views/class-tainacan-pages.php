@@ -333,6 +333,9 @@ abstract class Pages {
 			'exposer_type_param'     	=> \Tainacan\Exposers_Handler::TYPE_PARAM,
 			'repository_name'	 		=> get_bloginfo('name'),
 			'api_max_items_per_page'    => $TAINACAN_API_MAX_ITEMS_PER_PAGE,
+			'managed_item_statuses' 	=> $Tainacan_Items->get_managed_item_statuses(),
+			'item_statuses_not_warned' 	=> $Tainacan_Items->get_item_statuses_not_warned(),
+			'registered_post_statuses' 	=> array_keys( get_post_stati() ),
 			'api_max_terms_batch'       => defined('TAINACAN_API_MAX_BATCH_TERMS') ? TAINACAN_API_MAX_BATCH_TERMS : 200,
 			'wp_elasticpress'    		=> \Tainacan\Integrations\Elastic_Press::get_instance()->is_active(),
 			'item_submission_captcha_site_key' => get_option("tnc_option_recaptch_site_key"),
@@ -367,6 +370,9 @@ abstract class Pages {
 			),
 			'datepickers_year_min'     => (int) get_option( 'tainacan_option_datepickers_year_min', \Tainacan\Settings::DATEPICKERS_YEAR_MIN_DEFAULT ),
 			'datepickers_year_max'     => (int) get_option( 'tainacan_option_datepickers_year_max', \Tainacan\Settings::DATEPICKERS_YEAR_MAX_DEFAULT ),
+			// Same limits the WordPress media modal (Plupload) checks before uploading a file
+			'wp_max_upload_size'       => wp_max_upload_size(),
+			'wp_allowed_file_extensions' => array_values( array_unique( explode( '|', implode( '|', array_keys( get_allowed_mime_types() ) ) ) ) ),
 		];
 		
 		$maps = [

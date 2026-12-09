@@ -22,6 +22,14 @@ class CSV extends Importer {
 		]);
 	}
 
+	public function validate_options() {
+		if ( strlen( $this->get_option('delimiter') ) !== 1 ) {
+			return __('The CSV delimiter must be a single character.', 'tainacan');
+		}
+
+		return true;
+	}
+
 	/**
 	 * Opens the temporary CSV file for reading, skipping a UTF-8 BOM when present.
 	 *
@@ -171,12 +179,11 @@ class CSV extends Importer {
 						$this->set_option('special_item_slug_index', $index);
 					}
 				} else {
-					if ( preg_match ('/.*\|compound\(.*\)/', $rawColumn ) ) {
-						$data = preg_split("/[()]+/", $rawColumn, -1, PREG_SPLIT_NO_EMPTY);
-						$parent = $data[0] . ( isset($data[2]) ? $data[2] : '' );
-						$columns[] = [$parent => explode($this->get_option('delimiter'), $data[1])];
-					} else {
-						$columns[] = $rawColumn;
+					$listed = $this->describe_listed_column( $rawColumn );
+					if ( is_array( $listed ) && null !== $listed['children'] ) {
+						$columns[] = array( $listed['label'] => explode( $this->get_option( 'delimiter' ), $listed['children'] ) );
+					} elseif ( is_array( $listed ) ) {
+						$columns[] = $listed['label'];
 					}
 				}
 			}
@@ -290,15 +297,18 @@ class CSV extends Importer {
 			return false;
 		}
 
-		$headers = array_map(function ($header) use (&$compoundHeaders) {
-			if ( preg_match ('/.*\|compound\(.*\)/', $header ) ) {
-				$data = preg_split("/[()]+/", $header, -1, PREG_SPLIT_NO_EMPTY);
-				$header = $data[0] . ( isset($data[2]) ? $data[2] : '' );
-				$compoundHeaders[$header] = $data[1];
-				return $header;
+		$headers = array();
+		foreach ( $raw_headers as $raw_header ) {
+			$listed = $this->describe_listed_column( $raw_header );
+			if ( is_array( $listed ) && null !== $listed['children'] ) {
+				$compoundHeaders[ $listed['label'] ] = $listed['children'];
+				$headers[] = $listed['label'];
+			} elseif ( is_array( $listed ) ) {
+				$headers[] = $listed['label'];
+			} else {
+				$headers[] = $raw_header;
 			}
-			return $header;
-		}, $raw_headers);
+		}
 
 		$item_line = (int) $index + 2;
 
@@ -896,17 +906,26 @@ class CSV extends Importer {
 	}
 
 	/**
+	 * Sets the item status. Accepts any non-internal registered post status
+	 * (so `trash`, `auto-draft`, `inherit`, etc. are rejected); anything else falls back to `draft`.
+	 *
 	 * @param $status string the item status
 	 */
 	private function handle_item_status( $status, $item_inserted ) {
-		//if ( in_array( $status, array( 'auto-draft', 'draft', 'pending', 'future', 'publish', 'trash', 'inherit' ) ) ) {
+		$status = strtolower( trim( (string) $status ) );
+		$status = ( $status == 'public' ) ? 'publish' : $status;
 
-			$status = ( $status == 'public' ) ? 'publish' : $status;
-			$item_inserted->set_status($status);
-			if ( $item_inserted->validate() ) {
-				$item_inserted = $this->items_repo->update($item_inserted);
+		if ( ! in_array( $status, get_post_stati( array( 'internal' => false ) ), true ) ) {
+			if ( $status !== '' ) {
+				$this->add_log( sprintf( "Item %d: invalid status '%s'. Item saved as draft.", $item_inserted->get_id(), $status ) );
 			}
-		//}
+			$status = 'draft';
+		}
+
+		$item_inserted->set_status($status);
+		if ( $item_inserted->validate() ) {
+			$item_inserted = $this->items_repo->update($item_inserted);
+		}
 	}
 
 	/**
@@ -1199,7 +1218,11 @@ class CSV extends Importer {
 		$compound_item_metadata_value = $this->is_assoc($compound_item_metadata_value) ? [$compound_item_metadata_value] : $compound_item_metadata_value;
 		foreach($compound_item_metadata_value as $item_metadata_value) {
 			foreach ($item_metadata_value as $itemMetadata) {
-				$Tainacan_Item_Metadata->remove_compound_value($itemMetadata->get_parent_meta_id());
+				$Tainacan_Item_Metadata->remove_compound_value(
+					$itemMetadata->get_parent_meta_id(),
+					$item->get_id(),
+					$compoundMetadataID
+				);
 			}
 		}
 	}
@@ -1285,6 +1308,122 @@ class CSV extends Importer {
 	}
 
 	/**
+	 * Column label the mapping screen lists for one header cell.
+	 *
+	 * Special columns are not listed. A compound header is listed under the
+	 * parent key the mapping stores (`Name|compound`, plus `|display_*` when
+	 * the cell has that suffix), not under the raw `name|compound(...)` text.
+	 *
+	 * @param string $raw_column Header cell after encoding conversion.
+	 * @return array{label: string, children: string|null}|null Null for a special column.
+	 */
+	private function describe_listed_column( $raw_column ) {
+		if ( ! is_string( $raw_column ) || strpos( $raw_column, 'special_' ) === 0 ) {
+			return null;
+		}
+
+		if ( preg_match( '/.*\|compound\(.*\)/', $raw_column ) ) {
+			$data = preg_split( '/[()]+/', $raw_column, -1, PREG_SPLIT_NO_EMPTY );
+			return array(
+				'label'    => $data[0] . ( isset( $data[2] ) ? $data[2] : '' ),
+				'children' => isset( $data[1] ) ? $data[1] : '',
+			);
+		}
+
+		return array(
+			'label'    => $raw_column,
+			'children' => null,
+		);
+	}
+
+	/**
+	 * Header labels the mapping screen lists for the current file.
+	 *
+	 * Null means the file could not be read. An empty list means it was read
+	 * and has no regular columns, for example only special_* headers.
+	 *
+	 * @return string[]|null
+	 */
+	private function listed_header_names() {
+		$raw_columns = $this->raw_source_metadata();
+		if ( ! is_array( $raw_columns ) ) {
+			return null;
+		}
+
+		$names = array();
+		foreach ( $raw_columns as $raw_column ) {
+			$listed = $this->describe_listed_column( $raw_column );
+			if ( is_array( $listed ) ) {
+				$names[] = $listed['label'];
+			}
+		}
+		return $names;
+	}
+
+	/**
+	 * Source header a stored or submitted mapping value points at.
+	 *
+	 * @param string|array $header Column name, or a compound map whose key is that name.
+	 * @return string|null
+	 */
+	private function mapped_header_name( $header ) {
+		if ( is_string( $header ) ) {
+			return $header;
+		}
+		if ( is_array( $header ) && ! empty( $header ) ) {
+			return (string) key( $header );
+		}
+		return null;
+	}
+
+	/**
+	 * Saved mapping to keep after this file's submission.
+	 *
+	 * Columns this file lists are taken from the submission, including a
+	 * column the user cleared. Columns the screen did not list stay as they
+	 * were, unless this submission assigns that same metadatum to a column
+	 * it did list. The value returned here is stored only. The import run
+	 * keeps using the submission.
+	 *
+	 * @param int   $collection_id Collection the mapping belongs to.
+	 * @param array $submitted     Metadatum id => source header sent for this run.
+	 * @return array|null Null when the file cannot be read, so the stored map is left as it is.
+	 */
+	private function merge_mapping_for_storage( $collection_id, array $submitted ) {
+		$listed = $this->listed_header_names();
+		if ( ! is_array( $listed ) ) {
+			return null;
+		}
+
+		$stored = $this->get_mapping( $collection_id );
+		if ( ! is_array( $stored ) ) {
+			return $submitted;
+		}
+
+		$merged = array();
+
+		foreach ( $stored as $metadatum_id => $header ) {
+			$name = $this->mapped_header_name( $header );
+			if ( null === $name ) {
+				continue;
+			}
+			if ( in_array( $name, $listed, true ) ) {
+				continue;
+			}
+			if ( array_key_exists( $metadatum_id, $submitted ) ) {
+				continue;
+			}
+			$merged[ $metadatum_id ] = $header;
+		}
+
+		foreach ( $submitted as $metadatum_id => $header ) {
+			$merged[ $metadatum_id ] = $header;
+		}
+
+		return $merged;
+	}
+
+	/**
 	 * @param $collection_id int the collection id
 	 * @param $mapping array the headers-metadata mapping
 	 */
@@ -1345,7 +1484,14 @@ class CSV extends Importer {
 					}
 				}
 
-				$this->save_mapping( $collection['id'], $collection['mapping'] );
+				// The run keeps the submitted mapping, so a column the screen did
+				// not list is not imported and is not written to the error log.
+				// The stored map still remembers that column for a later file.
+				// When the file cannot be read, leave the stored map unchanged.
+				$mapping_to_store = $this->merge_mapping_for_storage( $collection['id'], $collection['mapping'] );
+				if ( is_array( $mapping_to_store ) ) {
+					$this->save_mapping( $collection['id'], $mapping_to_store );
+				}
 
 				$coll = \Tainacan\Repositories\Collections::get_instance()->fetch($collection['id']);
 				if (empty($coll->get_metadata_order())) {

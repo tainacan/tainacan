@@ -270,6 +270,7 @@
       +bulk_edit_permissions_check(request)
       +create_item(request)
       +set_status(request)
+      +recover_unmanaged_status(request)
       +trash_items(request)
       +untrash_items(request)
       +delete_items(request)
@@ -458,6 +459,7 @@
       +get_items(request)
       +get_items_permissions_check(request)
       +get_schema()
+      -clause_selects_values(clause, comparator_key)
     }
     class "REST_Exposers_Controller\n<b>REST API controller for managing Tainacan exposers.</b>" as endpoints_REST_Exposers_Controller {
       -metadatum_repository : 

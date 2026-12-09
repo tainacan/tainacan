@@ -135,7 +135,9 @@
             </div>
         </div>
 
-        <div class="table-wrapper">
+        <div
+                ref="tableWrapper"
+                class="table-wrapper">
 
             <!-- Context menu for right click selection -->
             <div
@@ -2419,8 +2421,7 @@ export default {
         isOnTrash: false,
         totalItems: Number,
         viewMode: 'card',
-        isRepositoryLevel: false,
-        filtersModalStateHasChanged: false
+        isRepositoryLevel: false
     },
     emits: [
         'update-is-loading',
@@ -2434,6 +2435,10 @@ export default {
             contextMenuItem: null,
             singleItemSelection: false,
             masonry: false,
+            resizeObserver: null,
+            masonryResizeRafId: null,
+            masonryLastObservedWidth: undefined,
+            masonryPreviousObservedWidth: undefined,
             shouldUseLegacyMasonyCols: false,
             latitude: -14.4086569,
             longitude: -51.31668,
@@ -2638,12 +2643,15 @@ export default {
                             this.masonry.destroy();
                         
                         if (this.viewMode == 'masonry' || this.viewMode == 'records') {
+                            // Disable Outlayer's window resize; ResizeObserver handles
+                            // container width changes (including window resizes).
                             this.masonry = new Masonry( '.tainacan-' + this.viewMode + '-container', {
                                 itemSelector: this.viewMode == 'records' ? '.tainacan-records-container>li' : '.tainacan-masonry-container>li',
                                 columnWidth: '.tainacan-' + this.viewMode + '-grid-sizer',
                                 gutter: this.viewMode == 'masonry' ? 25 : 30,
                                 percentPosition: true,
-                                transitionDuration: '0.2s'
+                                transitionDuration: '0.2s',
+                                resize: false
                             });
                         }
                     });
@@ -2684,13 +2692,6 @@ export default {
             immediate: true,
             deep: true
         },
-        filtersModalStateHasChanged: {
-            handler() {
-                if (this.masonry !== false)
-                    this.masonry.layout();
-            },
-            immediate: true
-        },
         hidesItemsThumbnail() {
             if (this.isRepositoryLevel)
                 return tainacan_plugin.repository_hide_items_thumbnail == true;
@@ -2710,8 +2711,14 @@ export default {
                 this.$store.dispatch('search/setSelectedItems', initiallySelectedItems);
         }
     },
+    mounted() {
+        this.bindMasonryResizeObserver();
+    },
     beforeUnmount() {
         document.removeEventListener('tainacan_fullscreen_mode_change', this.onFullscreenModeChange);
+        this.unbindMasonryResizeObserver();
+        if (this.masonry !== false)
+            this.masonry.destroy();
     },
     methods: {
         ...mapActions('collection', [
@@ -3186,6 +3193,75 @@ export default {
         onFullscreenModeChange() {
             if (this.masonry !== false)
                 this.masonry.layout();
+        },
+        // Outlayer only listens to window resize; container queries change item
+        // widths when the list area resizes without a window event (#1405).
+        bindMasonryResizeObserver() {
+            const target = this.$refs.tableWrapper || this.$el;
+            if (!target)
+                return;
+
+            this.unbindMasonryResizeObserver();
+            this.masonryLastObservedWidth = undefined;
+            this.masonryPreviousObservedWidth = undefined;
+            this.resizeObserver = new ResizeObserver((entries) => {
+                const width = Math.round(entries[0].contentRect.width);
+                const previousWidth = this.masonryLastObservedWidth;
+
+                if (previousWidth === width)
+                    return;
+
+                // Skip scrollbar-threshold bounce: layout grows/shrinks the box
+                // by a few pixels and the next observation only reverses that.
+                if (
+                    previousWidth !== undefined &&
+                    this.masonryPreviousObservedWidth !== undefined
+                ) {
+                    const previousDelta = previousWidth - this.masonryPreviousObservedWidth;
+                    const currentDelta = width - previousWidth;
+                    const scrollbarBouncePx = 20;
+
+                    if (
+                        previousDelta !== 0 &&
+                        currentDelta !== 0 &&
+                        Math.sign(previousDelta) !== Math.sign(currentDelta) &&
+                        Math.abs(previousDelta) <= scrollbarBouncePx &&
+                        Math.abs(currentDelta) <= scrollbarBouncePx
+                    ) {
+                        this.masonryPreviousObservedWidth = previousWidth;
+                        this.masonryLastObservedWidth = width;
+                        return;
+                    }
+                }
+
+                this.masonryPreviousObservedWidth = previousWidth;
+                this.masonryLastObservedWidth = width;
+
+                // No instance yet: the constructor measures the current width.
+                // Once it exists, lay out on this change, including the first one.
+                if (this.masonry === false)
+                    return;
+
+                if (this.masonryResizeRafId !== null)
+                    cancelAnimationFrame(this.masonryResizeRafId);
+
+                this.masonryResizeRafId = requestAnimationFrame(() => {
+                    this.masonryResizeRafId = null;
+                    if (this.masonry !== false)
+                        this.masonry.layout();
+                });
+            });
+            this.resizeObserver.observe(target);
+        },
+        unbindMasonryResizeObserver() {
+            if (this.masonryResizeRafId !== null) {
+                cancelAnimationFrame(this.masonryResizeRafId);
+                this.masonryResizeRafId = null;
+            }
+            if (this.resizeObserver) {
+                this.resizeObserver.disconnect();
+                this.resizeObserver = null;
+            }
         }
     }
 }

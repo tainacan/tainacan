@@ -18,8 +18,10 @@ classDiagram
         +get_options_as_html()
         +validate_options(metadatum)
         +get_value_as_html(item_metadata)
+        +get_value_as_string(item_metadata)
         -can_display_item(item)
         -get_item_html(item, search_meta_id, display_metas, render_as_list_item)
+        -get_item_label(item, search_meta_id)
         -get_item_link(item, search_meta_id)
         -get_item_thumbnail(thumbnail_id, item)
         -get_meta_html(meta, item, value_link, thumbnail_id, should_display_thumbnail)
@@ -106,6 +108,24 @@ The HTML representation of the value, containing one or multiple items names, li
 
 ***
 
+### get_value_as_string
+
+Related item labels joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+The label is the search metadatum plain text, or the item title.
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
 ### can_display_item
 
 ```php
@@ -134,6 +154,21 @@ private get_item_html(mixed $item, mixed $search_meta_id, mixed $display_metas, 
 | `$search_meta_id`      | **mixed** |             |
 | `$display_metas`       | **mixed** |             |
 | `$render_as_list_item` | **mixed** |             |
+
+***
+
+### get_item_label
+
+```php
+private get_item_label(mixed $item, mixed $search_meta_id): mixed
+```
+
+**Parameters:**
+
+| Parameter         | Type      | Description |
+|-------------------|-----------|-------------|
+| `$item`           | **mixed** |             |
+| `$search_meta_id` | **mixed** |             |
 
 ***
 

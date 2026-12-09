@@ -832,6 +832,7 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_select_a_mapper'                    => __( 'Select a mapper', 'tainacan' ),
 	'instruction_select_an_importer_type'            => __( 'Select an importer from the options below:', 'tainacan' ),
 	'instruction_drop_file_or_click_to_upload'       => __( 'Drop your source file or click here to upload.', 'tainacan' ),
+	'instruction_drop_file_to_set_document'          => __( 'Drop the file here to set it as the item document.', 'tainacan' ),
 	'instruction_select_metadatum_type'              => __( 'Select a metadatum type', 'tainacan' ),
 	'instruction_configure_new_metadatum'            => __( 'Configure new metadatum', 'tainacan' ),
 	'instruction_configure_the_metadatum'            => __( 'Configure the metadatum', 'tainacan' ),
@@ -972,6 +973,17 @@ return apply_filters( 'tainacan-i18n', [
 	'info_item_deleted'                              => __( 'Item deleted.', 'tainacan' ),
 	'info_taxonomy_deleted'                          => __( 'Taxonomy deleted', 'tainacan' ),
 	'info_warning_attachment_delete'                 => __( 'Do you really want to delete this attachment?', 'tainacan' ),
+	'info_warning_document_replace'                  => __( 'This item already has a document. Do you really want to replace it with the dropped file?', 'tainacan' ),
+	'info_warning_only_first_file_used_as_document'  => __( 'Only one file can be the item document. The first dropped file was used.', 'tainacan' ),
+	'info_uploading_document'                        => __( 'Uploading document', 'tainacan' ),
+	'info_warning_document_upload_in_progress'       => __( 'The item document is still being uploaded. Please wait until it finishes before leaving or saving this item.', 'tainacan' ),
+	'info_warning_document_replace_pending'          => __( 'Please finish or cancel replacing the document before leaving or saving this item.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_empty_file_%s'                => __( '"%s" is empty. Please try another file.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_file_too_big_%s'              => __( '"%s" exceeds the maximum upload size for this site.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_file_type_not_allowed_%s'     => __( 'Sorry, you are not allowed to upload "%s" because of its file type.', 'tainacan' ),
 	/* translators: %s is the collection name */
 	'info_warning_collection_delete_%s'              => __( 'Do you really want to permanently delete the collection "%s"?', 'tainacan' ),
 	/* translators: %s is the collection name */
@@ -1092,6 +1104,12 @@ return apply_filters( 'tainacan-i18n', [
 	'info_editing_items_in_bulk'                     => __( 'Bulk edit items', 'tainacan' ),
 	'info_by_inner'                                  => __( 'by', 'tainacan' ),
 	'info_bulk_edit_process_added'				 	 => __( 'Bulk edit added to process queue.', 'tainacan' ),
+	/* translators: %s is the unrecognized status, for example `empty` */
+	'info_unmanaged_item_status_one_%s'              => __( '1 item in this collection is in a status Tainacan does not recognize (%s).', 'tainacan' ),
+	/* translators: 1: number of items, 2: unrecognized statuses, for example `empty` */
+	'info_unmanaged_item_status_%1$s_%2$s'           => __( '%1$s items in this collection are in a status Tainacan does not recognize (%2$s).', 'tainacan' ),
+	'label_move_unmanaged_items_to_draft'            => __( 'Move to draft', 'tainacan' ),
+	'info_confirm_move_unmanaged_items_to_draft'     => __( 'These items will be moved to draft so you can review them.', 'tainacan' ),
 	'info_no_parent_term_found'                      => __( 'No valid parent term was found with this name.', 'tainacan' ),
 	'info_warning_changing_parent_term'              => __( 'Warning! Changing parent term will reload the terms list, thus unchecking any selection.', 'tainacan' ),
 	'info_warning_selected_items_remove_from_trash'  => __( 'Do you really want to remove from trash the selected items?', 'tainacan' ),
