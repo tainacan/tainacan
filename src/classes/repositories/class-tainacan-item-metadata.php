@@ -415,7 +415,7 @@ class Item_Metadata extends Repository {
 			_doing_it_wrong(
 				__METHOD__,
 				__( 'The item ID and the compound metadatum ID are required. A meta ID alone is not deleted.', 'tainacan' ),
-				'1.5.1'
+				'1.5.2'
 			);
 			return [];
 		}
