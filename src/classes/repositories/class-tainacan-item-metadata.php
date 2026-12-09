@@ -38,6 +38,7 @@ class Item_Metadata extends Repository {
 		do_action( 'tainacan-pre-insert-Item_Metadata_Entity', $item_metadata );
 		
 		$unique = ! $item_metadata->is_multiple();
+		$cleared_child_value = false;
 
 		$metadata_type = $item_metadata->get_metadatum()->get_metadata_type_object();
 
@@ -77,6 +78,9 @@ class Item_Metadata extends Repository {
 							delete_metadata_by_mid( 'post', $owned_meta->meta_id );
 						}
 						$this->upclean_compound_value( $item_metadata);
+						// The child row is gone. Remember that so the returned entity
+						// does not fall back to another group's value for this metadatum.
+						$cleared_child_value = true;
 					}
 					else
 						delete_post_meta( $item_metadata->get_item()->get_id(), $item_metadata->get_metadatum()->get_id() );
@@ -138,6 +142,10 @@ class Item_Metadata extends Repository {
 
 		if ( isset( $added_meta_id ) && is_int( $added_meta_id ) ) {
 			$new_entity->set_meta_id( $added_meta_id );
+		}
+
+		if ( $cleared_child_value ) {
+			$new_entity->set_value( '' );
 		}
 
 		return $new_entity;
@@ -644,7 +652,7 @@ class Item_Metadata extends Repository {
 
 		if ( is_array( $ids ) ) {
 			foreach ( $ids as $id ) {
-				$post_meta_object = get_metadata_by_mid( 'post', $id );
+				$post_meta_object = $this->get_item_post_meta( $id, $item->get_id() );
 				if ( is_object( $post_meta_object ) && get_post($post_meta_object->meta_key) !== null && get_post_status($post_meta_object->meta_key) !== 'trash' ) {
 					$metadatum                            = new Entities\Metadatum( $post_meta_object->meta_key );
 					$return_value[ $metadatum->get_id() ] = new Entities\Item_Metadata_Entity( $item, $metadatum, $id, (int)$compound_meta_id );

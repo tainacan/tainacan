@@ -39,17 +39,18 @@ class Item_Metadata_Entity extends Entity {
 		$this->set_item($item);
 		$this->set_metadatum($metadatum);
 
-		if (!is_null($meta_id) && is_int($meta_id)) {
-			$this->set_meta_id($meta_id);
-		}
-
-		// Only a parent row that belongs to this item is stored. The child lookup
-		// below reads that row, so a parent_meta_id from another post is ignored.
-		if (!is_null($parent_meta_id) && is_int($parent_meta_id) && $parent_meta_id > 0 && $this->set_parent_meta_id($parent_meta_id)) {
-			$childrens = get_metadata_by_mid( 'post', $this->get_parent_meta_id() );
-			if ( is_object( $childrens ) ) {
-				$childrens = $childrens->meta_value;
-				if ( is_array($childrens) && !empty($childrens) ) {
+		// A parent row is stored only when it belongs to this item. Its value is
+		// reused for the child lookup, which is already limited to this post and
+		// meta key, so that result is stored without a second read.
+		$meta_id_from_parent = false;
+		if ( $item && $metadatum && ! is_null( $parent_meta_id ) && is_int( $parent_meta_id ) && $parent_meta_id > 0 ) {
+			$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+			$parent_key = $repository->get_compound_parent_meta_key( $metadatum );
+			$parent = null === $parent_key ? null : $repository->get_item_post_meta( $parent_meta_id, $item->get_id(), $parent_key );
+			if ( $parent ) {
+				$this->parent_meta_id = (int) $parent->meta_id;
+				$childrens = $parent->meta_value;
+				if ( is_array( $childrens ) && ! empty( $childrens ) ) {
 					$children_ids = wp_parse_id_list( $childrens );
 					if ( ! empty( $children_ids ) ) {
 						global $wpdb;
@@ -62,13 +63,17 @@ class Item_Metadata_Entity extends Entity {
 											meta_id IN ($placeholders)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is a generated list of %d tokens.
 								array_merge( array( $item->get_id(), $metadatum->get_id() ), $children_ids )
 						), ARRAY_A );
-						if( is_array($item_metadata) && !empty($item_metadata) ) {
-							$meta_id = (int)$item_metadata[0]['meta_id'];
-							$this->set_meta_id($meta_id);
+						if ( is_array( $item_metadata ) && ! empty( $item_metadata ) ) {
+							$this->meta_id = (int) $item_metadata[0]['meta_id'];
+							$meta_id_from_parent = true;
 						}
 					}
 				}
 			}
+		}
+
+		if ( ! $meta_id_from_parent && ! is_null( $meta_id ) && is_int( $meta_id ) ) {
+			$this->set_meta_id( $meta_id );
 		}
 	}
 	

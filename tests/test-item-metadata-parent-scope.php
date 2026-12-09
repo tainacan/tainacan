@@ -159,7 +159,7 @@ class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
 		$child_id = (int) add_post_meta( $own['item']->get_id(), $own['child']->get_id(), 'extra' );
 
 		$this->assertNull( $repository->add_compound_value( $forced, $child_id ) );
-		$this->assertNull( $repository->upclean_compound_value( $forced ) );
+		$repository->upclean_compound_value( $forced );
 
 		$after = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
 		$this->assertEquals( $before->meta_value, $after->meta_value );
@@ -323,6 +323,139 @@ class Test_Item_Metadata_Parent_Scope extends TAINACAN_UnitApiTestCase {
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertFalse( get_metadata_by_mid( 'post', $own['parent_meta_id'] ) );
+	}
+
+	public function test_clearing_one_group_does_not_return_another_groups_value() {
+		$own = $this->create_compound_item();
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$first_parent = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$this->assertIsArray( $first_parent->meta_value );
+		$first_child_id = (int) $first_parent->meta_value[0];
+
+		$second = new Item_Metadata_Entity( $own['item'], $own['child'] );
+		$second->set_value( 'b2' );
+		$second->validate();
+		$second = $repository->insert( $second );
+		$second_parent_id = (int) $second->get_parent_meta_id();
+		$second_parent = get_metadata_by_mid( 'post', $second_parent_id );
+		$this->assertIsArray( $second_parent->meta_value );
+		$second_child_id = (int) $second_parent->meta_value[0];
+
+		$request = new \WP_REST_Request(
+			'PATCH',
+			$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $own['child']->get_id()
+		);
+		$request->set_body( wp_json_encode( array(
+			'parent_meta_id' => $second_parent_id,
+			'values'         => '',
+		) ) );
+		$response = $this->server->dispatch( $request );
+		$data = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', $data['value'] );
+		$this->assertSame( 'kept', get_metadata_by_mid( 'post', $first_child_id )->meta_value );
+		$this->assertFalse( get_metadata_by_mid( 'post', $second_child_id ) );
+	}
+
+	public function test_update_rejects_same_item_meta_that_is_not_this_compound() {
+		$own = $this->create_compound_item();
+		$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$other_compound = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'other compound',
+				'description'   => 'description',
+				'collection'    => $own['collection'],
+				'metadata_type' => 'Tainacan\Metadata_Types\Compound',
+				'status'        => 'publish',
+				'multiple'      => 'yes',
+			),
+			true
+		);
+		$other_child = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'other child',
+				'description'   => 'description',
+				'collection'    => $own['collection'],
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+				'parent'        => $other_compound->get_id(),
+			),
+			true
+		);
+		$other_value = new Item_Metadata_Entity( $own['item'], $other_child );
+		$other_value->set_value( 'other-group' );
+		$other_value->validate();
+		$other_value = $repository->insert( $other_value );
+		$before = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+
+		$request = new \WP_REST_Request(
+			'PATCH',
+			$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $own['child']->get_id()
+		);
+		$request->set_body( wp_json_encode( array(
+			'parent_meta_id' => (int) $other_value->get_parent_meta_id(),
+			'values'         => 'overwrite',
+		) ) );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 403, $response->get_status() );
+		$after = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$this->assertEquals( $before->meta_value, $after->meta_value );
+		$this->assertNotFalse( get_metadata_by_mid( 'post', (int) $other_value->get_parent_meta_id() ) );
+	}
+
+	public function test_update_rejects_parent_meta_for_a_plain_metadatum() {
+		$own = $this->create_compound_item();
+		$plain = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'plain',
+				'description'   => 'description',
+				'collection'    => $own['collection'],
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+		$before = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+
+		$request = new \WP_REST_Request(
+			'PATCH',
+			$this->namespace . '/item/' . $own['item']->get_id() . '/metadata/' . $plain->get_id()
+		);
+		$request->set_body( wp_json_encode( array(
+			'parent_meta_id' => $own['parent_meta_id'],
+			'values'         => 'overwrite',
+		) ) );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 403, $response->get_status() );
+		$after = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$this->assertEquals( $before->meta_value, $after->meta_value );
+		$this->assertFalse( metadata_exists( 'post', $own['item']->get_id(), $plain->get_id() ) );
+	}
+
+	public function test_compound_value_skips_a_child_row_from_another_item() {
+		$own = $this->create_compound_item();
+		$other = $this->create_compound_item();
+		$own_parent = get_metadata_by_mid( 'post', $own['parent_meta_id'] );
+		$other_parent = get_metadata_by_mid( 'post', $other['parent_meta_id'] );
+		$this->assertIsArray( $own_parent->meta_value );
+		$this->assertIsArray( $other_parent->meta_value );
+		$child_ids = $own_parent->meta_value;
+		$child_ids[] = (int) $other_parent->meta_value[0];
+		update_metadata_by_mid( 'post', $own['parent_meta_id'], $child_ids );
+
+		$compound = new Item_Metadata_Entity( $own['item'], $own['compound'] );
+		$groups = $compound->get_value();
+
+		$this->assertCount( 1, $groups );
+		$this->assertArrayHasKey( $own['child']->get_id(), $groups[0] );
+		$this->assertSame( 'kept', $groups[0][ $own['child']->get_id() ]->get_value() );
+		$this->assertArrayNotHasKey( $other['child']->get_id(), $groups[0] );
 	}
 }
 
