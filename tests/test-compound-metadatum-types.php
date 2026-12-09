@@ -644,7 +644,7 @@ class CompoundMetadatumTypes extends TAINACAN_UnitTestCase {
 
 		$value = ( new Item_Metadata_Entity( $item, $compound ) )->get_value();
 
-		$this->assertEquals( 'Rua nova', $value[ $street->get_id() ]->get_value(), 'The most recent value of a child must be shown' );
+		$this->assertEquals( 'Rua nova', $value[ $street->get_id() ]->get_value(), 'The last inserted value of a child must be shown' );
 		$this->assertEquals( 'Brasília', $value[ $city->get_id() ]->get_value(), 'Children saved in other rows must not be hidden' );
 
 		// Editing the city through its own compound row is reflected when the item is read again.
@@ -792,5 +792,90 @@ class CompoundMetadatumTypes extends TAINACAN_UnitTestCase {
 		$this->assertEquals( 'Rua A', $this->get_compound_child_value( $item, $compound, $street ) );
 		$this->assertEquals( 'Brasília', $this->get_compound_child_value( $item, $compound, $city ) );
 		$this->assertEquals( 1, $this->count_compound_rows( $item, $compound ) );
+	}
+
+	/**
+	 * An in-place edit of an older row does not outrank a later insert of the same child.
+	 * meta_id is the last insert, and the next save of that child keeps the submitted value.
+	 *
+	 * @see https://github.com/tainacan/tainacan/issues/711
+	 */
+	public function test_unique_compound_in_place_edit_of_an_older_row_loses_to_the_last_insert() {
+		list( $item, $compound, $street, $city ) = $this->create_unique_compound_scenario();
+
+		list( $first_row ) = $this->create_split_unique_compound_value( $item, $compound, $street, $city );
+		$first_value       = get_metadata_by_mid( 'post', $first_row );
+		$old_street_id     = (int) $first_value->meta_value[0];
+		update_metadata_by_mid( 'post', $old_street_id, 'Rua corrigida' );
+		$edited_street     = get_metadata_by_mid( 'post', $old_street_id );
+
+		$this->assertEquals( 'Rua corrigida', $edited_street->meta_value, 'The older row was edited in place' );
+		$this->assertEquals( 'Rua nova', $this->get_compound_child_value( $item, $compound, $street ), 'The last inserted street is shown' );
+		$this->assertEquals( 'Brasília', $this->get_compound_child_value( $item, $compound, $city ) );
+
+		$this->save_compound_child( $item, $street, 'Rua final' );
+
+		$this->assertEquals( 'Rua final', $this->get_compound_child_value( $item, $compound, $street ) );
+		$this->assertEquals( 'Brasília', $this->get_compound_child_value( $item, $compound, $city ) );
+		$this->assertEquals( 1, $this->count_compound_rows( $item, $street ) );
+		$this->assertFalse( get_metadata_by_mid( 'post', $old_street_id ) );
+	}
+
+	/**
+	 * Saving a child with the compound row of a different child still stores the submitted value
+	 * and drops the other copies of that child.
+	 *
+	 * @see https://github.com/tainacan/tainacan/issues/711
+	 */
+	public function test_unique_compound_save_onto_another_childs_row_keeps_the_submitted_value() {
+		list( $item, $compound, $street, $city ) = $this->create_unique_compound_scenario();
+
+		list( , , $street_row ) = $this->create_split_unique_compound_value( $item, $compound, $street, $city );
+
+		$this->save_compound_child( $item, $city, 'Goiânia', (int) $street_row );
+
+		$this->assertEquals( 'Goiânia', $this->get_compound_child_value( $item, $compound, $city ) );
+		$this->assertEquals( 'Rua nova', $this->get_compound_child_value( $item, $compound, $street ) );
+		$this->assertEquals( 1, $this->count_compound_rows( $item, $city ) );
+	}
+
+	/**
+	 * Bulk edit of one child of a split unique compound updates the row that holds that child.
+	 *
+	 * @see https://github.com/tainacan/tainacan/issues/711
+	 */
+	public function test_bulk_edit_unique_compound_child_updates_the_row_that_holds_it() {
+		list( $item, $compound, $street, $city ) = $this->create_unique_compound_scenario();
+
+		list( , $city_row ) = $this->create_split_unique_compound_value( $item, $compound, $street, $city );
+		$city_value         = get_metadata_by_mid( 'post', $city_row );
+		$city_meta_id       = (int) $city_value->meta_value[0];
+
+		$process = new \Tainacan\GenericProcess\Bulk_Edit_Process();
+		$process->create_bulk_edit(
+			array(
+				'collection_id' => (int) $item->get_collection_id(),
+				'items_ids'     => array( (int) $item->get_id() ),
+			)
+		);
+		$process->set_bulk_edit_data(
+			array(
+				'value'        => 'Goiânia',
+				'method'       => 'set_value',
+				'metadatum_id' => $city->get_id(),
+			)
+		);
+
+		$steps = 0;
+		while ( false !== $process->run() ) {
+			$steps++;
+			$this->assertLessThan( 20, $steps, 'The bulk edit did not finish' );
+		}
+
+		$stored_city = get_metadata_by_mid( 'post', $city_meta_id );
+		$this->assertIsObject( $stored_city );
+		$this->assertEquals( 'Goiânia', $stored_city->meta_value, 'The city must be updated in its own row' );
+		$this->assertEquals( 'Rua nova', $this->get_compound_child_value( $item, $compound, $street ) );
+		$this->assertEquals( 'Goiânia', $this->get_compound_child_value( $item, $compound, $city ) );
 	}
 }
