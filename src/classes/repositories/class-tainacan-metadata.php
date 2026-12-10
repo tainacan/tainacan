@@ -1834,10 +1834,23 @@ class Metadata extends Repository {
 	/**
 	 * @inheritDoc
 	 */
-	public function delete( Entities\Entity $entity, $permanent = true ) {
+	/*public function delete( Entities\Entity $entity, $permanent = true ) {
 		$this->delete_taxonomy_metadatum($entity);
 		return parent::delete($entity, $permanent);
+	}*/
+	public function delete( Entities\Entity $entity, $permanent = true ) {
+		// issue 1346: delete the metadatum first so taxonomy/collection relations
+		// are recalculated only after the metadatum is effectively removed or trashed.
+		$result = parent::delete($entity, $permanent);
+
+		if ( $result ) {
+			$this->delete_taxonomy_metadatum($entity);
+		}
+
+		return $result;
 	}
+
+
 
 	private function delete_taxonomy_metadatum( $metadatum ) {
 		$metadata_type = $metadatum->get_metadata_type_object();
