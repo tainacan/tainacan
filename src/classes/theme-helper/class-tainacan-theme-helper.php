@@ -473,6 +473,10 @@ class Theme_Helper {
 	 */
 	public function override_taxonomy_single_template() {
 
+		// Priority 12 runs after do_shortcode (11). This markup repeats the
+		// request query string, and a shortcode in that string must not run.
+		// wp_filter_content_tags is also priority 12 and is registered first,
+		// so the appended markup is passed through it here.
 		add_filter( 'the_content', function($content) {
 
 			if ( !is_single() )
@@ -484,15 +488,19 @@ class Theme_Helper {
 			if ( !($post instanceof \WP_Post) || !$this->is_post_a_tainacan_taxonomy_postype($post) )
 				return $content;
 			
-			$content .= tainacan_get_taxonomies_orderby();
-			$content .= tainacan_get_taxonomies_search();
+			$appended  = tainacan_get_taxonomies_orderby();
+			$appended .= tainacan_get_taxonomies_search();
 			$taxonomy_terms_list = tainacan_get_single_taxonomy_content($post);
-			$content .= $taxonomy_terms_list['content'];
-			$content .= tainacan_get_taxonomies_pagination($taxonomy_terms_list['total_terms']);
+			$appended .= $taxonomy_terms_list['content'];
+			$appended .= tainacan_get_taxonomies_pagination($taxonomy_terms_list['total_terms']);
 
-			return $content;
+			if ( function_exists( 'wp_filter_content_tags' ) ) {
+				$appended = wp_filter_content_tags( $appended );
+			}
 
-		} );
+			return $content . $appended;
+
+		}, 12 );
 	}
 	
 	/**
