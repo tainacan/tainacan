@@ -172,7 +172,8 @@
                                     @keyup.enter="updateSearch()"
                                     @icon-right-click="updateSearch()" />
                         </template>
-                        <b-dropdown-item 
+                        <b-dropdown-item
+                                v-if="!searchAsYouTypeEnabled"
                                 :focusable="false"
                                 @click="updateSearch()">
                             <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
@@ -1685,6 +1686,9 @@
                 if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
                     this.$refs['tainacan-textual-search-input'].toggle();
 
+                if ( ! this.searchAsYouTypeEnabled )
+                    return;
+
                 if ( this.futureSearchQuery === '' ) {
                     if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
                         this.debouncedUpdateSearch.cancel();
@@ -1692,9 +1696,6 @@
                     this.$eventBusSearch.setSearchQuery( '' );
                     return;
                 }
-
-                if ( ! this.searchAsYouTypeEnabled )
-                    return;
 
                 if ( ! shouldCommitSearchQuery( this.futureSearchQuery ) ) {
                     if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )

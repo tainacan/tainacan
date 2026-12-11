@@ -146,6 +146,7 @@
 <script>
     import ProcessesList from "../../components/lists/processes-list.vue";
     import TextualSearchInput from '../../components/other/textual-search-input.vue';
+    import { CancelToken, isCancel } from '../../js/axios/axios';
     import { dateInter } from "../../js/mixins";
     import { mapActions, mapGetters } from 'vuex';
     import moment from 'moment'
@@ -165,7 +166,8 @@
                 totalProcesses: 0,
                 searchQuery: '',
                 searchDates: [],
-                maxProcessesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96
+                maxProcessesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96,
+                searchCancel: undefined
             }
         },
         computed: {
@@ -236,6 +238,7 @@
                 if ( typeof query === 'string' )
                     this.searchQuery = query;
 
+                this.processesPage = 1;
                 this.loadProcesses();
             },
             clearSearchDates() {
@@ -244,6 +247,13 @@
             },
             loadProcesses() {
                 this.isLoading = true;
+
+                if ( this.searchCancel != undefined )
+                    this.searchCancel.cancel( 'Processes search canceled.' );
+
+                const source = CancelToken.source();
+                this.searchCancel = source;
+
                 let dateFormat = 'YYYY-MM-DD';
                 let fromDate = this.searchDates && this.searchDates[0] ? moment(this.searchDates[0]).format(dateFormat) : null;
                 let toDate = this.searchDates && this.searchDates[1] ? moment(this.searchDates[1]).format(dateFormat) : null;
@@ -253,13 +263,17 @@
                     processesPerPage: this.processesPerPage,
                     searchDates: [fromDate, toDate],
                     search: this.searchQuery,
-                    shouldUpdateStore: true
+                    shouldUpdateStore: true,
+                    cancelToken: source.token
                 })
                     .then(res => {
                         this.isLoading = false;
                         this.totalProcesses = res.total;
                     })
-                    .catch(() => {
+                    .catch((error) => {
+                        if ( isCancel( error ) )
+                            return;
+
                         this.isLoading = false;
                     });
             },

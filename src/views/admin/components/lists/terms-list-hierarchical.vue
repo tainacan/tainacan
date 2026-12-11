@@ -387,7 +387,8 @@ export default {
             handler(newValue, oldValue) {
                 if (newValue != oldValue) 
                     this.resetTermsListUI();
-                
+
+                this.emitSearchingState();
             },
             immediate: true
         },
@@ -396,8 +397,8 @@ export default {
                 this.resetTermsListUI();
         },
         isColumnLoading: {
-            handler(isSearching) {
-                this.$emit( 'searching', !! isSearching );
+            handler() {
+                this.emitSearchingState();
             },
             immediate: true
         }
@@ -419,6 +420,10 @@ export default {
             'changeTermsParent',
             'multipleTermsInsertion'
         ]),
+        emitSearchingState() {
+            const hasSearch = this.searchString != null && String( this.searchString ).length > 0;
+            this.$emit( 'searching', !! this.isColumnLoading && hasSearch );
+        },
         renderTermHierarchyLabel(term) {
             if ( term.hierarchy_path ) 
                 return '<span style="color: var(--tainacan-info-color);">' + term.hierarchy_path.replace(/>/g, '&nbsp;<span class="hierarchy-separator"> &gt; </span>&nbsp;') + '</span>' + term.name;

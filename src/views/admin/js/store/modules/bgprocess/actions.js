@@ -6,7 +6,7 @@ import qs from 'qs';
  * Dispatches `bgprocess/fetchProcesses`.
  * @returns {*} Action result.
  */
-export const fetchProcesses = ({ commit }, {page, processesPerPage, searchDates, search}) => {
+export const fetchProcesses = ({ commit }, {page, processesPerPage, searchDates, search, cancelToken}) => {
     return new Promise((resolve, reject) => {
         let endpoint = '/bg-processes?all_users=1';
 
@@ -32,7 +32,9 @@ export const fetchProcesses = ({ commit }, {page, processesPerPage, searchDates,
             endpoint += `&search=${search}`;
         }
 
-        axios.tainacanApi.get(endpoint)
+        const requestConfig = cancelToken ? { cancelToken } : undefined;
+
+        axios.tainacanApi.get(endpoint, requestConfig)
         .then( res => {
             let processes = res.data;
             /*

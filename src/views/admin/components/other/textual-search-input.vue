@@ -56,10 +56,9 @@ export default {
     },
     computed: {
         placeholder() {
-            if ( this.searchAsYouTypeEnabled )
-                return this.getInstruction( 'instruction_type_to_search', 'Type to search...' );
-
-            return this.getInstruction( 'instruction_search_and_press_enter', 'Type and press Enter...' );
+            return this.searchAsYouTypeEnabled
+                ? this.$i18n.get( 'instruction_type_to_search' )
+                : this.$i18n.get( 'instruction_search_and_press_enter' );
         },
         showSearchingIndicator() {
             return this.searchAsYouTypeEnabled && this.searching;
@@ -74,27 +73,18 @@ export default {
         this.cancelDebouncedSearch();
     },
     methods: {
-        getInstruction( key, fallback ) {
-            if ( this.$i18n && typeof this.$i18n.get === 'function' )
-                return this.$i18n.get( key );
-
-            if ( typeof this.__ === 'function' )
-                return this.__( fallback, 'tainacan' );
-
-            return fallback;
-        },
         onInput( value ) {
             const query = value == null ? '' : String( value );
             this.$emit( 'update:modelValue', query );
+
+            if ( ! this.searchAsYouTypeEnabled )
+                return;
 
             if ( query === '' ) {
                 this.cancelDebouncedSearch();
                 this.emitSearch( '' );
                 return;
             }
-
-            if ( ! this.searchAsYouTypeEnabled )
-                return;
 
             if ( ! shouldCommitSearchQuery( query ) ) {
                 this.cancelDebouncedSearch();

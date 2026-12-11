@@ -170,7 +170,7 @@ class Settings extends Pages {
 			'section' => 'tainacan_settings_search_and_performance',
 			'title' => __( 'Search as you type', 'tainacan' ),
 			'label' => __( 'Update textual search results while typing', 'tainacan' ),
-			'description' => __( 'When enabled, list searches run while the visitor types instead of waiting for Enter or a click on the search icon. When disabled, the previous Enter and icon behavior is kept.', 'tainacan' ),
+			'description' => __( 'When enabled, list searches run while the visitor types instead of waiting for Enter or a click on the search icon. Queries shorter than two characters are not sent automatically; press Enter to search for a single character. When disabled, the previous Enter and icon behavior is kept.', 'tainacan' ),
 			'type' => 'boolean',
 			'input_type' => 'checkbox',
 			'sanitize_callback' => 'rest_sanitize_boolean',
