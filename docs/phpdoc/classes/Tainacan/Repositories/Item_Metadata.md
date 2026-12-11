@@ -24,6 +24,8 @@ classDiagram
         +save_terms_metadatum_value(item_metadata)
         +get_compound_parent_meta_key(metadatum)
         +get_item_post_meta(meta_id, item_id, meta_key)
+        -join_unique_compound_value(item_metadata)
+        -remove_child_from_other_compound_values(item_metadata)
         +upclean_compound_value(item_metadata)
         +add_compound_value(item_metadata, meta_id)
         +delete_metadata(item_metadata)
@@ -209,6 +211,48 @@ delete a compound parent must pass the compound metadatum id.
 | `$meta_id`  | **int**               |             |
 | `$item_id`  | **int**               |             |
 | `$meta_key` | **int\|string\|null** |             |
+
+***
+
+### join_unique_compound_value
+
+Makes a child of a unique compound metadatum, saved without its meta ids, use the compound value
+that the item already has, and the child value already stored there.
+
+```php
+private join_unique_compound_value(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): void
+```
+
+This happens, for example, when the item form saves two fields of the compound before the answer
+with the compound meta id arrives. Without it, each save adds another compound value, and only one
+of them is read back. See https://github.com/tainacan/tainacan/issues/711.
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description                                                    |
+|------------------|---------------------------------------------|----------------------------------------------------------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** | The child item metadata. Its parent and meta ids are set here. |
+
+***
+
+### remove_child_from_other_compound_values
+
+Removes copies of one child of a unique compound from the item's other compound rows.
+
+```php
+private remove_child_from_other_compound_values(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): void
+```
+
+Called only after the new value is stored on a compound row of this item. Older versions
+could split a unique compound across several rows, and reading joins them, the last inserted
+copy of each child winning. Without this, clearing a child would show an older copy again.
+A multiple compound is left unchanged. See https://github.com/tainacan/tainacan/issues/711.
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description                                                                 |
+|------------------|---------------------------------------------|-----------------------------------------------------------------------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** | The child item metadata, already stored in the compound row it is saved in. |
 
 ***
 

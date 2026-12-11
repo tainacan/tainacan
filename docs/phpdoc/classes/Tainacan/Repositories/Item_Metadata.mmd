@@ -9,6 +9,8 @@ classDiagram
         +save_terms_metadatum_value(item_metadata)
         +get_compound_parent_meta_key(metadatum)
         +get_item_post_meta(meta_id, item_id, meta_key)
+        -join_unique_compound_value(item_metadata)
+        -remove_child_from_other_compound_values(item_metadata)
         +upclean_compound_value(item_metadata)
         +add_compound_value(item_metadata, meta_id)
         +delete_metadata(item_metadata)

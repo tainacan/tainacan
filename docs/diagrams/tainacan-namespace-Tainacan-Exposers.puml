@@ -1,13 +1,4 @@
 @startuml class-diagram
-  class "Html\n<b>Generate a Html formated response</b>" as Html {
-    +slug : 
-    +name : 
-    #mappers : 
-    +accept_no_mapper : 
-    +__construct()
-    +rest_request_after_callbacks(response, handler, request)
-    #array_to_html(data)
-  }
   class "JSON_flat\n<b>Generate a text formated response</b>" as JSON_flat {
     +slug : 
     +name : 
@@ -16,23 +7,17 @@
     +__construct()
     +rest_request_after_callbacks(response, handler, request)
   }
-  class "Xml\n<b>Generate a Csv formated response</b>" as Xml {
-    #extension : string
-    +slug : 
-    +name : 
-    +rest_request_after_callbacks(response, handler, request)
-    #array_to_xml(data, xml_data, namespace)
-  }
   class "Csv\n<b>Generate a Csv formated response</b>" as Csv {
     +slug : 
     +__construct()
     +rest_request_after_callbacks(response, handler, request)
   }
-  class "OAI_PMH\n<b>Generate a OAI_PMH/oai_dc formated response</b>" as OAI_PMH {
+  class "Txt\n<b>Generate a text formated response</b>" as Txt {
     +mappers : 
     +slug : 
     +name : 
     +rest_request_after_callbacks(response, handler, request)
+    #array_to_txt(data, txt)
   }
   class "JSON_LD\n<b>Generate a text formated response</b>" as JSON_LD {
     +mappers : 
@@ -43,12 +28,27 @@
     #array_to_jsonld(data, jsonld)
     +get_locale(obj)
   }
-  class "Txt\n<b>Generate a text formated response</b>" as Txt {
+  class "OAI_PMH\n<b>Generate a OAI_PMH/oai_dc formated response</b>" as OAI_PMH {
     +mappers : 
     +slug : 
     +name : 
     +rest_request_after_callbacks(response, handler, request)
-    #array_to_txt(data, txt)
+  }
+  class "Xml\n<b>Generate a Csv formated response</b>" as Xml {
+    #extension : string
+    +slug : 
+    +name : 
+    +rest_request_after_callbacks(response, handler, request)
+    #array_to_xml(data, xml_data, namespace)
+  }
+  class "Html\n<b>Generate a Html formated response</b>" as Html {
+    +slug : 
+    +name : 
+    #mappers : 
+    +accept_no_mapper : 
+    +__construct()
+    +rest_request_after_callbacks(response, handler, request)
+    #array_to_html(data)
   }
   class "Exposer\n<b>abstract class for implement exposer types</b>" as Exposer {
     #mappers : 

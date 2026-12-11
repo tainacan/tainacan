@@ -12,194 +12,6 @@ function your_callback_function( $arg1, $arg2 ) {
 Refer to the list below for available Tainacan actions and their usage.
 
 
-## `tainacan-register-mappers` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this` |  | 
-
-Source: [class-tainacan-mappers-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php), [line 46](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php#L46-L46)
-
----------------------------------
-<br>
-
-## `tainacan-bulk-edit-set-status` <!-- {docsify-ignore} -->
-
-*Sets the status to all items in the current group*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$value` |  | 
-`$this->get_id()` |  | 
-`$select_q` |  | 
-`$query` |  | 
-
-Source: [class-tainacan-bulk-edit.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-bulk-edit.php), [line 225](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-bulk-edit.php#L225-L252)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert-attachment` <!-- {docsify-ignore} -->
-
-*Insert an attachment from an URL address.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$blob` | `\Tainacan\blob` | bitstream of the attachment
-`$filename` | `string` | The filename that will be created
-`$post_id` | `int` | (optional) the post this attachement should be attached to. empty for none
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 422](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L422-L432)
-
----------------------------------
-<br>
-
-## `tainacan-post-insert-attachment` <!-- {docsify-ignore} -->
-
-*Insert an attachment from an URL address.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$attach_id` |  | 
-`$attach_data` |  | 
-`$post_id` | `int` | (optional) the post this attachement should be attached to. empty for none
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 422](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L422-L479)
-
----------------------------------
-<br>
-
-## `tainacan-register-exposers` <!-- {docsify-ignore} -->
-
-*Load exposers classes*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this` |  | 
-
-Source: [class-tainacan-exposers-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposers-handler.php), [line 8](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposers-handler.php#L8-L47)
-
----------------------------------
-<br>
-
-## `tainacan-register-exporters` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this` |  | 
-
-Source: [class-tainacan-exporter-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php), [line 57](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php#L57-L57)
-
----------------------------------
-<br>
-
-## `tainacan-register-generic_process` <!-- {docsify-ignore} -->
-
-
-Source: [class-tainacan-generic-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/generic-process/class-tainacan-generic-handler.php), [line 41](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/generic-process/class-tainacan-generic-handler.php#L41-L41)
-
----------------------------------
-<br>
-
-## `tainacan-register-importers` <!-- {docsify-ignore} -->
-
-
-Source: [class-tainacan-importer-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-importer-handler.php), [line 83](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-importer-handler.php#L83-L83)
-
----------------------------------
-<br>
-
-## `tainacan-api-collection-created` <!-- {docsify-ignore} -->
-
-*Receive a JSON with the structure of a Collection and return, in case of success insert
-a Collection object in JSON*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$response` |  | 
-`$request` | `\WP_REST_Request` | 
-
-Source: [class-tainacan-rest-collections-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php), [line 475](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php#L475-L510)
-
----------------------------------
-<br>
-
-## `tainacan-api-item-updated` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$updated_item` |  | 
-`$attributes` |  | 
-
-Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php), [line 1002](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php#L1002-L1033)
-
----------------------------------
-<br>
-
-## `tainacan-api-item-duplicated` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item` |  | 
-`$new_item` |  | 
-
-Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php), [line 1142](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php#L1142-L1234)
-
----------------------------------
-<br>
-
-## `tainacan-submission-item-finish` <!-- {docsify-ignore} -->
-
-*REST API controller for managing Tainacan items.*
-
-Handles all REST API endpoints for item operations including
-creation, updates, deletion, and querying of items within collections.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item` |  | 
-`$request` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php#L11-L1564)
-
----------------------------------
-<br>
-
-## `tainacan-oai-response` <!-- {docsify-ignore} -->
-
-*Fires after the OAI-PMH XML response is built, before it is sent.*
-
-Lets a plugin cache the body or record observability data.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$xml_string` | `string` | The response body.
-`$verb` | `string` | The requested verb.
-`$params` | `array` | The request parameters.
-`$from_cache` | `bool` | Whether the body was produced by a short-circuit filter.
-
-Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 509](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L509-L518)
-
----------------------------------
-<br>
-
 ## `tainacan-upload-folder-renamed` <!-- {docsify-ignore} -->
 
 *When an item or collection is saved, it checks if the status was changed and
@@ -233,342 +45,6 @@ Argument | Type | Description
 `$target` |  | 
 
 Source: [class-tainacan-private-files.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-private-files.php), [line 478](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-private-files.php#L478-L511)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert` <!-- {docsify-ignore} -->
-
-*Persist a Log entity into the custom wp_tainacan_logs table.*
-
-Uses $wpdb->insert() with explicit format specifiers so all values
-go through wpdb's internal prepare(), preventing SQL injection.
-Serializable fields (old_value, new_value) are passed through
-maybe_serialize() before storage.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Log` | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L466)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert-{$post_type}` <!-- {docsify-ignore} -->
-
-*Persist a Log entity into the custom wp_tainacan_logs table.*
-
-Uses $wpdb->insert() with explicit format specifiers so all values
-go through wpdb's internal prepare(), preventing SQL injection.
-Serializable fields (old_value, new_value) are passed through
-maybe_serialize() before storage.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Log` | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L468)
-
----------------------------------
-<br>
-
-## `tainacan-insert` <!-- {docsify-ignore} -->
-
-*Persist a Log entity into the custom wp_tainacan_logs table.*
-
-Uses $wpdb->insert() with explicit format specifiers so all values
-go through wpdb's internal prepare(), preventing SQL injection.
-Serializable fields (old_value, new_value) are passed through
-maybe_serialize() before storage.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Log` | 
-`[]` |  | 
-`false` |  | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L513)
-
----------------------------------
-<br>
-
-## `tainacan-insert-{$post_type}` <!-- {docsify-ignore} -->
-
-*Persist a Log entity into the custom wp_tainacan_logs table.*
-
-Uses $wpdb->insert() with explicit format specifiers so all values
-go through wpdb's internal prepare(), preventing SQL injection.
-Serializable fields (old_value, new_value) are passed through
-maybe_serialize() before storage.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Log` | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L514)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L37)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert-Item_Metadata_Entity` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L38)
-
----------------------------------
-<br>
-
-## `tainacan-insert` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L134)
-
----------------------------------
-<br>
-
-## `tainacan-insert-Item_Metadata_Entity` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L135)
-
----------------------------------
-<br>
-
-## `tainacan-pre-delete` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan item metadata.*
-
-Handles all database operations for item metadata including creation,
-updates, deletion, and querying with proper validation and logging.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` |  | 
-`true` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L374)
-
----------------------------------
-<br>
-
-## `tainacan-pre-delete-Item_Metadata_Entity` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan item metadata.*
-
-Handles all database operations for item metadata including creation,
-updates, deletion, and querying with proper validation and logging.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` |  | 
-`true` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L375)
-
----------------------------------
-<br>
-
-## `tainacan-deleted` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan item metadata.*
-
-Handles all database operations for item metadata including creation,
-updates, deletion, and querying with proper validation and logging.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` |  | 
-`true` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L392)
-
----------------------------------
-<br>
-
-## `tainacan-deleted-Item_Metadata_Entity` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan item metadata.*
-
-Handles all database operations for item metadata including creation,
-updates, deletion, and querying with proper validation and logging.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$item_metadata` |  | 
-`true` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L393)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Entity` | 
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L173)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert-{$obj_post_type}` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Entity` | 
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L176)
-
----------------------------------
-<br>
-
-## `tainacan-pre-insert-{$obj_post_type}` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Entity` | 
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L209)
-
----------------------------------
-<br>
-
-## `tainacan-insert` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Entity` | 
-`$diffs` |  | 
-`$is_update` |  | 
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L238)
-
----------------------------------
-<br>
-
-## `tainacan-insert-{$obj_post_type}` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$obj` | `\Tainacan\Entities\Entity` | 
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L240)
-
----------------------------------
-<br>
-
-## `tainacan-pre-delete` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$entity` | `\Tainacan\Entities\Entity` | 
-`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L686)
-
----------------------------------
-<br>
-
-## `tainacan-pre-delete-{$post_type}` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$entity` | `\Tainacan\Entities\Entity` | 
-`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L687)
-
----------------------------------
-<br>
-
-## `tainacan-deleted` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$entity` | `\Tainacan\Entities\Entity` | 
-`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L702)
-
----------------------------------
-<br>
-
-## `tainacan-deleted-{$post_type}` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$entity` | `\Tainacan\Entities\Entity` | 
-`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
-
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L703)
 
 ---------------------------------
 <br>
@@ -747,6 +223,150 @@ Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/
 ---------------------------------
 <br>
 
+## `tainacan-pre-insert` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L37)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert-Item_Metadata_Entity` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L38)
+
+---------------------------------
+<br>
+
+## `tainacan-insert` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L153)
+
+---------------------------------
+<br>
+
+## `tainacan-insert-Item_Metadata_Entity` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 24](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L24-L154)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-delete` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan item metadata.*
+
+Handles all database operations for item metadata including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` |  | 
+`true` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L532)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-delete-Item_Metadata_Entity` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan item metadata.*
+
+Handles all database operations for item metadata including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` |  | 
+`true` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L533)
+
+---------------------------------
+<br>
+
+## `tainacan-deleted` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan item metadata.*
+
+Handles all database operations for item metadata including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` |  | 
+`true` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L550)
+
+---------------------------------
+<br>
+
+## `tainacan-deleted-Item_Metadata_Entity` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan item metadata.*
+
+Handles all database operations for item metadata including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_metadata` |  | 
+`true` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-item-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-item-metadata.php#L9-L551)
+
+---------------------------------
+<br>
+
 ## `register_filter_types` <!-- {docsify-ignore} -->
 
 *fetch all registered filter type classes*
@@ -757,6 +377,414 @@ NAME - return an Array of the names of filter types registered
 
 
 Source: [class-tainacan-filters.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php), [line 305](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php#L305-L319)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Entity` | 
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L173)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert-{$obj_post_type}` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Entity` | 
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L176)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert-{$obj_post_type}` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Entity` | 
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L209)
+
+---------------------------------
+<br>
+
+## `tainacan-insert` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Entity` | 
+`$diffs` |  | 
+`$is_update` |  | 
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L238)
+
+---------------------------------
+<br>
+
+## `tainacan-insert-{$obj_post_type}` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Entity` | 
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 154](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L154-L240)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-delete` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$entity` | `\Tainacan\Entities\Entity` | 
+`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L686)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-delete-{$post_type}` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$entity` | `\Tainacan\Entities\Entity` | 
+`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L687)
+
+---------------------------------
+<br>
+
+## `tainacan-deleted` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$entity` | `\Tainacan\Entities\Entity` | 
+`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L702)
+
+---------------------------------
+<br>
+
+## `tainacan-deleted-{$post_type}` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$entity` | `\Tainacan\Entities\Entity` | 
+`$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L703)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert` <!-- {docsify-ignore} -->
+
+*Persist a Log entity into the custom wp_tainacan_logs table.*
+
+Uses $wpdb->insert() with explicit format specifiers so all values
+go through wpdb's internal prepare(), preventing SQL injection.
+Serializable fields (old_value, new_value) are passed through
+maybe_serialize() before storage.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Log` | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L466)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert-{$post_type}` <!-- {docsify-ignore} -->
+
+*Persist a Log entity into the custom wp_tainacan_logs table.*
+
+Uses $wpdb->insert() with explicit format specifiers so all values
+go through wpdb's internal prepare(), preventing SQL injection.
+Serializable fields (old_value, new_value) are passed through
+maybe_serialize() before storage.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Log` | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L468)
+
+---------------------------------
+<br>
+
+## `tainacan-insert` <!-- {docsify-ignore} -->
+
+*Persist a Log entity into the custom wp_tainacan_logs table.*
+
+Uses $wpdb->insert() with explicit format specifiers so all values
+go through wpdb's internal prepare(), preventing SQL injection.
+Serializable fields (old_value, new_value) are passed through
+maybe_serialize() before storage.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Log` | 
+`[]` |  | 
+`false` |  | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L513)
+
+---------------------------------
+<br>
+
+## `tainacan-insert-{$post_type}` <!-- {docsify-ignore} -->
+
+*Persist a Log entity into the custom wp_tainacan_logs table.*
+
+Uses $wpdb->insert() with explicit format specifiers so all values
+go through wpdb's internal prepare(), preventing SQL injection.
+Serializable fields (old_value, new_value) are passed through
+maybe_serialize() before storage.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$obj` | `\Tainacan\Entities\Log` | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 447](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L447-L514)
+
+---------------------------------
+<br>
+
+## `tainacan-register-mappers` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this` |  | 
+
+Source: [class-tainacan-mappers-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php), [line 46](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php#L46-L46)
+
+---------------------------------
+<br>
+
+## `tainacan-register-generic_process` <!-- {docsify-ignore} -->
+
+
+Source: [class-tainacan-generic-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/generic-process/class-tainacan-generic-handler.php), [line 41](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/generic-process/class-tainacan-generic-handler.php#L41-L41)
+
+---------------------------------
+<br>
+
+## `tainacan-register-importers` <!-- {docsify-ignore} -->
+
+
+Source: [class-tainacan-importer-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-importer-handler.php), [line 83](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-importer-handler.php#L83-L83)
+
+---------------------------------
+<br>
+
+## `tainacan-register-exporters` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this` |  | 
+
+Source: [class-tainacan-exporter-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php), [line 57](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter-handler.php#L57-L57)
+
+---------------------------------
+<br>
+
+## `tainacan-pre-insert-attachment` <!-- {docsify-ignore} -->
+
+*Insert an attachment from an URL address.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$blob` | `\Tainacan\blob` | bitstream of the attachment
+`$filename` | `string` | The filename that will be created
+`$post_id` | `int` | (optional) the post this attachement should be attached to. empty for none
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 422](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L422-L432)
+
+---------------------------------
+<br>
+
+## `tainacan-post-insert-attachment` <!-- {docsify-ignore} -->
+
+*Insert an attachment from an URL address.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$attach_id` |  | 
+`$attach_data` |  | 
+`$post_id` | `int` | (optional) the post this attachement should be attached to. empty for none
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 422](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L422-L479)
+
+---------------------------------
+<br>
+
+## `tainacan-bulk-edit-set-status` <!-- {docsify-ignore} -->
+
+*Sets the status to all items in the current group*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$value` |  | 
+`$this->get_id()` |  | 
+`$select_q` |  | 
+`$query` |  | 
+
+Source: [class-tainacan-bulk-edit.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-bulk-edit.php), [line 225](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-bulk-edit.php#L225-L252)
+
+---------------------------------
+<br>
+
+## `tainacan-api-collection-created` <!-- {docsify-ignore} -->
+
+*Receive a JSON with the structure of a Collection and return, in case of success insert
+a Collection object in JSON*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$response` |  | 
+`$request` | `\WP_REST_Request` | 
+
+Source: [class-tainacan-rest-collections-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php), [line 475](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php#L475-L510)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-response` <!-- {docsify-ignore} -->
+
+*Fires after the OAI-PMH XML response is built, before it is sent.*
+
+Lets a plugin cache the body or record observability data.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$xml_string` | `string` | The response body.
+`$verb` | `string` | The requested verb.
+`$params` | `array` | The request parameters.
+`$from_cache` | `bool` | Whether the body was produced by a short-circuit filter.
+
+Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 509](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L509-L518)
+
+---------------------------------
+<br>
+
+## `tainacan-api-item-updated` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$updated_item` |  | 
+`$attributes` |  | 
+
+Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php), [line 1002](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php#L1002-L1033)
+
+---------------------------------
+<br>
+
+## `tainacan-api-item-duplicated` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item` |  | 
+`$new_item` |  | 
+
+Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php), [line 1142](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php#L1142-L1234)
+
+---------------------------------
+<br>
+
+## `tainacan-submission-item-finish` <!-- {docsify-ignore} -->
+
+*REST API controller for managing Tainacan items.*
+
+Handles all REST API endpoints for item operations including
+creation, updates, deletion, and querying of items within collections.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item` |  | 
+`$request` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-items-controller.php#L11-L1564)
+
+---------------------------------
+<br>
+
+## `tainacan-register-exposers` <!-- {docsify-ignore} -->
+
+*Load exposers classes*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this` |  | 
+
+Source: [class-tainacan-exposers-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposers-handler.php), [line 8](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposers-handler.php#L8-L47)
+
+---------------------------------
+<br>
+
+## `tainacan-register-metadata-type` <!-- {docsify-ignore} -->
+
+*Class MetadataTypeHelper*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this` |  | 
+
+Source: [class-tainacan-metadata-type-helper.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/metadata-type-helper/class-tainacan-metadata-type-helper.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/metadata-type-helper/class-tainacan-metadata-type-helper.php#L7-L40)
+
+---------------------------------
+<br>
+
+## `tainacan-register-filter-type` <!-- {docsify-ignore} -->
+
+*Class FilterTypeHelper*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this` |  | 
+
+Source: [class-tainacan-filter-type-helper.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/filter-type-helper/class-tainacan-filter-type-helper.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/filter-type-helper/class-tainacan-filter-type-helper.php#L7-L41)
 
 ---------------------------------
 <br>
@@ -805,30 +833,10 @@ Source: [class-tainacan-admin.php](https://github.com/tainacan/tainacan/blob/mas
 ---------------------------------
 <br>
 
-## `tainacan-register-metadata-type` <!-- {docsify-ignore} -->
-
-*Class MetadataTypeHelper*
+## `tainacan-enqueue-roles-scripts` <!-- {docsify-ignore} -->
 
 
-Argument | Type | Description
--------- | ---- | -----------
-`$this` |  | 
-
-Source: [class-tainacan-metadata-type-helper.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/metadata-type-helper/class-tainacan-metadata-type-helper.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/metadata-type-helper/class-tainacan-metadata-type-helper.php#L7-L40)
-
----------------------------------
-<br>
-
-## `tainacan-register-filter-type` <!-- {docsify-ignore} -->
-
-*Class FilterTypeHelper*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this` |  | 
-
-Source: [class-tainacan-filter-type-helper.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/filter-type-helper/class-tainacan-filter-type-helper.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/filter-type-helper/class-tainacan-filter-type-helper.php#L7-L41)
+Source: [class-tainacan-roles.php](https://github.com/tainacan/tainacan/blob/master/src/views/roles/class-tainacan-roles.php), [line 88](https://github.com/tainacan/tainacan/blob/master/src/views/roles/class-tainacan-roles.php#L88-L88)
 
 ---------------------------------
 <br>
@@ -845,14 +853,6 @@ Source: [page.php](https://github.com/tainacan/tainacan/blob/master/src/views/da
 
 
 Source: [page.php](https://github.com/tainacan/tainacan/blob/master/src/views/dashboard/page.php), [line 62](https://github.com/tainacan/tainacan/blob/master/src/views/dashboard/page.php#L62-L62)
-
----------------------------------
-<br>
-
-## `tainacan-enqueue-roles-scripts` <!-- {docsify-ignore} -->
-
-
-Source: [class-tainacan-roles.php](https://github.com/tainacan/tainacan/blob/master/src/views/roles/class-tainacan-roles.php), [line 88](https://github.com/tainacan/tainacan/blob/master/src/views/roles/class-tainacan-roles.php#L88-L88)
 
 ---------------------------------
 <br>
