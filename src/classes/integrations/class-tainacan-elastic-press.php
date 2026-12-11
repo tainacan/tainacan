@@ -170,6 +170,63 @@ class Elastic_Press {
 	}
 
 	/**
+	 * Rewrite the search clauses built by ElasticPress so that a search matches
+	 * by phrase prefix and whole-word matches rank first.
+	 *
+	 * ElasticPress builds the text search as alternative ("should") clauses that
+	 * match whole words. This adds one required clause, a phrase_prefix copy of
+	 * the first of them, and keeps the ElasticPress clauses optional.
+	 *
+	 * @param array $formatted_args The arguments already formatted by ElasticPress
+	 * @return array Modified arguments
+	 */
+	public static function require_prefix_match($formatted_args) {
+		if (empty($formatted_args['query']['bool']['should'])) {
+			return $formatted_args;
+		}
+		
+		$clauses = array_values($formatted_args['query']['bool']['should']);
+		
+		// Not the text search clauses this integration knows: require them all
+		if (!isset($clauses[0]['multi_match'])) {
+			$formatted_args['query']['bool']['must'] = $clauses;
+			unset($formatted_args['query']['bool']['should']);
+			
+			return $formatted_args;
+		}
+		
+		// Clean up operator configuration that can cause conflicts
+		foreach ([0, 1, 2] as $index) {
+			if (isset($clauses[$index]['multi_match']['operator'])) {
+				unset($clauses[$index]['multi_match']['operator']);
+			}
+		}
+		
+		// Set appropriate analyzer
+		if (isset($clauses[2])) {
+			$clauses[2]['multi_match']['analyzer'] = 'default';
+		}
+		
+		// What matches: a phrase_prefix copy of the first clause, so a partial
+		// word is found ("engen" for "engenharia"). It is the only required
+		// clause, because the ElasticPress clauses match whole words and
+		// requiring them too would reject the partial word.
+		$phrase_boost = isset($clauses[0]['multi_match']['boost']) ? (float) $clauses[0]['multi_match']['boost'] : 1;
+		$prefix_clause = $clauses[0];
+		$prefix_clause['multi_match']['type'] = 'phrase_prefix';
+		
+		// How it ranks: the prefix clause scores a tenth of the phrase clause and
+		// the ElasticPress clauses stay optional, so an item with the whole word
+		// ranks above one that only starts with it ("pequi" before "pequenas").
+		$prefix_clause['multi_match']['boost'] = round($phrase_boost / 10, 2);
+		
+		$formatted_args['query']['bool']['must'] = [$prefix_clause];
+		$formatted_args['query']['bool']['should'] = $clauses;
+		
+		return $formatted_args;
+	}
+
+	/**
 	 * Modify the formatted arguments for elasticsearch query
 	 *
 	 * @param array $formatted_args The arguments already formatted by ElasticPress
@@ -179,34 +236,8 @@ class Elastic_Press {
 		// Ensure we track total hits for accurate pagination
 		$formatted_args['track_total_hits'] = true;
 		
-		// Improve search quality by changing should to must and using phrase_prefix
-		if (!empty($formatted_args['query']['bool']['should'])) {
-			$formatted_args['query']['bool']['must'] = $formatted_args['query']['bool']['should'];
-			
-			// Set search type to phrase_prefix for better results
-			if (isset($formatted_args['query']['bool']['must'][0]['multi_match'])) {
-				$formatted_args["query"]["bool"]["must"][0]["multi_match"]["type"] = "phrase_prefix";
-				
-				// Clean up operator configuration that can cause conflicts
-				if (isset($formatted_args['query']['bool']['must'][0]['multi_match']['operator'])) {
-					unset($formatted_args['query']['bool']['must'][0]['multi_match']['operator']);
-				}
-				if (isset($formatted_args['query']['bool']['must'][1]['multi_match']['operator'])) {
-					unset($formatted_args['query']['bool']['must'][1]['multi_match']['operator']);
-				}
-				if (isset($formatted_args['query']['bool']['must'][2]['multi_match']['operator'])) {
-					unset($formatted_args['query']['bool']['must'][2]['multi_match']['operator']);
-				}
-				
-				// Set appropriate analyzer
-				if (isset($formatted_args['query']['bool']['must'][2])) {
-					$formatted_args['query']['bool']['must'][2]['multi_match']['analyzer'] = 'default';
-				}
-			}
-			
-			// Remove the original should clause
-			unset($formatted_args['query']['bool']['should']);
-		}
+		// Improve search quality by requiring a phrase_prefix match
+		$formatted_args = self::require_prefix_match($formatted_args);
 		
 		// Handle private content visibility for logged-in users
 		if (is_user_logged_in() && !isset($formatted_args['post_status'])) {
