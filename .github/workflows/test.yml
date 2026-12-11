@@ -27,7 +27,7 @@ jobs:
         # Test the shared PHP matrix against both the latest and minimum
         # supported WordPress versions.
         php: ['7.4', '8.0', '8.1', '8.3', '8.4']
-        wp: ['latest', '5.9']
+        wp: ['latest', '6.5']
         experimental: [false]
 
         include:
