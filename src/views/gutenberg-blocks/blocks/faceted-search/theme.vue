@@ -72,6 +72,7 @@
                         size="is-small"
                         :placeholder="textualSearchPlaceholder"
                         type="search"
+                        :aria-label="textualSearchPlaceholder"
                         :model-value="searchQuery"
                         :loading="isLoadingItems && !!(searchQuery || futureSearchQuery)"
                         icon="magnify"
@@ -92,6 +93,7 @@
                                 size="is-small"
                                 :placeholder="textualSearchPlaceholder"
                                 type="search"
+                                :aria-label="textualSearchPlaceholder"
                                 :model-value="searchQuery"
                                 icon-right="magnify"
                                 icon-right-clickable
@@ -779,7 +781,7 @@
                                     <br>
                                     <b-checkbox 
                                             :model-value="isPerWordSearchMode"
-                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event); updateSearch();">
+                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event)">
                                         {{ $i18n.get('label_use_search_separated_words') }}
                                     </b-checkbox>
                                 </template>
@@ -900,7 +902,7 @@
                 isLoadingItems: false,
                 isLoadingMetadata: false,
                 hasFiltered: false,
-                futureSearchQuery: '',
+                futureSearchQuery: null,
                 localDisplayedMetadata: [],
                 registeredViewModes: tainacan_plugin.registered_view_modes,
                 openAdvancedSearch: false,
@@ -1522,7 +1524,10 @@
                 if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
                     this.debouncedUpdateSearch.cancel();
 
-                this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
+                // null means the visitor has not typed yet — keep the committed URL/store query.
+                // '' means they cleared the field and want an empty search.
+                const query = this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+                this.$eventBusSearch.setSearchQuery( query == null ? '' : String( query ) );
             },
             /**
              * First items fetch must wait for fetch_only (set by prepareMetadata / addFetchOnly).
