@@ -1163,9 +1163,15 @@
                 },
                 deep: true
             },
+            searchQuery() {
+                // Drop a stale draft when the committed search changes elsewhere
+                // (filter-tag clear, clear all, back button, or a finished SAYT commit).
+                this.futureSearchQuery = null;
+            },
             openAdvancedSearch(newValue){
                 if (newValue == false){
                     this.$eventBusSearchEmitter.emit('closeAdvancedSearch');
+                    this.futureSearchQuery = null;
 
                     if ( !this.isMobileScreen )
                         this.isFiltersModalActive = !this.startWithFiltersHidden;
