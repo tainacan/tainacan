@@ -196,7 +196,7 @@ UserPrefsPlugin.install = function (app) {
                 this.pendingSave = Promise.resolve().then(() => this.flush());
             }
 
-            return this.pendingSave;
+            return this.pendingSave.then(() => this.tainacanPrefs[key]);
         },
         async flush() {
             this.pendingSave = null;
