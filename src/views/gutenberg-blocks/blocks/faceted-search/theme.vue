@@ -76,11 +76,13 @@
                     <template #trigger>
                         <b-input
                                 size="is-small"
-                                :placeholder="$i18n.get('instruction_search_and_press_enter')"
+                                :placeholder="textualSearchPlaceholder"
                                 type="search"
                                 :model-value="searchQuery"
-                                icon-right="magnify"
-                                icon-right-clickable
+                                :loading="searchAsYouTypeEnabled && isLoadingItems"
+                                :icon="searchAsYouTypeEnabled ? 'magnify' : undefined"
+                                :icon-right="searchAsYouTypeEnabled ? undefined : 'magnify'"
+                                :icon-right-clickable="!searchAsYouTypeEnabled"
                                 :disabled="openAdvancedSearch"
                                 @update:model-value="typeFutureSearch"
                                 @keyup.enter="updateSearch()"
@@ -828,6 +830,11 @@
     import { mapActions, mapGetters } from 'vuex';
     import qs from 'qs';
     import ItemsPagination from '../../../admin/components/search/items-pagination.vue';
+    import {
+        isSearchAsYouTypeEnabled,
+        shouldCommitSearchQuery,
+        createSearchAsYouTypeDebounce
+    } from '../../../admin/js/search-as-you-type.js';
 
     export default {
         name: 'ThemeSearch',
@@ -901,7 +908,9 @@
                 latestPerPageAfterViewModeWithoutPagination: 12,
                 latestPageAfterViewModeWithoutPagination: 1,
                 hooks: {},
-                pendingInitialLoad: true
+                pendingInitialLoad: true,
+                searchAsYouTypeEnabled: isSearchAsYouTypeEnabled(),
+                debouncedUpdateSearch: null
             }
         },
         computed: {
@@ -976,6 +985,11 @@
                     return modes;
 
                 return modes.filter((slug) => !this.registeredViewModes[slug] || !this.registeredViewModes[slug].requires_thumbnail);
+            },
+            textualSearchPlaceholder() {
+                return this.searchAsYouTypeEnabled
+                    ? this.$i18n.get('instruction_type_to_search')
+                    : this.$i18n.get('instruction_search_and_press_enter');
             }
         },
         watch: {
@@ -1164,6 +1178,9 @@
         },
         created() {
             this.$userPrefs.init();
+            this.debouncedUpdateSearch = createSearchAsYouTypeDebounce( ( query ) => {
+                this.$eventBusSearch.setSearchQuery( query );
+            } );
             
             this.isRepositoryLevel = (this.collectionId == undefined || this.collectionId == '' || this.collectionId == null);
 
@@ -1326,6 +1343,9 @@
         },
         beforeUnmount() {
             this.removeEventListeners();
+
+            if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                this.debouncedUpdateSearch.cancel();
             
             // Removes intersection listener, if it was set up
             if (this.itemsListTopIntersectionObserver)
@@ -1487,6 +1507,9 @@
                 });
             },
             updateSearch() {
+                if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                    this.debouncedUpdateSearch.cancel();
+
                 this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
             },
             /**
@@ -1854,7 +1877,7 @@
                 }
             },
             typeFutureSearch(value) {
-                this.futureSearchQuery = value;
+                this.futureSearchQuery = value == null ? '' : String( value );
                 
                 // If we have more than one word and the dropdown is not active, open it
                 if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
@@ -1863,6 +1886,26 @@
                 // If we don't have more than one word any more and the dropdown is still active, close it
                 if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
                     this.$refs['tainacan-textual-search-input'].toggle();
+
+                if ( this.futureSearchQuery === '' ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    this.$eventBusSearch.setSearchQuery( '' );
+                    return;
+                }
+
+                if ( ! this.searchAsYouTypeEnabled )
+                    return;
+
+                if ( ! shouldCommitSearchQuery( this.futureSearchQuery ) ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    return;
+                }
+
+                this.debouncedUpdateSearch( this.futureSearchQuery );
             },
             /**
              * When the sort by dropdown is closed, we need to keep it open for the modal

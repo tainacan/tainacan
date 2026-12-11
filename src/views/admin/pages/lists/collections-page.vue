@@ -90,17 +90,10 @@
             <b-field 
                     id="collection-page-search"
                     class="header-item">
-                <b-input 
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchCollections()"
-                        @icon-right-click="searchCollections()" />
+                        :searching="isLoading"
+                        @search="searchCollections" />
             </b-field>
 
             <!-- Collection Taxonomies, if available -->
@@ -481,12 +474,14 @@
 import CollectionsList from '../../components/lists/collections-list.vue';
 import AvailableImportersModal from '../../components/modals/available-importers-modal.vue';
 import CollectionCreationModal from '../../components/modals/collection-creation-modal.vue';
+import TextualSearchInput from '../../components/other/textual-search-input.vue';
 import { mapActions, mapGetters } from 'vuex';
 
 export default {
     name: 'CollectionsPage',
     components: {
-        CollectionsList
+        CollectionsList,
+        TextualSearchInput
     },
     data(){
         return {
@@ -737,7 +732,10 @@ export default {
                 }
             });
         },
-        searchCollections() {
+        searchCollections(query) {
+            if ( typeof query === 'string' )
+                this.searchQuery = query;
+
             this.page = 1;
             this.loadCollections();
         },

@@ -33,17 +33,10 @@
             <b-field 
                     class="header-item"
                     style="margin-inline-end: auto; margin-inline-start: 0;">
-                <b-input 
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchActivities()"
-                        @icon-right-click="searchActivities()" />
+                        :searching="isLoading"
+                        @search="searchActivities" />
             </b-field>
 
             <b-field class="header-item">
@@ -216,6 +209,7 @@
 
 <script>
     import ActivitiesList from "../../components/lists/activities-list.vue";
+    import TextualSearchInput from '../../components/other/textual-search-input.vue';
     import { dateInter } from "../../js/mixins";
     import { mapActions, mapGetters } from 'vuex';
     import moment from 'moment'
@@ -224,6 +218,7 @@
         name: 'ActivitiesPage',
         components: {
             ActivitiesList,
+            TextualSearchInput
         },
         mixins: [ dateInter ],
         props: {
@@ -411,7 +406,10 @@
                 let last = (Number(this.activitiesPerPage * (this.activitiesPage - 1)) + Number(this.activitiesPerPage));
                 return last > this.totalActivities ? this.totalActivities : last;
             },
-            searchActivities() {
+            searchActivities(query) {
+                if ( typeof query === 'string' )
+                    this.searchQuery = query;
+
                 this.activitiesPage = 1;
                 this.loadActivities();
             },

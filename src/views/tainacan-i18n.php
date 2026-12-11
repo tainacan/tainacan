@@ -828,6 +828,8 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_search'                             => __( 'Search', 'tainacan' ),
 	/* translators: Search box placeholder when results update on Enter key */
 	'instruction_search_and_press_enter'             => __( 'Type and press Enter...', 'tainacan' ),
+	/* translators: Search box placeholder when results update while typing */
+	'instruction_type_to_search'                     => __( 'Type to search...', 'tainacan' ),
 	'instruction_select_a_target_collection'         => __( 'Select a target collection.', 'tainacan' ),
 	'instruction_select_a_mapper'                    => __( 'Select a mapper', 'tainacan' ),
 	'instruction_select_an_importer_type'            => __( 'Select an importer from the options below:', 'tainacan' ),

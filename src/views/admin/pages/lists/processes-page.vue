@@ -8,17 +8,10 @@
             <b-field 
                     class="header-item"
                     style="margin-inline-end: auto; margin-inline-start: 0;">
-                <b-input
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchProcesses()"
-                        @icon-right-click="searchProcesses" />
+                        :searching="isLoading"
+                        @search="searchProcesses" />
             </b-field>
 
             <b-field class="header-item">
@@ -152,6 +145,7 @@
 
 <script>
     import ProcessesList from "../../components/lists/processes-list.vue";
+    import TextualSearchInput from '../../components/other/textual-search-input.vue';
     import { dateInter } from "../../js/mixins";
     import { mapActions, mapGetters } from 'vuex';
     import moment from 'moment'
@@ -160,6 +154,7 @@
         name: 'ProcessesPage',
         components: {
             ProcessesList,
+            TextualSearchInput
         },
         mixins: [ dateInter ],
         data() {
@@ -237,8 +232,11 @@
             onPageChange() {
                 this.loadProcesses();
             },
-            searchProcesses() {
-              this.loadProcesses();
+            searchProcesses(query) {
+                if ( typeof query === 'string' )
+                    this.searchQuery = query;
+
+                this.loadProcesses();
             },
             clearSearchDates() {
                 this.searchDates = null;

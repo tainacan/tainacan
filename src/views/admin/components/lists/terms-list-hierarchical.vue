@@ -360,6 +360,7 @@ export default {
     emits: [
         'on-update-selected-column-index',
         'on-update-selected-terms',
+        'searching',
     ],
     data() {
         return {
@@ -393,6 +394,12 @@ export default {
         isHierarchical(newValue, oldValue) {
             if (newValue != oldValue)
                 this.resetTermsListUI();
+        },
+        isColumnLoading: {
+            handler(isSearching) {
+                this.$emit( 'searching', !! isSearching );
+            },
+            immediate: true
         }
     },
     created() {

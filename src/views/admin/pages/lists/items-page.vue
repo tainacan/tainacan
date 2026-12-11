@@ -159,12 +159,14 @@
                         <template #trigger>
                             <b-input
                                     size="is-small"
-                                    :placeholder="$i18n.get('instruction_search_and_press_enter')"
+                                    :placeholder="textualSearchPlaceholder"
                                     type="search"
-                                    :aria-label="$i18n.get('instruction_search_and_press_enter')"
+                                    :aria-label="textualSearchPlaceholder"
                                     :model-value="searchQuery"
-                                    icon-right="magnify"
-                                    icon-right-clickable
+                                    :loading="searchAsYouTypeEnabled && isLoadingItems"
+                                    :icon="searchAsYouTypeEnabled ? 'magnify' : undefined"
+                                    :icon-right="searchAsYouTypeEnabled ? undefined : 'magnify'"
+                                    :icon-right-clickable="!searchAsYouTypeEnabled"
                                     :disabled="openAdvancedSearch"
                                     @update:model-value="typeFutureSearch"
                                     @keyup.enter="updateSearch()"
@@ -841,6 +843,11 @@
     import CollectionsModal from '../../components/modals/collections-modal.vue';
     import CustomDialog from '../../components/other/custom-dialog.vue';
     import { mapActions, mapGetters } from 'vuex';
+    import {
+        isSearchAsYouTypeEnabled,
+        shouldCommitSearchQuery,
+        createSearchAsYouTypeDebounce
+    } from '../../js/search-as-you-type.js';
     export default {
         name: 'ItemsPage',
         components: {
@@ -877,7 +884,9 @@
                 windowWidth: null,
                 newOrder: 'DESC',
                 newOrderBy: 'date',
-                repositoryItemsURL: tainacan_plugin.theme_items_list_url
+                repositoryItemsURL: tainacan_plugin.theme_items_list_url,
+                searchAsYouTypeEnabled: isSearchAsYouTypeEnabled(),
+                debouncedUpdateSearch: null
             }
         },
         computed: {
@@ -942,6 +951,11 @@
             },
             isAdminIframeMode() {
                 return this.$adminOptions.itemsSingleSelectionMode || this.$adminOptions.itemsMultipleSelectionMode || this.$adminOptions.itemsSearchSelectionMode;
+            },
+            textualSearchPlaceholder() {
+                return this.searchAsYouTypeEnabled
+                    ? this.$i18n.get('instruction_type_to_search')
+                    : this.$i18n.get('instruction_search_and_press_enter');
             }
         },
         watch: {
@@ -1089,6 +1103,9 @@
         },
         created() {
             this.isRepositoryLevel = (this.collectionId === undefined);
+            this.debouncedUpdateSearch = createSearchAsYouTypeDebounce( ( query ) => {
+                this.$eventBusSearch.setSearchQuery( query );
+            } );
 
             this.$eventBusSearch.setTotalItems(null);
             this.$eventBusSearch.setCollectionId(this.collectionId);
@@ -1155,6 +1172,9 @@
         },
         beforeUnmount() {
             this.removeEventListeners();
+
+            if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                this.debouncedUpdateSearch.cancel();
 
             // Cancels previous Metadata Request
             if (this.metadataSearchCancel != undefined)
@@ -1256,6 +1276,9 @@
                 });
             },
             updateSearch() {
+                if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                    this.debouncedUpdateSearch.cancel();
+
                 this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
             },
             /**
@@ -1652,7 +1675,7 @@
                 }
             },
             typeFutureSearch(value) {
-                this.futureSearchQuery = value;
+                this.futureSearchQuery = value == null ? '' : String( value );
                 
                 // If we have more than one word and the dropdown is not active, open it
                 if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
@@ -1661,6 +1684,26 @@
                 // If we don't have more than one word any more and the dropdown is still active, close it
                 if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
                     this.$refs['tainacan-textual-search-input'].toggle();
+
+                if ( this.futureSearchQuery === '' ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    this.$eventBusSearch.setSearchQuery( '' );
+                    return;
+                }
+
+                if ( ! this.searchAsYouTypeEnabled )
+                    return;
+
+                if ( ! shouldCommitSearchQuery( this.futureSearchQuery ) ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    return;
+                }
+
+                this.debouncedUpdateSearch( this.futureSearchQuery );
             },
             openMetatadaSortingWarningDialog({ offerCheckbox }) {
                 const modalTrigger = this.$modalFocusA11y.captureTrigger();

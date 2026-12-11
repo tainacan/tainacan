@@ -93,13 +93,9 @@
         <b-field 
                 id="roles-page-search"
                 class="header-item">
-            <b-input 
+            <textual-search-input
                     v-model="searchString"
-                    :placeholder="__('Type to search by Role Name', 'tainacan')"
-                    type="search"
-                    size="is-small"
-                    icon-right="magnify"
-                    icon-right-clickable />
+                    @search="onSearchRoles" />
         </b-field>
     </div>
 
@@ -234,26 +230,31 @@
 <script>
     import { mapActions, mapGetters } from 'vuex';
     import CustomDialog from '../../admin/components/other/custom-dialog.vue';
+    import TextualSearchInput from '../../admin/components/other/textual-search-input.vue';
 
     export default { 
         name: "RolesList",
+        components: {
+            TextualSearchInput
+        },
         data() {
             return {
                 isLoadingRoles: false,
                 relatedEntities: [],
                 currentRelatedEntity: '',
                 showDropdownMenu: false,
-                searchString: ''
+                searchString: '',
+                committedSearch: ''
             }
         },
         computed: {
             roles() {
                 let roles = this.getRoles();
 
-                if ( this.searchString && roles ) {
+                if ( this.committedSearch && roles ) {
                     let searchedRoles = {}
                     for (let [roleKey, role] of Object.entries(roles)) {
-                        if (role.name.toLowerCase().match(this.searchString))
+                        if (role.name.toLowerCase().match(this.committedSearch))
                             searchedRoles[roleKey] = role;
                     }
                     roles = searchedRoles;
@@ -293,6 +294,9 @@
             ...mapGetters('capability', [
                 'getRoles'
             ]),
+            onSearchRoles(query) {
+                this.committedSearch = query == null ? '' : String( query );
+            },
             filterByCapabilitiesRelatedTo(entityName) {
                 this.currentRelatedEntity = entityName;
                 switch(entityName) {

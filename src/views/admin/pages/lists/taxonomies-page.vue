@@ -37,17 +37,10 @@
 
             <!-- Textual Search -------------->
             <b-field class="header-item">
-                <b-input 
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchTaxonomies()"
-                        @icon-right-click="searchTaxonomies()" />
+                        :searching="isLoading"
+                        @search="searchTaxonomies" />
             </b-field>
 
             <!-- Sorting options ----  -->
@@ -315,12 +308,14 @@
 
 <script>
     import TaxonomiesList from "../../components/lists/taxonomies-list.vue";
+    import TextualSearchInput from '../../components/other/textual-search-input.vue';
     import { mapActions, mapGetters } from 'vuex';
 
     export default {
         name: 'TaxonomyPage',
         components: {
-            TaxonomiesList
+            TaxonomiesList,
+            TextualSearchInput
         },
         data(){
             return {
@@ -479,7 +474,10 @@
                 let last = (Number(this.taxonomiesPerPage * (this.page - 1)) + Number(this.taxonomiesPerPage));
                 return last > this.total ? this.total : last;
             },
-            searchTaxonomies() {
+            searchTaxonomies(query) {
+                if ( typeof query === 'string' )
+                    this.searchQuery = query;
+
                 this.page = 1;
                 this.load();
             }
