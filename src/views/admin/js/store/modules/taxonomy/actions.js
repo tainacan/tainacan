@@ -61,7 +61,7 @@ export const updateTaxonomy = ({ commit }, taxonomy) => {
  * Dispatches `taxonomy/fetch`.
  * @returns {*} Action result.
  */
-export const fetch = ({ commit }, { page, taxonomiesPerPage, status, order, orderby, search } ) => {
+export const fetch = ({ commit }, { page, taxonomiesPerPage, status, order, orderby, search, cancelToken } ) => {
     return new Promise((resolve, reject) => {
         let endpoint = `/taxonomies?paged=${page}&perpage=${taxonomiesPerPage}&context=edit`;
 
@@ -76,7 +76,9 @@ export const fetch = ({ commit }, { page, taxonomiesPerPage, status, order, orde
         if (search != undefined && search != '')
             endpoint = endpoint + '&search=' + search;
 
-        axios.tainacanApi.get(endpoint)
+        const requestConfig = cancelToken ? { cancelToken } : undefined;
+
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let taxonomies = res.data;
 

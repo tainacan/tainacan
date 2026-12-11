@@ -148,7 +148,22 @@
             <!-- Text simple search -->
             <div class="search-control-item search-control-item--search">
                 <div class="search-area">
+                    <!-- Search-as-you-type: plain input (no multi-word dropdown; matching UX lives in empty state). -->
+                    <b-input
+                            v-if="searchAsYouTypeEnabled"
+                            size="is-small"
+                            :placeholder="textualSearchPlaceholder"
+                            type="search"
+                            :aria-label="textualSearchPlaceholder"
+                            :model-value="searchQuery"
+                            :loading="isLoadingItems && !!(searchQuery || futureSearchQuery)"
+                            icon="magnify"
+                            :disabled="openAdvancedSearch"
+                            @update:model-value="typeFutureSearch"
+                            @keyup.enter="updateSearch()" />
+                    <!-- Enter mode: dropdown explains matching, offers per-word mode and advanced search. -->
                     <b-dropdown
+                            v-else
                             ref="tainacan-textual-search-input"
                             v-a11y-dropdown
                             :trigger-tabindex="-1"
@@ -159,9 +174,9 @@
                         <template #trigger>
                             <b-input
                                     size="is-small"
-                                    :placeholder="$i18n.get('instruction_search_and_press_enter')"
+                                    :placeholder="textualSearchPlaceholder"
                                     type="search"
-                                    :aria-label="$i18n.get('instruction_search_and_press_enter')"
+                                    :aria-label="textualSearchPlaceholder"
                                     :model-value="searchQuery"
                                     icon-right="magnify"
                                     icon-right-clickable
@@ -170,11 +185,11 @@
                                     @keyup.enter="updateSearch()"
                                     @icon-right-click="updateSearch()" />
                         </template>
-                        <b-dropdown-item 
+                        <b-dropdown-item
                                 :focusable="false"
                                 @click="updateSearch()">
                             <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
-                            <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(futureSearchQuery) : ('"' + futureSearchQuery + '"') }}.</em>
+                            <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(displayedSearchQuery) : ('"' + displayedSearchQuery + '"') }}.</em>
                         </b-dropdown-item>
                         <b-dropdown-item
                                 v-if="!isPerWordSearchByDefault"
@@ -809,7 +824,7 @@
                                     <br>
                                     <b-checkbox 
                                             :model-value="isPerWordSearchMode"
-                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event); updateSearch();">
+                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event)">
                                         {{ $i18n.get('label_use_search_separated_words') }}
                                     </b-checkbox>
                                 </template>
@@ -841,6 +856,11 @@
     import CollectionsModal from '../../components/modals/collections-modal.vue';
     import CustomDialog from '../../components/other/custom-dialog.vue';
     import { mapActions, mapGetters } from 'vuex';
+    import {
+        isSearchAsYouTypeEnabled,
+        shouldCommitSearchQuery,
+        createSearchAsYouTypeDebounce
+    } from '../../js/search-as-you-type.js';
     export default {
         name: 'ItemsPage',
         components: {
@@ -863,7 +883,7 @@
                 isLoadingItems: false,
                 isLoadingMetadata: false,
                 hasFiltered: false,
-                futureSearchQuery: '',
+                futureSearchQuery: null,
                 localDisplayedMetadata: [],
                 registeredViewModes: tainacan_plugin.registered_view_modes,
                 openAdvancedSearch: false,
@@ -877,7 +897,9 @@
                 windowWidth: null,
                 newOrder: 'DESC',
                 newOrderBy: 'date',
-                repositoryItemsURL: tainacan_plugin.theme_items_list_url
+                repositoryItemsURL: tainacan_plugin.theme_items_list_url,
+                searchAsYouTypeEnabled: isSearchAsYouTypeEnabled(),
+                debouncedUpdateSearch: null
             }
         },
         computed: {
@@ -933,6 +955,13 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
+            /**
+             * Typed draft when present; otherwise the committed search. Keeps the
+             * multi-word dropdown preview correct after Enter resets the draft to null.
+             */
+            displayedSearchQuery() {
+                return this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+            },
             hasExecutedSearchByMoreThanOneWord() {
                 return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
             },
@@ -942,6 +971,11 @@
             },
             isAdminIframeMode() {
                 return this.$adminOptions.itemsSingleSelectionMode || this.$adminOptions.itemsMultipleSelectionMode || this.$adminOptions.itemsSearchSelectionMode;
+            },
+            textualSearchPlaceholder() {
+                return this.searchAsYouTypeEnabled
+                    ? this.$i18n.get('instruction_type_to_search')
+                    : this.$i18n.get('instruction_search_and_press_enter');
             }
         },
         watch: {
@@ -1060,10 +1094,15 @@
                 },
                 deep: true
             },
+            searchQuery() {
+                // Drop a stale draft when the committed search changes elsewhere
+                // (filter-tag clear, clear all, back button, or a finished SAYT commit).
+                this.futureSearchQuery = null;
+            },
             openAdvancedSearch(newValue) {
                 if (newValue == false){
                     this.$eventBusSearchEmitter.emit('closeAdvancedSearch');
-                    this.futureSearchQuery = '';
+                    this.futureSearchQuery = null;
                     
                     if ( !this.isMobileScreen )
                         this.isFiltersModalActive = !this.startWithFiltersHidden;
@@ -1089,6 +1128,9 @@
         },
         created() {
             this.isRepositoryLevel = (this.collectionId === undefined);
+            this.debouncedUpdateSearch = createSearchAsYouTypeDebounce( ( query ) => {
+                this.$eventBusSearch.setSearchQuery( query );
+            } );
 
             this.$eventBusSearch.setTotalItems(null);
             this.$eventBusSearch.setCollectionId(this.collectionId);
@@ -1155,6 +1197,9 @@
         },
         beforeUnmount() {
             this.removeEventListeners();
+
+            if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                this.debouncedUpdateSearch.cancel();
 
             // Cancels previous Metadata Request
             if (this.metadataSearchCancel != undefined)
@@ -1256,7 +1301,13 @@
                 });
             },
             updateSearch() {
-                this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
+                if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                    this.debouncedUpdateSearch.cancel();
+
+                // null means the visitor has not typed yet — keep the committed URL/store query.
+                // '' means they cleared the field and want an empty search.
+                const query = this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+                this.$eventBusSearch.setSearchQuery( query == null ? '' : String( query ) );
             },
             /**
              * Writes the saved orderby onto the route query when the URL did not carry one.
@@ -1652,15 +1703,35 @@
                 }
             },
             typeFutureSearch(value) {
-                this.futureSearchQuery = value;
-                
-                // If we have more than one word and the dropdown is not active, open it
-                if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                this.futureSearchQuery = value == null ? '' : String( value );
 
-                // If we don't have more than one word any more and the dropdown is still active, close it
-                if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                // Enter mode only: open/close the multi-word helper dropdown while typing.
+                if ( ! this.searchAsYouTypeEnabled ) {
+                    if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
+                    if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
+                    return;
+                }
+
+                if ( this.futureSearchQuery === '' ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    this.$eventBusSearch.setSearchQuery( '' );
+                    return;
+                }
+
+                if ( ! shouldCommitSearchQuery( this.futureSearchQuery ) ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    return;
+                }
+
+                this.debouncedUpdateSearch( this.futureSearchQuery );
             },
             openMetatadaSortingWarningDialog({ offerCheckbox }) {
                 const modalTrigger = this.$modalFocusA11y.captureTrigger();

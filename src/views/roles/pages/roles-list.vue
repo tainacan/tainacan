@@ -93,13 +93,13 @@
         <b-field 
                 id="roles-page-search"
                 class="header-item">
-            <b-input 
+            <b-input
                     v-model="searchString"
                     :placeholder="__('Type to search by Role Name', 'tainacan')"
+                    :aria-label="__('Type to search by Role Name', 'tainacan')"
                     type="search"
                     size="is-small"
-                    icon-right="magnify"
-                    icon-right-clickable />
+                    icon="magnify" />
         </b-field>
     </div>
 
