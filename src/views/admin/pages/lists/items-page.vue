@@ -155,7 +155,7 @@
                             class="tainacan-textual-search-input"
                             :mobile-modal="false"
                             :disabled="openAdvancedSearch"
-                            :triggers="hasSearchByMoreThanOneWord ? ['click','contextmenu','focus'] : []">
+                            :triggers="shouldOpenMultiWordSearchDropdown ? ['click','contextmenu','focus'] : []">
                         <template #trigger>
                             <b-input
                                     size="is-small"
@@ -943,6 +943,19 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
+            /**
+             * Under search-as-you-type the "Press Enter" row is hidden. If per-word
+             * is the default and advanced search is also hidden, the dropdown would
+             * open empty — so only open when at least one item remains.
+             */
+            shouldOpenMultiWordSearchDropdown() {
+                if ( ! this.hasSearchByMoreThanOneWord )
+                    return false;
+
+                return ! this.searchAsYouTypeEnabled
+                    || ! this.isPerWordSearchByDefault
+                    || ! this.$adminOptions.hideItemsListAdvancedSearch;
+            },
             hasExecutedSearchByMoreThanOneWord() {
                 return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
             },
@@ -1678,12 +1691,12 @@
             typeFutureSearch(value) {
                 this.futureSearchQuery = value == null ? '' : String( value );
                 
-                // If we have more than one word and the dropdown is not active, open it
-                if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                // If the multi-word dropdown has content and is not active, open it
+                if ( this.shouldOpenMultiWordSearchDropdown && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
                     this.$refs['tainacan-textual-search-input'].toggle();
 
-                // If we don't have more than one word any more and the dropdown is still active, close it
-                if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                // If it should not be open any more and is still active, close it
+                if ( !this.shouldOpenMultiWordSearchDropdown && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
                     this.$refs['tainacan-textual-search-input'].toggle();
 
                 if ( ! this.searchAsYouTypeEnabled )
