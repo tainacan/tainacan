@@ -79,7 +79,7 @@
                                 :placeholder="textualSearchPlaceholder"
                                 type="search"
                                 :model-value="searchQuery"
-                                :loading="searchAsYouTypeEnabled && isLoadingItems"
+                                :loading="searchAsYouTypeEnabled && isLoadingItems && !!(searchQuery || futureSearchQuery)"
                                 :icon="searchAsYouTypeEnabled ? 'magnify' : undefined"
                                 :icon-right="searchAsYouTypeEnabled ? undefined : 'magnify'"
                                 :icon-right-clickable="!searchAsYouTypeEnabled"

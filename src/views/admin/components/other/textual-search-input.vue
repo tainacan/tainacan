@@ -61,7 +61,8 @@ export default {
                 : this.$i18n.get( 'instruction_search_and_press_enter' );
         },
         showSearchingIndicator() {
-            return this.searchAsYouTypeEnabled && this.searching;
+            const hasQuery = this.modelValue != null && String( this.modelValue ).length > 0;
+            return this.searchAsYouTypeEnabled && this.searching && hasQuery;
         }
     },
     created() {
