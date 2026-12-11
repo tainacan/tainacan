@@ -189,7 +189,7 @@
                                 :focusable="false"
                                 @click="updateSearch()">
                             <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
-                            <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(futureSearchQuery) : ('"' + futureSearchQuery + '"') }}.</em>
+                            <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(displayedSearchQuery) : ('"' + displayedSearchQuery + '"') }}.</em>
                         </b-dropdown-item>
                         <b-dropdown-item
                                 v-if="!isPerWordSearchByDefault"
@@ -954,6 +954,13 @@
             },
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
+            },
+            /**
+             * Typed draft when present; otherwise the committed search. Keeps the
+             * multi-word dropdown preview correct after Enter resets the draft to null.
+             */
+            displayedSearchQuery() {
+                return this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
             },
             hasExecutedSearchByMoreThanOneWord() {
                 return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
