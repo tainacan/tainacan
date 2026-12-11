@@ -148,14 +148,29 @@
             <!-- Text simple search -->
             <div class="search-control-item search-control-item--search">
                 <div class="search-area">
+                    <!-- Search-as-you-type: plain input (no multi-word dropdown; matching UX lives in empty state). -->
+                    <b-input
+                            v-if="searchAsYouTypeEnabled"
+                            size="is-small"
+                            :placeholder="textualSearchPlaceholder"
+                            type="search"
+                            :aria-label="textualSearchPlaceholder"
+                            :model-value="searchQuery"
+                            :loading="isLoadingItems && !!(searchQuery || futureSearchQuery)"
+                            icon="magnify"
+                            :disabled="openAdvancedSearch"
+                            @update:model-value="typeFutureSearch"
+                            @keyup.enter="updateSearch()" />
+                    <!-- Enter mode: dropdown explains matching, offers per-word mode and advanced search. -->
                     <b-dropdown
+                            v-else
                             ref="tainacan-textual-search-input"
                             v-a11y-dropdown
                             :trigger-tabindex="-1"
                             class="tainacan-textual-search-input"
                             :mobile-modal="false"
                             :disabled="openAdvancedSearch"
-                            :triggers="shouldOpenMultiWordSearchDropdown ? ['click','contextmenu','focus'] : []">
+                            :triggers="hasSearchByMoreThanOneWord ? ['click','contextmenu','focus'] : []">
                         <template #trigger>
                             <b-input
                                     size="is-small"
@@ -163,17 +178,14 @@
                                     type="search"
                                     :aria-label="textualSearchPlaceholder"
                                     :model-value="searchQuery"
-                                    :loading="searchAsYouTypeEnabled && isLoadingItems && !!(searchQuery || futureSearchQuery)"
-                                    :icon="searchAsYouTypeEnabled ? 'magnify' : undefined"
-                                    :icon-right="searchAsYouTypeEnabled ? undefined : 'magnify'"
-                                    :icon-right-clickable="!searchAsYouTypeEnabled"
+                                    icon-right="magnify"
+                                    icon-right-clickable
                                     :disabled="openAdvancedSearch"
                                     @update:model-value="typeFutureSearch"
                                     @keyup.enter="updateSearch()"
                                     @icon-right-click="updateSearch()" />
                         </template>
                         <b-dropdown-item
-                                v-if="!searchAsYouTypeEnabled"
                                 :focusable="false"
                                 @click="updateSearch()">
                             <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
@@ -943,19 +955,6 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
-            /**
-             * Under search-as-you-type the "Press Enter" row is hidden. If per-word
-             * is the default and advanced search is also hidden, the dropdown would
-             * open empty — so only open when at least one item remains.
-             */
-            shouldOpenMultiWordSearchDropdown() {
-                if ( ! this.hasSearchByMoreThanOneWord )
-                    return false;
-
-                return ! this.searchAsYouTypeEnabled
-                    || ! this.isPerWordSearchByDefault
-                    || ! this.$adminOptions.hideItemsListAdvancedSearch;
-            },
             hasExecutedSearchByMoreThanOneWord() {
                 return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
             },
@@ -1690,17 +1689,17 @@
             },
             typeFutureSearch(value) {
                 this.futureSearchQuery = value == null ? '' : String( value );
-                
-                // If the multi-word dropdown has content and is not active, open it
-                if ( this.shouldOpenMultiWordSearchDropdown && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
 
-                // If it should not be open any more and is still active, close it
-                if ( !this.shouldOpenMultiWordSearchDropdown && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                // Enter mode only: open/close the multi-word helper dropdown while typing.
+                if ( ! this.searchAsYouTypeEnabled ) {
+                    if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
 
-                if ( ! this.searchAsYouTypeEnabled )
+                    if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
                     return;
+                }
 
                 if ( this.futureSearchQuery === '' ) {
                     if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
