@@ -13,15 +13,9 @@ Class TainacanMetadatumType
 classDiagram
     direction TB
     class Date {
-        -format : mixed
-        +output_date_format : mixed
         +__construct()
         +get_form_labels()
-        +validate(item_metadata)
-        +get_value_as_html(item_metadata)
-        +get_value_as_string(item_metadata)
-        -format_date_value(value)
-        -format_error_msg(value)
+        +validate_options(filter)
     }
 ```
 

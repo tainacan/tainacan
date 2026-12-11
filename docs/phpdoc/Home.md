@@ -126,37 +126,37 @@ lightbox |
 ```mermaid
 classDiagram
     direction TB
-    class Private_Files { }
-    class Embed { }
-    class Search_Engine { }
     class Media { }
-    class Mappers_Handler { }
-    class Pages { }
-    class Admin_Commands { }
-    class Theme_Helper { }
-    class Gutenberg_Blocks { }
-    class Dashboard { }
     class Background_Process { }
-    class Background_Process_Base { }
-    class Cli_Document { }
-    class Admin_Bar_Items { }
-    class Roles_Editor { }
-    class Cli_Move_Attachments { }
-    class Cli_Control_Metadata { }
-    class Background_Process_Heartbeat { }
-    class Mobile_App { }
-    class Cli_Logs { }
-    class Pdf_Extracted_Text_Quality { }
-    class System_Check { }
-    class Cli_Collection { }
     class Settings { }
-    class Async_Request { }
-    class __Bulk_Edit { }
     class Cli_Garbage_Collector { }
     class Management_Tools { }
-    class Cli { }
-    class Exposers_Handler { }
+    class Admin_Bar_Items { }
+    class Dashboard { }
+    class Gutenberg_Blocks { }
+    class Background_Process_Heartbeat { }
+    class Async_Request { }
+    class Cli_Logs { }
+    class Cli_Control_Metadata { }
+    class Admin_Commands { }
+    class Pdf_Extracted_Text_Quality { }
+    class Cli_Move_Attachments { }
+    class Pages { }
+    class Roles_Editor { }
+    class System_Check { }
+    class Mobile_App { }
+    class Private_Files { }
+    class Mappers_Handler { }
     class Admin { }
+    class Cli_Document { }
+    class Theme_Helper { }
+    class Embed { }
+    class Cli_Collection { }
+    class Search_Engine { }
+    class __Bulk_Edit { }
+    class Exposers_Handler { }
+    class Cli { }
+    class Background_Process_Base { }
     Async_Request <|-- Background_Process_Base
     Background_Process_Base <|-- Background_Process
     Cli_Move_Attachments ..> Private_Files
@@ -245,29 +245,29 @@ classDiagram
 classDiagram
     direction TB
     class REST_Controller { }
-    class endpoints_REST_Collections_Controller { }
-    class endpoints_REST_Item_Metadata_Controller { }
+    class endpoints_REST_Metadata_Types_Controller { }
     class endpoints_REST_Background_Processes_Controller { }
     class endpoints_REST_Oaipmh_Controller { }
+    class endpoints_REST_Filters_Controller { }
+    class endpoints_REST_Management_Tools_Controller { }
+    class endpoints_REST_Item_Metadata_Controller { }
+    class endpoints_REST_Collections_Controller { }
+    class endpoints_REST_Logs_Controller { }
+    class endpoints_REST_Metadata_Controller { }
+    class endpoints_REST_Items_Controller { }
+    class endpoints_REST_Importers_Controller { }
+    class endpoints_REST_Bulkedit_Controller { }
     class endpoints_REST_Terms_Controller { }
     class endpoints_REST_Filter_Types_Controller { }
-    class endpoints_REST_Logs_Controller { }
-    class endpoints_REST_Bulkedit_Controller { }
-    class endpoints_REST_Metadata_Sections_Controller { }
-    class endpoints_REST_Importers_Controller { }
-    class endpoints_REST_Metadata_Controller { }
-    class endpoints_REST_Metadatum_Mappers_Controller { }
-    class endpoints_REST_Items_Controller { }
+    class endpoints_REST_Roles_Controller { }
     class endpoints_REST_Sequence_Edit_Controller { }
-    class endpoints_REST_Filters_Controller { }
-    class endpoints_REST_Metadata_Types_Controller { }
+    class endpoints_REST_Reports_Controller { }
+    class endpoints_REST_Metadatum_Mappers_Controller { }
+    class endpoints_REST_Taxonomies_Controller { }
     class endpoints_REST_Facets_Controller { }
     class endpoints_REST_Exposers_Controller { }
-    class endpoints_REST_Management_Tools_Controller { }
-    class endpoints_REST_Taxonomies_Controller { }
-    class endpoints_REST_Roles_Controller { }
     class endpoints_REST_Exporters_Controller { }
-    class endpoints_REST_Reports_Controller { }
+    class endpoints_REST_Metadata_Sections_Controller { }
     REST_Controller <|-- endpoints_REST_Background_Processes_Controller
     REST_Controller <|-- endpoints_REST_Bulkedit_Controller
     REST_Controller <|-- endpoints_REST_Collections_Controller
@@ -307,29 +307,29 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    class REST_Collections_Controller { }
-    class REST_Item_Metadata_Controller { }
+    class REST_Metadata_Types_Controller { }
     class REST_Background_Processes_Controller { }
     class REST_Oaipmh_Controller { }
+    class REST_Filters_Controller { }
+    class REST_Management_Tools_Controller { }
+    class REST_Item_Metadata_Controller { }
+    class REST_Collections_Controller { }
+    class REST_Logs_Controller { }
+    class REST_Metadata_Controller { }
+    class REST_Items_Controller { }
+    class REST_Importers_Controller { }
+    class REST_Bulkedit_Controller { }
     class REST_Terms_Controller { }
     class REST_Filter_Types_Controller { }
-    class REST_Logs_Controller { }
-    class REST_Bulkedit_Controller { }
-    class REST_Metadata_Sections_Controller { }
-    class REST_Importers_Controller { }
-    class REST_Metadata_Controller { }
-    class REST_Metadatum_Mappers_Controller { }
-    class REST_Items_Controller { }
+    class REST_Roles_Controller { }
     class REST_Sequence_Edit_Controller { }
-    class REST_Filters_Controller { }
-    class REST_Metadata_Types_Controller { }
+    class REST_Reports_Controller { }
+    class REST_Metadatum_Mappers_Controller { }
+    class REST_Taxonomies_Controller { }
     class REST_Facets_Controller { }
     class REST_Exposers_Controller { }
-    class REST_Management_Tools_Controller { }
-    class REST_Taxonomies_Controller { }
-    class REST_Roles_Controller { }
     class REST_Exporters_Controller { }
-    class REST_Reports_Controller { }
+    class REST_Metadata_Sections_Controller { }
 ```
 #### Classes
 
@@ -368,16 +368,16 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    class Item { }
-    class Entity { }
     class Collection { }
-    class Metadatum { }
-    class Metadata_Section { }
-    class Filter { }
-    class Taxonomy { }
-    class Log { }
     class Term { }
+    class Item { }
     class Item_Metadata_Entity { }
+    class Entity { }
+    class Metadata_Section { }
+    class Log { }
+    class Metadatum { }
+    class Taxonomy { }
+    class Filter { }
     Collection ..> Collection
     Collection ..> Metadatum
     Entity ..> Collection
@@ -428,11 +428,11 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    class CSV { }
-    class Term_Exporter { }
     class Background_Exporter { }
-    class Exporter_Handler { }
     class Exporter { }
+    class Term_Exporter { }
+    class CSV { }
+    class Exporter_Handler { }
     class XLSX_Exporter { }
     class traits_Exporter_Handler_Cell { }
     Exporter ..> Exporter_Handler
@@ -461,14 +461,14 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    class JSON_flat { }
-    class Csv { }
+    class Html { }
     class Txt { }
-    class JSON_LD { }
     class OAI_PMH { }
     class Xml { }
-    class Html { }
     class Exposer { }
+    class Csv { }
+    class JSON_flat { }
+    class JSON_LD { }
     class Exposers_Handler { }
     Exposer <|-- Csv
     Exposer <|-- Html
@@ -533,11 +533,11 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
+    class Background_Generic_Process { }
     class Generic_Process { }
     class Management_Tools_Process { }
-    class Background_Generic_Process { }
-    class Generic_Process_Handler { }
     class Bulk_Edit_Process { }
+    class Generic_Process_Handler { }
     Generic_Process <|-- Bulk_Edit_Process
     Generic_Process <|-- Management_Tools_Process
     Generic_Process_Handler ..> Background_Generic_Process
@@ -580,15 +580,15 @@ to the dedicated tainacan_logs table. |
 ```mermaid
 classDiagram
     direction TB
-    class CSV { }
-    class Flickr_Importer { }
-    class Background_Importer { }
-    class Importer { }
-    class Oaipmh_Importer { }
     class Test_Importer { }
-    class Importer_Handler { }
     class Term_Importer { }
+    class Importer_Handler { }
+    class Background_Importer { }
     class Youtube_Importer { }
+    class Flickr_Importer { }
+    class Oaipmh_Importer { }
+    class CSV { }
+    class Importer { }
     Importer ..> Importer_Handler
     Importer <|-- CSV
     Importer <|-- Flickr_Importer
@@ -624,8 +624,8 @@ and manual mapping, as in the CSV importer). The background job never creates co
 classDiagram
     direction TB
     class WordPress_AI { }
-    class Elastic_Press_lte4 { }
     class Elastic_Press { }
+    class Elastic_Press_lte4 { }
     Elastic_Press ..> Elastic_Press
     Elastic_Press ..> Elastic_Press_lte4
 ```
@@ -646,12 +646,12 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
+    class Mapper { }
+    class Inbcm_Archive { }
+    class Dublin_Core { }
     class Mappers_Handler { }
     class Inbcm_Bibliographic { }
     class Inbcm_Museological { }
-    class Mapper { }
-    class Dublin_Core { }
-    class Inbcm_Archive { }
     Mapper <|-- Dublin_Core
     Mapper <|-- Inbcm_Archive
     Mapper <|-- Inbcm_Bibliographic
@@ -703,9 +703,9 @@ http://purl.org/dc/elements/1.1/ |
 ```mermaid
 classDiagram
     direction TB
+    class OAIPMH_Data_Provider { }
     class OAIPMH_Token_Manager { }
     class OAIPMH_Xml_Generator { }
-    class OAIPMH_Data_Provider { }
     OAIPMH_Xml_Generator ..> OAIPMH_Xml_Generator
 ```
 #### Classes
@@ -725,17 +725,17 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    class Terms { }
     class Collections { }
-    class Metadata { }
     class Item_Metadata { }
     class Logs { }
-    class Filters { }
-    class Metadata_Sections { }
     class Repository { }
-    class Items { }
+    class Terms { }
+    class Metadata_Sections { }
     class Taxonomies { }
+    class Items { }
     class Logs { }
+    class Metadata { }
+    class Filters { }
     Collections ..> Metadata
     Filters ..> Collections
     Item_Metadata ..> Items
@@ -800,12 +800,12 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
+    class Formatter_Text { }
+    class Entity_Collection_Relation { }
+    class SVG_Icon { }
+    class Entity_Collections_Relation { }
     class Admin_UI_Options { }
     class Singleton_Instance { }
-    class Entity_Collection_Relation { }
-    class Formatter_Text { }
-    class Entity_Collections_Relation { }
-    class SVG_Icon { }
 ```
 #### Traits
 

@@ -1,4 +1,9 @@
 @startuml class-diagram
+  class "Background_Generic_Process" as Background_Generic_Process {
+    #action : string
+    +__construct()
+    +task(batch)
+  }
   class "Generic_Process" as Generic_Process {
     #id : identifier
     #steps : array
@@ -61,27 +66,6 @@
     -get_batch_size()
     -batch_result(done, processed, pending)
   }
-  class "Background_Generic_Process" as Background_Generic_Process {
-    #action : string
-    +__construct()
-    +task(batch)
-  }
-  class "Generic_Process_Handler" as Generic_Process_Handler {
-    #bg_process : Background_Generic_Process
-    -registered_process : 
-    -init()
-    +register_generic_processes()
-    +register_generic_process(process)
-    +add_to_queue(process_object, name)
-    +unregister_generic_process(slug)
-    +get_registered_generic_process()
-    +get_generic_process(slug)
-    +get_generic_process_by_object(process_object)
-    +initialize_generic_process(slug)
-    +save_process_instance(process)
-    +get_process_instance_by_session_id(session_id)
-    +delete_process_instance(process)
-  }
   class "Bulk_Edit_Process" as Bulk_Edit_Process {
     -meta_key : 
     -group_id : 
@@ -121,6 +105,22 @@
     -set_status(item)
     -set_comment_status(item)
     -set_author_id(item)
+  }
+  class "Generic_Process_Handler" as Generic_Process_Handler {
+    #bg_process : Background_Generic_Process
+    -registered_process : 
+    -init()
+    +register_generic_processes()
+    +register_generic_process(process)
+    +add_to_queue(process_object, name)
+    +unregister_generic_process(slug)
+    +get_registered_generic_process()
+    +get_generic_process(slug)
+    +get_generic_process_by_object(process_object)
+    +initialize_generic_process(slug)
+    +save_process_instance(process)
+    +get_process_instance_by_session_id(session_id)
+    +delete_process_instance(process)
   }
   Generic_Process <|-- Bulk_Edit_Process
   Generic_Process <|-- Management_Tools_Process
