@@ -12,21 +12,6 @@ function your_callback_function( $arg1, $arg2 ) {
 Refer to the list below for available Tainacan filters and their usage.
 
 
-## `tainacan-get-mapper-from-request` <!-- {docsify-ignore} -->
-
-*Check if there is a mapper*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$return_mapper` |  | 
-`$request` | `\WP_REST_Request` | 
-
-Source: [class-tainacan-mappers-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php), [line 185](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php#L185-L211)
-
----------------------------------
-<br>
-
 ## `tainacan-default-search-sentence` <!-- {docsify-ignore} -->
 
 *Default value for the sentence query var when not explicitly set.*
@@ -41,366 +26,25 @@ Source: [class-tainacan-search-engine.php](https://github.com/tainacan/tainacan/
 ---------------------------------
 <br>
 
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan taxonomy terms.*
+
+Handles all database operations for taxonomy terms including creation,
+updates, deletion, and querying with proper validation and logging.
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`'>'` |  | 
-
-Source: [class-tainacan-elastic-press-lte4.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php), [line 756](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php#L756-L756)
-
----------------------------------
-<br>
-
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`'>'` |  | 
-
-Source: [class-tainacan-elastic-press-lte4.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php), [line 836](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php#L836-L836)
-
----------------------------------
-<br>
-
-## `tainacan_ai_alt_text_generation_available` <!-- {docsify-ignore} -->
-
-*Filters whether AI alt-text generation is available in Tainacan admin.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$available` | `bool` | Whether alt-text generation is available.
-
-Source: [class-tainacan-wordpress-ai.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-wordpress-ai.php), [line 62](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-wordpress-ai.php#L62-L67)
-
----------------------------------
-<br>
-
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`'>'` |  | 
-
-Source: [class-tainacan-elastic-press.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php), [line 980](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php#L980-L980)
-
----------------------------------
-<br>
-
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`'>'` |  | 
-
-Source: [class-tainacan-elastic-press.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php), [line 1122](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php#L1122-L1122)
-
----------------------------------
-<br>
-
-## `tainacan-enable-image-blurhash` <!-- {docsify-ignore} -->
-
-*Filters whether BlurHash placeholders are generated and decoded.*
-
-Ignored when TAINACAN_DISABLE_BLURHASH is true.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`true` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.4` | 
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 90](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L90-L99)
-
----------------------------------
-<br>
-
-## `tainacan_sanitize_document_content_index` <!-- {docsify-ignore} -->
-
-*Filters sanitized document content index text after automatic extraction cleanup.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$content` | `string` | Sanitized content.
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 180](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L180-L185)
-
----------------------------------
-<br>
-
-## `tainacan-extract-pdf-cover` <!-- {docsify-ignore} -->
-
-*Extract an image from the first page of a pdf file*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`null` |  | 
-`$filepath` | `string` | The pdf filepath in the server
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 528](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L528-L535)
-
----------------------------------
-<br>
-
-## `tainacan-index-pdf` <!-- {docsify-ignore} -->
-
-*Extract textual content from a PDF file*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`null` |  | 
-`$file` | `string` | Absolute path to the PDF file.
-`$item_id` | `int\|null` | Optional item ID for filters.
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 648](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L648-L666)
-
----------------------------------
-<br>
-
-## `tainacan-get-attachment-html-url` <!-- {docsify-ignore} -->
-
-*Filters the attachment viewer URL used by the media gallery lightbox.*
-
-The returned URL must not expose a file the current user cannot read.
-Core does not re-validate it.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$default_url` |  | 
-`$attachment_id` | `int` | Attachment ID.
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 848](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L848-L857)
-
----------------------------------
-<br>
-
-## `tainacan-default-image-blurhash` <!-- {docsify-ignore} -->
-
-*Handles media functionality for Tainacan.*
-
-Provides methods for managing images, attachments, and media-related features
-including custom image sizes, attachment pages, and content indexing.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`"V4P?:h00Rj~qM{of%MRjWBRjD%%MRjayofj[%M-;RjRj"` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`0.1.0` | 
-
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L7-L932)
-
----------------------------------
-<br>
-
-## `tainacan_pdf_extracted_text_is_usable` <!-- {docsify-ignore} -->
-
-*Whether extracted PDF text is usable for storage and search.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$passes` |  | 
-`$text` | `string` | Extracted text.
-
-Source: [class-tainacan-pdf-extracted-text-quality.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-pdf-extracted-text-quality.php), [line 22](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-pdf-extracted-text-quality.php#L22-L45)
-
----------------------------------
-<br>
-
-## `tainacan-svg-icons-folder-path` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$icons_folder_path` |  | 
-
-Source: [class-tainacan-svg-icon.php](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-svg-icon.php), [line 13](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-svg-icon.php#L13-L22)
-
----------------------------------
-<br>
-
-## `tainacan-available-admin-ui-options` <!-- {docsify-ignore} -->
-
-*Lists a translatable and grouped version of the available admin ui options*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`array('navigation' => array('label' => __('Navigation', 'tainacan'), 'description' => __('Options related to the overall plugin navigation such as sidemenu and fullscreen mode.', 'tainacan'), 'items' => array('forceFullscreenAdminMode' => __('Force Tainacan to always overlap WordPress admin menu and sidebar', 'tainacan'), 'hideBreadcrumbs' => __('Hide breadcrumbs', 'tainacan'), 'hideWordPressShorcutButton' => __('Hide WordPress shortcut button', 'tainacan'), 'hideSiteShorcutButton' => __('Hide site shortcut button', 'tainacan'), 'hideFullscreenTogglerButton' => __('Hide fullscreen toggler button', 'tainacan'), 'hideMenuCollapserButton' => __('Hide menu collapser button', 'tainacan'), 'hideNavigationSidebar' => __('Hide entire navigation side menu', 'tainacan'), 'hideNavigationHomeButton' => __('Hide home button in side menu', 'tainacan'), 'hideNavigationRepositoryMenu' => __('Hide "Repository" menu button in side menu', 'tainacan'), 'hideNavigationTaxonomiesButton' => __('Hide taxonomies button in repository submenu', 'tainacan'), 'hideNavigationMetadataButton' => __('Hide metadata button in repository submenu', 'tainacan'), 'hideNavigationFiltersButton' => __('Hide filters button in repository submenu', 'tainacan'), 'hideNavigationImportersButton' => __('Hide importers button in repository submenu', 'tainacan'), 'hideNavigationExportersButton' => __('Hide exporters button in repository submenu', 'tainacan'), 'hideNavigationActivitiesButton' => __('Hide activities button in repository submenu', 'tainacan'), 'hideNavigationCapabilitiesButton' => __('Hide permissions button in repository submenu', 'tainacan'), 'hideNavigationProcessesButton' => __('Hide processes button in repository submenu', 'tainacan'), 'hideNavigationReportsButton' => __('Hide reports button in repository submenu', 'tainacan'), 'hideNavigationCollectionsMenu' => __('Hide "Collections" menu button in side menu', 'tainacan'), 'hideNavigationCollectionsButton' => __('Hide collections list button in collections submenu', 'tainacan'), 'hideNavigationItemsButton' => __('Hide "All items" button in collections submenu', 'tainacan'), 'hideNavigationMyItemsButton' => __('Hide "My items" button in collections submenu', 'tainacan'), 'hideNavigationCollectionName' => __('Hide collection name in current collection submenu', 'tainacan'), 'hideNavigationCollectionItemsButton' => __('Hide "All items" button in current collection submenu', 'tainacan'), 'hideNavigationCollectionMyItemsButton' => __('Hide "My items" button in current collection submenu', 'tainacan'), 'hideNavigationCollectionSettingsButton' => __('Hide settings button in current collection submenu', 'tainacan'), 'hideNavigationCollectionMetadataButton' => __('Hide metadata button in current collection submenu', 'tainacan'), 'hideNavigationCollectionFiltersButton' => __('Hide filters button in current collection submenu', 'tainacan'), 'hideNavigationCollectionExportersButton' => __('Hide exporters button in current collection submenu', 'tainacan'), 'hideNavigationCollectionActivitiesButton' => __('Hide activities button in current collection submenu', 'tainacan'), 'hideNavigationCollectionCapabilitiesButton' => __('Hide permissions button in current collection submenu', 'tainacan'), 'hideNavigationCollectionReportsButton' => __('Hide reports button in current collection submenu', 'tainacan'), 'hideExternalEntityLinks' => __('Hide external site links for item, collection, taxonomies and other public pages', 'tainacan'), 'hideNavigationOtherMenu' => __('Hide "Other" menu button in side menu', 'tainacan'), 'hideNavigationSettingsButton' => __('Hide "Settings" button in side menu', 'tainacan'), 'hideNavigationRolesButton' => __('Hide "Roles" button in side menu', 'tainacan'), 'hideNavigationSystemCheckButton' => __('Hide "System Check" button in side menu', 'tainacan'), 'hideNavigationManagementToolsButton' => __('Hide "Management Tools" button in side menu', 'tainacan'))), 'dashboard' => array('label' => __('Dashboard', 'tainacan'), 'description' => __('Options related to the Dashboard page and its cards. Notice that each user may still hide the cards that remain in the screen.', 'tainacan'), 'items' => array('disableDashboardCardsSorting' => __('Disable dashboard cards sorting', 'tainacan'), 'hideDashboardRepositoryCard' => __('Hide repository card', 'tainacan'), 'hideDashboardRepositoryCardTaxonomiesButton' => __('Hide repository card taxonomies button', 'tainacan'), 'hideDashboardRepositoryCardMetadataButton' => __('Hide repository card metadata button', 'tainacan'), 'hideDashboardRepositoryCardFiltersButton' => __('Hide repository card filters button', 'tainacan'), 'hideDashboardRepositoryCardImportersButton' => __('Hide repository card importers button', 'tainacan'), 'showDashboardRepositoryCardExportersButton' => __('Show repository card exporters button', 'tainacan'), 'showDashboardRepositoryCardProcessesButton' => __('Show repository card processes button', 'tainacan'), 'showDashboardRepositoryCardActivitiesButton' => __('Show repository card activities button', 'tainacan'), 'showDashboardRepositoryCardCapabilitiesButton' => __('Show repository card capabilities button', 'tainacan'), 'showDashboardRepositoryCardReportsButton' => __('Show repository card reports button', 'tainacan'), 'hideDashboardCollectionsCard' => __('Hide collections card', 'tainacan'), 'hideDashboardCollectionsCardCollectionsListButton' => __('Hide collections card collections list button', 'tainacan'), 'hideDashboardCollectionsCardNewCollectionButton' => __('Hide collections card new collection button', 'tainacan'), 'hideDashboardCollectionsCardItemsListButton' => __('Hide collections card items list button', 'tainacan'), 'hideDashboardCollectionsCardMyItemsListButton' => __('Hide collections card "My items list" button', 'tainacan'), 'hideDashboardCollectionCards' => __('Hide collection cards', 'tainacan'), 'showOnlyCollectionCardsThatUserCanEdit' => __('Show only collections that user can edit items', 'tainacan'), 'showOnlyCollectionCardsAuthoredByUser' => __('Show only collections authored by the user', 'tainacan'), 'hideDashboardCollectionCardsItemsButton' => __('Hide collection cards items button', 'tainacan'), 'hideDashboardCollectionCardsExternalLinkButton' => __('Hide collection cards external link button', 'tainacan'), 'showDashboardCollectionCardsMyItemsButton' => __('Show collection cards "My items" button', 'tainacan'), 'hideDashboardCollectionCardsMetadataButton' => __('Hide collection cards metadata button', 'tainacan'), 'showDashboardCollectionCardsFiltersButton' => __('Show collection cards filters button', 'tainacan'), 'showDashboardCollectionCardsImportersButton' => __('Show collection cards importers button', 'tainacan'), 'showDashboardCollectionCardsExportersButton' => __('Show collection cards exporters button', 'tainacan'), 'showDashboardCollectionCardsActivitiesButton' => __('Show collection cards activities button', 'tainacan'), 'showDashboardCollectionCardsCapabilitiesButton' => __('Show collection cards capabilities button', 'tainacan'), 'showDashboardCollectionCardsReportsButton' => __('Show collection cards reports button', 'tainacan'), 'hideDashboardInfoCard' => __('Hide info card', 'tainacan'), 'hideDashboardInfoCardForumButton' => __('Hide info card user\'s forum button', 'tainacan'), 'hideDashboardInfoCardFAQButton' => __('Hide info card FAQ button', 'tainacan'), 'hideDashboardInfoCardWikiButton' => __('Hide info card wiki button', 'tainacan'), 'hideDashboardInfoCardSourceCodeButton' => __('Hide info card source code button', 'tainacan'), 'showDashboardInfoCardVideosButton' => __('Show info card videos button', 'tainacan'), 'hideDashboardNewsCard' => __('Hide news card', 'tainacan'))), 'items-list' => array('label' => __('Items list', 'tainacan'), 'description' => __('Options related to the admin pages that display the faceted search with items list.', 'tainacan'), 'items' => array('hideItemsListPageTitle' => __('Hide page title', 'tainacan'), 'hideItemsListBulkActionsButton' => __('Hide bulk actions button', 'tainacan'), 'hideItemsListMultipleSelection' => __('Hide multiple item selection', 'tainacan'), 'hideItemsListSelection' => __('Hide individual item selection', 'tainacan'), 'hideItemsListExposersButton' => __('Hide "View as..." button', 'tainacan'), 'hideItemsListViewModesButton' => __('Hide view mode selector button', 'tainacan'), 'hideDisplayedMetadataDropdown' => __('Hide displayed metadata dropdown', 'tainacan'), 'hideItemsListAdvancedSearch' => __('Hide advanced search', 'tainacan'), 'hideItemsListStatusTabs' => __('Hide status tabs', 'tainacan'), 'hideItemsListStatusTabsTotalItems' => __('Hide total items in status tabs', 'tainacan'), 'hideItemsListCreationDropdownBulkAdd' => __('Hide bulk add button in creation dropdown', 'tainacan'), 'hideItemsListCreationDropdownImport' => __('Hide import button in creation dropdown', 'tainacan'), 'hideItemsListContextMenu' => __('Hide right-click context menu', 'tainacan'), 'hideItemsListFilterCreationButton' => __('Hide create filters button', 'tainacan'), 'hideItemsListGoToPageButton' => __('Hide "Go to page" button', 'tainacan'), 'hideItemsListItemsPerPageButton' => __('Hide "Items per page" button', 'tainacan'))), 'item-editing-page' => array('label' => __('Item editing page', 'tainacan'), 'description' => __('Options related to the item edition form. Some of this settings may also be achieved via collection settings, but doing here will override any option.', 'tainacan'), 'items' => array('hideItemEditionPageTitle' => __('Hide page title', 'tainacan'), 'itemEditionPublicationSectionInsideTabs' => __('Show publication section inside tabs', 'tainacan'), 'itemEditionDocumentInsideTabs' => __('Show document entry inside tabs', 'tainacan'), 'itemEditionAttachmentsInsideTabs' => __('Show attachments inside tabs', 'tainacan'), 'hideItemEditionPublicationSection' => __('Hide publication section', 'tainacan'), 'hideItemEditionStatusOption' => __('Hide status options', 'tainacan'), 'hideItemEditionStatusPublishOption' => __('Hide public status option', 'tainacan'), 'hideItemEditionStatusPrivateOption' => __('Hide private status option', 'tainacan'), 'hideItemEditionStatusPendingOption' => __('Hide pending status option', 'tainacan'), 'hideItemEditionCommentsToggle' => __('Hide comments option', 'tainacan'), 'hideItemEditionDocument' => __('Hide document entry completely', 'tainacan'), 'hideItemEditionDocumentFileInput' => __('Hide file type document entry', 'tainacan'), 'hideItemEditionDocumentTextInput' => __('Hide text type document entry', 'tainacan'), 'hideItemEditionDocumentUrlInput' => __('Hide URL type document entry', 'tainacan'), 'hideItemEditionThumbnail' => __('Hide thumbnail', 'tainacan'), 'hideItemEditionAttachments' => __('Hide attachments', 'tainacan'), 'itemEditionStatusOptionOnFooterDropdown' => __('Show status option in footer dropdown', 'tainacan'), 'allowItemEditionModalInsideModal' => __('Allow item creation modal inside another modal (experimental)', 'tainacan'))), 'item-page' => array('label' => __('Item page', 'tainacan'), 'description' => __('Options related to the item page inside the admin', 'tainacan'), 'items' => array('hideItemSinglePageTitle' => __('Hide page title', 'tainacan'), 'hideItemSingleCurrentStatus' => __('Hide status', 'tainacan'), 'hideItemSingleCurrentVisibility' => __('Hide visibility status', 'tainacan'), 'hideItemSingleCommentsOpen' => __('Hide comments condition', 'tainacan'), 'hideItemSingleDocument' => __('Hide document', 'tainacan'), 'hideItemSingleThumbnail' => __('Hide thumbnail', 'tainacan'), 'hideItemSingleAttachments' => __('Hide attachments', 'tainacan'), 'hideItemSingleActivities' => __('Hide activities', 'tainacan'), 'hideItemSingleExposers' => __('Hide "View as..." button', 'tainacan'))))` |  | 
-
-Source: [class-tainacan-admin-ui-options.php](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-admin-ui-options.php), [line 15](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-admin-ui-options.php#L15-L179)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-html` <!-- {docsify-ignore} -->
-
-*{@inheritDoc}*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$html` |  | 
-
-Source: [class-tainacan-html.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php), [line 23](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php#L23-L85)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-numeric-item-prefix` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`__('item', 'tainacan') . '-'` |  | 
-`get_class($this)` |  | 
-
-Source: [class-tainacan-html.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php), [line 102](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php#L102-L102)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-numeric-item-prefix` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`__('item', 'tainacan') . '-'` |  | 
-`get_class($this)` |  | 
-
-Source: [class-tainacan-xml.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-xml.php), [line 59](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-xml.php#L59-L59)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-head` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`'<?xml version="1.0" encoding="UTF-8"?>
-			<oai_dc:dc 
-    			xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" 
-    			xmlns:dc="http://purl.org/dc/elements/1.1/" 
-    			xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-    			xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ 
-    			http://www.openarchives.org/OAI/2.0/oai_dc.xsd">
-			</oai_dc:dc>'` |  | 
-
-Source: [class-tainacan-oai-pmh.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php), [line 25](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php#L25-L33)
-
----------------------------------
-<br>
-
-## `tainacan-oai-pmh-namespace` <!-- {docsify-ignore} -->
-
-*{@inheritDoc}*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`\Tainacan\Exposers\Mappers\Dublin_Core::XML_DC_NAMESPACE` |  | 
-
-Source: [class-tainacan-oai-pmh.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php), [line 18](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php#L18-L34)
-
----------------------------------
-<br>
-
-## `tainacan-oai-pmh-root` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$xml` |  | 
-
-Source: [class-tainacan-oai-pmh.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php), [line 35](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php#L35-L35)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-jsonld` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$jsonld` |  | 
-
-Source: [class-tainacan-json-ld.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-json-ld.php), [line 47](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-json-ld.php#L47-L47)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-txt` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$txt` |  | 
-
-Source: [class-tainacan-txt.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php), [line 25](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php#L25-L25)
-
----------------------------------
-<br>
-
-## `tainacan-exposer-numeric-item-prefix` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`__('item', 'tainacan') . '-'` |  | 
-`get_class($this)` |  | 
-
-Source: [class-tainacan-txt.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php), [line 39](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php#L39-L39)
-
----------------------------------
-<br>
-
-## `tainacan-exporser-type-mappers` <!-- {docsify-ignore} -->
-
-*Return list of supported mappers for this type*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this->mappers` |  | 
-`$this` |  | 
-
-Source: [class-tainacan-exposer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposer.php), [line 83](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposer.php#L83-L88)
-
----------------------------------
-<br>
-
-## `tainacan-filter-to-string` <!-- {docsify-ignore} -->
-
-*Represents a Tainacan Filter entity.*
-
-Filters define search and filtering capabilities for collections,
-allowing users to narrow down item results based on metadata criteria.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this->get_name()` |  | 
-`$this` |  | 
+`['term_id' => ['map' => 'term_id', 'title' => __('ID', 'tainacan'), 'type' => 'integer', 'description' => __('Unique identifier', 'tainacan')], 'name' => ['map' => 'name', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the term', 'tainacan'), 'on_error' => __('The name is empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'parent' => ['map' => 'parent', 'title' => __('Parent', 'tainacan'), 'type' => 'integer', 'description' => __('The parent of the term', 'tainacan'), 'default' => 0], 'description' => ['map' => 'description', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The term description', 'tainacan'), 'default' => ''], 'taxonomy' => ['map' => 'taxonomy', 'title' => __('Taxonomy', 'tainacan'), 'type' => 'string', 'description' => __('The term taxonomy', 'tainacan'), 'on_error' => __('The taxonomy is empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'user' => ['map' => 'termmeta', 'title' => __('User', 'tainacan'), 'type' => 'integer', 'description' => __('The term creator', 'tainacan'), 'on_error' => __('The user is empty or invalid', 'tainacan'), 'default' => get_current_user_id()], 'header_image_id' => [
+    'map' => 'termmeta',
+    'title' => __('Header Image', 'tainacan'),
+    'type' => 'string',
+    'description' => __('The image to be used in term header', 'tainacan'),
+    'on_error' => __('Invalid image', 'tainacan'),
+    //'validation' => v::numeric(),
+    'default' => '',
+], 'cover_page_id' => ['map' => 'termmeta', 'title' => __('Cover Page ID', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('If defined, this custom page will be used as cover for this term, instead of default items list.', 'tainacan'), 'on_error' => __('Invalid page', 'tainacan'), 'default' => ''], 'hide_empty' => ['map' => 'hide_empty', 'title' => __('Hide empty', 'tainacan'), 'type' => 'boolean', 'description' => __('Hide empty terms', 'tainacan')]]` |  | 
 
 **Changelog**
 
@@ -408,20 +52,832 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-filter.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php#L7-L42)
+Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L11-L101)
 
 ---------------------------------
 <br>
 
-## `tainacan-filter-to-array` <!-- {docsify-ignore} -->
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*{@inheritDoc}*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$filter_array` |  | 
-`$this` |  | 
+`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('The title of the collection', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'status' => ['map' => 'post_status', 'title' => __('Status', 'tainacan'), 'type' => 'string', 'default' => '', 'description' => __('The current situation of the collection. It also affects the visibility of the collection items, as public items from private collections do not appear in the site.', 'tainacan')], 'author_id' => ['map' => 'post_author', 'title' => __('Author ID', 'tainacan'), 'type' => 'string', 'description' => __('The collection author\'s user ID (numeric string)', 'tainacan')], 'creation_date' => ['map' => 'post_date', 'title' => __('Creation Date', 'tainacan'), 'type' => 'string', 'description' => __('The collection creation date', 'tainacan')], 'modification_date' => ['map' => 'post_modified', 'title' => __('Modification Date', 'tainacan'), 'type' => 'string', 'description' => __('The collection modification date', 'tainacan')], 'order' => ['map' => 'order', 'title' => __('Order', 'tainacan'), 'type' => 'string', 'description' => __('Collection order. This metadata is used if collections are manually ordered.', 'tainacan')], 'parent' => ['map' => 'post_parent', 'title' => __('Parent Collection', 'tainacan'), 'type' => 'integer', 'description' => __('Original collection from which features are inherited', 'tainacan')], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('An introductory text describing the collection', 'tainacan'), 'default' => ''], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('An unique and sanitized string representation of the collection, used to build the collection URL. It must not contain any special characters or spaces.', 'tainacan')], 'default_orderby' => ['map' => 'meta', 'title' => __('Default order metadata', 'tainacan'), 'type' => ['string', 'array', 'object'], 'description' => __('Default property that items in this collections will be ordered by', 'tainacan'), 'default' => 'date'], 'default_order' => ['map' => 'meta', 'title' => __('Default order', 'tainacan'), 'description' => __('Default order for items in this collection. ASC or DESC', 'tainacan'), 'type' => 'string', 'default' => 'ASC', 'enum' => ['ASC', 'DESC'], 'validation' => v::stringType()->in(['ASC', 'DESC'])], 'default_per_page' => ['map' => 'meta', 'title' => __('Default items per page', 'tainacan'), 'type' => 'integer', 'default' => 12, 'description' => __('Default number of items shown per page in the public items listing of this collection.', 'tainacan'), 'validation' => v::intVal()->between(1, $max_per_page)], 'default_displayed_metadata' => ['map' => 'meta', 'title' => __('Default Displayed Metadata', 'tainacan'), 'type' => ['array', 'object', 'string'], 'items' => ['type' => ['array', 'string', 'integer', 'object']], 'default' => [], 'description' => __('List of collection properties that will be displayed in the table view', 'tainacan')], 'default_view_mode' => ['map' => 'meta', 'title' => __('Default view mode', 'tainacan'), 'type' => 'string', 'description' => __('Collection default visualization mode', 'tainacan'), 'default' => 'table'], 'enabled_view_modes' => ['map' => 'meta', 'title' => __('Enabled view modes', 'tainacan'), 'type' => 'array', 'description' => __('Which visualization modes will be available for the public to choose from', 'tainacan'), 'default' => ['table', 'cards', 'masonry'], 'items' => ['type' => 'string']], 'metadata_section_order' => ['map' => 'meta', 'title' => __('Metadata order', 'tainacan'), 'type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Metadata Section ID', 'tainacan'), 'type' => ['integer', 'string']], 'enabled' => ['description' => __('Whether the metadata section is enabled or not.', 'tainacan'), 'type' => 'boolean'], 'metadata_order' => ['type' => 'array', 'description' => __('Array containing the metadata order inside the section', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Metadata ID', 'tainacan'), 'type' => 'integer'], 'enabled' => ['description' => __('Whether the metadata is enabled or not.', 'tainacan'), 'type' => 'boolean']]]]]], 'description' => __('The order of the metadata section in the collection', 'tainacan')], 'metadata_order' => ['map' => 'meta', 'title' => __('Metadata order', 'tainacan'), 'type' => 'array', 'description' => __('The order of the metadata in the collection', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Metadata ID', 'tainacan'), 'type' => 'integer'], 'enabled' => ['description' => __('Whether the metadata is enabled or not.', 'tainacan'), 'type' => 'boolean']]]], 'filters_order' => ['map' => 'meta', 'title' => __('Filters order', 'tainacan'), 'type' => 'array', 'description' => __('The order of the filters in the collection', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Filter ID', 'tainacan'), 'type' => 'integer'], 'enabled' => ['description' => __('Whether the filter is enabled or not.', 'tainacan'), 'type' => 'boolean']]]], 'enable_cover_page' => [
+    'map' => 'meta',
+    'title' => __('Enable Cover Page', 'tainacan'),
+    'type' => 'string',
+    'description' => __('To use this page as the home page of this collection', 'tainacan'),
+    'on_error' => __('Value should be yes or no', 'tainacan'),
+    'enum' => ['yes', 'no'],
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'default' => 'no',
+], 'cover_page_id' => [
+    'map' => 'meta',
+    'title' => __('Cover Page ID', 'tainacan'),
+    'type' => ['integer', 'string'],
+    'description' => __('If enabled, this custom page will be used as cover for this collection, instead of default items list.', 'tainacan'),
+    'on_error' => __('Invalid page', 'tainacan'),
+    //'validation' => v::numeric(),
+    'default' => '',
+], 'header_image_id' => [
+    'map' => 'meta',
+    'title' => __('Header Image', 'tainacan'),
+    'type' => 'string',
+    'description' => __('The image to be used in collection header, if the theme has one.', 'tainacan'),
+    'on_error' => __('Invalid image', 'tainacan'),
+    //'validation' => v::numeric(),
+    'default' => '',
+], '_thumbnail_id' => ['map' => 'meta', 'title' => __('Thumbnail', 'tainacan'), 'description' => __('Squared reduced-size version of a picture that helps recognizing and organizing files', 'tainacan'), 'type' => ['integer', 'string']], 'comment_status' => ['map' => 'comment_status', 'title' => __('Comment Status', 'tainacan'), 'type' => 'string', 'description' => __('Collection comment status: "open" means comments are allowed, "closed" means comments are not allowed.', 'tainacan'), 'default' => get_default_comment_status(Entities\Collection::get_post_type()), 'enum' => ['open', 'closed'], 'validation' => v::optional(v::stringType()->in(['open', 'closed']))], 'allow_comments' => ['map' => 'meta', 'title' => __('Allow enabling comments on items', 'tainacan'), 'type' => 'string', 'description' => __('If this option is enabled, items of this collection can be set to enable a comments section on their page. "open" means comments are allowed, "closed" means comments are not allowed.', 'tainacan'), 'default' => 'closed', 'enum' => ['open', 'closed'], 'validation' => v::optional(v::stringType()->in(['open', 'closed']))], 'allow_item_slug_editing' => ['map' => 'meta', 'title' => __('Allow changing the item slug', 'tainacan'), 'type' => 'string', 'description' => __('If this option is enabled, users will be able to modify the item original slug, resulting in changes to the item permalink.', 'tainacan'), 'default' => 'no', 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'allow_item_author_editing' => ['map' => 'meta', 'title' => __('Allow changing the item author', 'tainacan'), 'type' => 'string', 'description' => __('If this option is enabled, users will be able to modify the item original authorship, resulting in changes to who can edit it and who is credited as creator of it.', 'tainacan'), 'default' => 'no', 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'submission_anonymous_user' => ['map' => 'meta', 'title' => __('Allows submission by anonymous user', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, allows submission by anonymous users, whose does not have to be logged in with permissions on the WordPress system.', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'submission_default_status' => ['map' => 'meta', 'title' => __('Default submission item status', 'tainacan'), 'type' => 'string', 'description' => __('The default status of the item that will be created in the collection after submission.', 'tainacan'), 'default' => 'draft'], 'allows_submission' => ['map' => 'meta', 'title' => __('Allows item submission', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the collection allows item submission, for example via the Item Submission block.', 'tainacan'), 'default' => 'no', 'enum' => ['yes', 'no'], 'on_error' => __('Value should be yes or no', 'tainacan'), 'validation' => v::stringType()->in(['yes', 'no'])], 'hide_items_thumbnail_on_lists' => [
+    'map' => 'meta',
+    'title' => __('Hide items thumbnail on lists', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Enable this option to never display the item thumbnail on the items list. This is ment for collections made of mainly textual content.', 'tainacan'),
+    'on_error' => __('Value should be yes or no', 'tainacan'),
+    'enum' => ['yes', 'no'],
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'default' => 'no',
+], 'submission_use_recaptcha' => ['map' => 'meta', 'title' => __('Use reCAPTCHA verification on submission form', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the collection allows item submission using a reCAPTCHA', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'default_metadata_section_properties' => ['map' => 'meta', 'title' => __('Default metadata section properties', 'tainacan'), 'type' => 'object', 'description' => __('The default metadata section properties', 'tainacan'), 'properties' => ['name' => ['type' => 'string', 'description' => __('The name of the default metadata section', 'tainacan')], 'description' => ['type' => 'string', 'description' => __('The description of the default metadata section', 'tainacan')], 'description_bellow_name' => ['type' => 'string', 'description' => __('Whether the description should appear bellow the metadata section.', 'tainacan'), 'enum' => ['yes', 'no']]]], 'item_require_document' => ['map' => 'meta', 'title' => __('Require document', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, items can only be published if they have a main document. Items without a document can still be saved as draft.', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enabled_document_types' => ['map' => 'meta', 'title' => __('Enabled document types', 'tainacan'), 'type' => 'object', 'description' => __('The document types that are available in the item edition form.', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['enabled' => ['description' => __('Whether the document type is enabled or not.', 'tainacan'), 'type' => 'string', 'enum' => ['yes', 'no']], 'label' => ['description' => __('The label that will represent the document type.', 'tainacan'), 'type' => 'string'], 'icon' => ['description' => __('The slug of the icon that will represent the document type.', 'tainacan'), 'type' => 'string']]], 'default' => ['attachment' => ['enabled' => 'yes', 'label' => __('File', 'tainacan'), 'icon' => 'attachments'], 'url' => ['enabled' => 'yes', 'label' => __('URL', 'tainacan'), 'icon' => 'url'], 'text' => ['enabled' => 'yes', 'label' => __('Text', 'tainacan'), 'icon' => 'text']]], 'item_publication_label' => ['map' => 'meta', 'title' => __('Publication area label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the publication section in the item edition form, where author, status, slug and comments options appear', 'tainacan'), 'default' => __('Publication data', 'tainacan')], 'item_document_label' => ['map' => 'meta', 'title' => __('Main document label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the main document section in the item edition form', 'tainacan'), 'default' => __('Document', 'tainacan')], 'item_thumbnail_label' => ['map' => 'meta', 'title' => __('Thumbnail label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the thumbnail section in the item edition form', 'tainacan'), 'default' => __('Thumbnail', 'tainacan')], 'item_enable_thumbnail' => ['map' => 'meta', 'title' => __('Item thumbnail', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, each item can have a thumbnail customized instead of the one automatically generated based on the item document.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_attachment_label' => ['map' => 'meta', 'title' => __('Attachments label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the attachments section in the item edition form', 'tainacan'), 'default' => __('Attachments', 'tainacan')], 'item_enable_attachments' => ['map' => 'meta', 'title' => __('Item attachments', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, each item can have a set of files attached to it, complementary to the item document.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_focus_mode' => ['map' => 'meta', 'title' => __('Metadata focus mode', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, a button can start a special navigation mode, that focus one metadatum per time in the item edition form.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_required_filter' => ['map' => 'meta', 'title' => __('Metadata required filter', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, a switch can be toggled to display only required metadata in the item edition form.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_searchbar' => ['map' => 'meta', 'title' => __('Metadata search bar', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, a search bar can be used for filtering the list of metadata in the item edition form.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_collapses' => ['map' => 'meta', 'title' => __('Metadata collapses', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, each metadata in the item form will be wrapped in a collapsable component.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_enumeration' => ['map' => 'meta', 'title' => __('Metadata enumeration', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the metadata sections and their metadata in the item form will be enumerated automatically.', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_document_content_editing' => ['map' => 'meta', 'title' => __('Document content editing', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the item edition form shows controls to view, extract and edit the textual content stored from item documents for use in search.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])]]` |  | 
 
-Source: [class-tainacan-filter.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php), [line 45](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php#L45-L69)
+Source: [class-tainacan-collections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php), [line 83](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php#L83-L584)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch collection based on ID or WP_Query args*
+
+Collections are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Collection object.  But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \|\| int $args the collection id
+`'collections'` |  | 
+
+Source: [class-tainacan-collections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php), [line 667](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php#L667-L711)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*{@inheritDoc}*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the metadata', 'tainacan'), 'on_error' => __('The name should be a text value and not empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('A unique and sanitized string representation of the metadata', 'tainacan')], 'order' => ['map' => 'menu_order', 'title' => __('Order', 'tainacan'), 'type' => ['string', 'integer'], 'description' => __('Metadata order. This metadata will be used if collections were manually ordered.', 'tainacan'), 'on_error' => __('The menu order should be a numeric value', 'tainacan')], 'parent' => ['map' => 'post_parent', 'title' => __('Parent', 'tainacan'), 'type' => 'integer', 'description' => __('Parent metadata', 'tainacan'), 'default' => 0], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The metadatum description. This may provide information on how to fill this metadatum, which will appear inside a tooltip alongside the input label, or below it.', 'tainacan'), 'default' => ''], 'description_bellow_name' => [
+    'map' => 'meta',
+    'title' => __('Description below name', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Whether the metadatum description should be displayed below the input label instead of inside a tooltip.', 'tainacan'),
+    'on_error' => __('Please set the "Description below name" value as "yes" or "no"', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'no',
+], 'placeholder' => ['map' => 'meta', 'title' => __('Placeholder', 'tainacan'), 'type' => 'string', 'description' => __('The metadatum placeholder. This is a simple message that will appear inside textual input and may indicate to the user what kind of information is expected.', 'tainacan'), 'default' => ''], 'metadata_type' => ['map' => 'meta', 'title' => __('Type', 'tainacan'), 'type' => 'string', 'description' => __('The metadata type class name, such as Tainacan\\Metadata_Types\\Core_Title', 'tainacan'), 'on_error' => __('Metadata type is empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'required' => [
+    'map' => 'meta',
+    'title' => __('Required', 'tainacan'),
+    'type' => 'string',
+    'description' => __('The metadata is required. All items in this collection must fill this field', 'tainacan'),
+    'on_error' => __('The metadata content is invalid', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'no',
+], 'collection_key' => [
+    'map' => 'meta',
+    'title' => __('Unique value across items', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Metadata value should be unique accross all items in this collection', 'tainacan'),
+    'on_error' => __('You cannot have two items with the same value for this metadatum', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'no',
+], 'multiple' => [
+    'map' => 'meta',
+    'title' => __('Multiple', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Allow items to have more than one value for this metadatum', 'tainacan'),
+    'on_error' => __('Invalid multiple metadata', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no. It cant be multiple if its collection_key
+    'enum' => ['yes', 'no'],
+    'default' => 'no',
+], 'cardinality' => ['map' => 'meta', 'title' => __('Maximum number of values', 'tainacan'), 'type' => ['string', 'number'], 'description' => __('Limit the amount of possible metadata values', 'tainacan'), 'on_error' => __('This number of multiple metadata is not allowed', 'tainacan')], 'default_value' => ['map' => 'meta', 'title' => __('Default value', 'tainacan'), 'type' => 'string', 'description' => __('The default value for the metadata', 'tainacan')], 'metadata_type_options' => [
+    // not showed in form
+    'map' => 'meta',
+    'title' => __('Metadata type options', 'tainacan'),
+    'type' => ['array', 'object'],
+    'items' => ['type' => ['array', 'string', 'integer', 'object']],
+    'description' => __('Specific options for metadata type', 'tainacan'),
+], 'collection_id' => [
+    // not showed in form
+    'map' => 'meta',
+    'title' => __('Collection', 'tainacan'),
+    'type' => ['integer', 'string'],
+    'description' => __('The collection ID', 'tainacan'),
+], 'accept_suggestion' => ['map' => 'meta', 'title' => __('Metadata Value Accepts Suggestions', 'tainacan'), 'type' => 'boolean', 'description' => __('Allow community to suggest different values for the metadata', 'tainacan'), 'default' => false, 'validation' => v::boolType()], 'exposer_mapping' => [
+    'map' => 'meta',
+    'title' => __('Relationship metadata mapping', 'tainacan'),
+    'type' => ['array', 'object', 'string'],
+    'items' => ['type' => ['array', 'string', 'integer', 'object']],
+    'description' => __('The metadata mapping options. Metadata can be configured to match another type of data distribution.', 'tainacan'),
+    'on_error' => __('Invalid Metadata Mapping', 'tainacan'),
+    //'validation' =>  v::arrayType(),
+    'default' => [],
+], 'display' => ['map' => 'meta', 'title' => __('Display', 'tainacan'), 'type' => 'string', 'validation' => v::stringType()->in(['yes', 'no', 'never']), 'enum' => ['yes', 'no', 'never'], 'description' => __('Display by default on listing or do not display or never display.', 'tainacan'), 'default' => 'no'], 'html_formatting' => ['map' => 'meta', 'title' => __('HTML formatting', 'tainacan'), 'type' => 'string', 'validation' => v::stringType()->in(['inline', 'list']), 'enum' => ['inline', 'list'], 'description' => __('How to display multiple values: inline with separators or as a list. Only applies when the metadatum allows multiple values.', 'tainacan'), 'default' => 'inline'], 'allow_advanced_search' => ['map' => 'meta', 'title' => __('Offer on advanced search', 'tainacan'), 'type' => 'string', 'validation' => v::stringType()->in(['yes', 'no', 'default']), 'enum' => ['yes', 'no', 'default'], 'description' => __('Offer this metadata by default on advanced search, offer it but not by default, or never offer it.', 'tainacan'), 'default' => 'yes'], 'semantic_uri' => ['map' => 'meta', 'title' => __('The semantic metadatum description URI', 'tainacan'), 'type' => 'string', 'validation' => v::optional(v::url()), 'description' => __('The semantic metadatum description URI like: ', 'tainacan') . 'https://schema.org/URL', 'default' => ''], 'repository_level' => [
+    'map' => 'meta',
+    'title' => __('Repository metadata', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Makes this metadatum a repository level metadatum instead of collection metadatum', 'tainacan'),
+    'on_error' => __('Invalid value for repository metadata', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    'enum' => ['yes', 'no'],
+    // yes or no. It cant be multiple if its collection_key
+    'default' => 'no',
+], 'metadata_section_id' => ['map' => 'meta_multi', 'title' => __('Metadata section', 'tainacan'), 'type' => ['integer', 'string', 'array'], 'description' => __('The metadata section ID', 'tainacan'), 'default' => \Tainacan\Entities\Metadata_Section::$default_section_slug]]` |  | 
+
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 42](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L42-L246)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch metadatum based on ID or WP_Query args*
+
+metadatum are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Metadatum object.  But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \|\| int $args the metadatum id
+`'metadata'` |  | 
+
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 340](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L340-L389)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-all-metadatum-values` <!-- {docsify-ignore} -->
+
+*Return all possible values for a metadatum*
+
+Each metadata is a label with the metadatum name and the value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in the 'metadata' argument, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`null` |  | 
+`$metadatum` |  | 
+`$args` | `array\|string` | {<br>    Optional. Array or string of arguments.<br><br>	@type mixed		 $collection_id				The collection ID you want to consider or null for all collections. If a collectoin is set<br>												then only values applied to items in this collection will be returned<br><br>    @type int		 $number					The number of values to return (for pagination). Default empty (unlimited)<br><br>    @type int		 $offset					The offset (for pagination). Default 0<br><br>    @type array\|bool $items_filter				Array in the same format used in @see \Tainacan\Repositories\Items::fetch(). It will filter the results to only return values used in the items inside this criteria. If false, it will return all values, even unused ones. Defatul [] (all items)<br><br>    @type array		 $include					Array if ids to be included in the result. Default [] (nothing)<br><br>    @type array		 $search					String to search. It will only return values that has this string. Default '' (nothing)<br><br>    @type array		 $parent_id					Used by taxonomy metadata. The ID of the parent term to retrieve terms from. Default 0<br><br>    @type bool		 $count_items				Include the count of items that can be found in each value (uses $items_filter as well). Default false<br><br>    @type string   	 $last_term					The last term returned when using a elasticsearch for calculates the facet.<br><br>}
+
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1239](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1239-L1332)
+
+---------------------------------
+<br>
+
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`'>'` |  | 
+
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1505](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1505-L1505)
+
+---------------------------------
+<br>
+
+## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
+
+*Return all possible values for a metadatum*
+
+Each metadata is a label with the metadatum name and the value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in the 'metadata' argument, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$name` |  | 
+
+Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1239](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1239-L1618)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`[
+    'title' => ['map' => 'post_title', 'title' => __('Title', 'tainacan'), 'type' => 'string', 'description' => __('The title of the log', 'tainacan'), 'on_error' => __('The title should be a text value and not empty', 'tainacan'), 'validation' => ''],
+    'date' => ['map' => 'post_date', 'title' => __('Log date', 'tainacan'), 'type' => 'string', 'description' => __('The moment when the log was registered', 'tainacan')],
+    'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The log description', 'tainacan'), 'default' => '', 'validation' => ''],
+    'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('The log slug', 'tainacan'), 'validation' => ''],
+    'user_id' => ['map' => 'post_author', 'title' => __('User ID', 'tainacan'), 'type' => 'integer', 'description' => __('Unique identifier', 'tainacan'), 'validation' => ''],
+    'item_id' => ['map' => 'meta', 'title' => __('Item ID', 'tainacan'), 'description' => __('Item ID', 'tainacan'), 'type' => 'integer'],
+    // 'value'          => [
+    // 	'map'         => 'meta',
+    // 	'title'       => __( 'Actual value', 'tainacan' ),
+    // 	'type'        => 'string',
+    // 	'description' => __( 'The actual log value' ),
+    // 	'validation'  => ''
+    // ],
+    'log_diffs' => [
+        // deprecated
+        'map' => 'meta',
+        'title' => __('Log differences', 'tainacan'),
+        'description' => __('Differences between old and new versions of object', 'tainacan'),
+        'type' => 'string',
+    ],
+    'collection_id' => ['map' => 'meta', 'title' => __('Log collection relationship', 'tainacan'), 'description' => __('The ID of the collection that this log is related to', 'tainacan'), 'type' => 'string'],
+    'object_id' => ['map' => 'meta', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The ID of the object that this log is related to', 'tainacan'), 'type' => ['string', 'integer']],
+    'object_type' => ['map' => 'meta', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The type of the object that this log is related to', 'tainacan'), 'type' => 'string'],
+    'old_value' => ['map' => 'meta', 'title' => __('Old value', 'tainacan'), 'description' => __('Value of the field previous to the edition registered by the log.', 'tainacan'), 'type' => 'string'],
+    'new_value' => ['map' => 'meta', 'title' => __('New value', 'tainacan'), 'description' => __('Value of the field after the edition registered by the log.', 'tainacan'), 'type' => 'string'],
+    'action' => ['map' => 'meta', 'title' => __('Action', 'tainacan'), 'description' => __('Type of action registered by the log.', 'tainacan'), 'type' => 'string'],
+]` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 29](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L29-L157)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch logs based on ID or WP_Query args*
+
+Logs are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Log object.  But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \|\| int $args the log id
+`'logs'` |  | 
+
+Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 205](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L205-L244)
+
+---------------------------------
+<br>
+
+## `tainacan-entity-diff` <!-- {docsify-ignore} -->
+
+*Compare two repository entities and sets the current_diff property to be used in the insert hook*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$diff` |  | 
+`$unsaved` | `\Tainacan\Entities\Entity` | The new entity that is going to be saved
+`$old` |  | 
+
+Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 401](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L401-L468)
+
+---------------------------------
+<br>
+
+## `tainacan-entity-diff` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$diff` |  | 
+`$unsaved` |  | 
+`$old` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 29](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L29-L495)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan filters.*
+
+Handles all database operations for collection filters including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the filter', 'tainacan'), 'on_error' => __('The filter name should be a text value and not empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'order' => ['map' => 'menu_order', 'title' => __('Order', 'tainacan'), 'type' => ['string', 'integer'], 'description' => __('Filter order. This metadata is used if filters were manually ordered.', 'tainacan'), 'validation' => ''], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The filter description', 'tainacan'), 'validation' => '', 'default' => ''], 'filter_type_options' => ['map' => 'meta', 'title' => __('Filter type options', 'tainacan'), 'type' => ['array', 'object'], 'items' => ['type' => ['array', 'string', 'integer', 'object']], 'description' => __('The filter type options', 'tainacan'), 'validation' => ''], 'filter_type' => ['map' => 'meta', 'title' => __('Type', 'tainacan'), 'type' => 'string', 'description' => __('The filter type class name, such as filter_type: Tainacan\\Filter_Types\\Checkbox', 'tainacan'), 'validation' => ''], 'initial_display' => ['map' => 'meta', 'title' => __('Initial display', 'tainacan'), 'type' => 'string', 'description' => __('Controls how the filter starts in the faceted search: shown by default, collapsed until the user expands it, or hidden until the user adds it from the "Add filters" control.', 'tainacan'), 'on_error' => __('Please set the "Initial display" value as "default", "collapsed" or "hidden"', 'tainacan'), 'validation' => v::stringType()->in(['default', 'collapsed', 'hidden']), 'enum' => ['default', 'collapsed', 'hidden'], 'default' => 'default'], 'display_in_repository_level_lists' => [
+    'map' => 'meta',
+    'title' => __('Display in repository level lists', 'tainacan'),
+    'type' => 'string',
+    'description' => __('With this option enabled, the filter will appear even in repository level items lists, such as the complete items list and the term items list.', 'tainacan'),
+    'on_error' => __('Please set the "Display in repository level lists" value as "yes" or "no"', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'no',
+], 'collection_id' => ['map' => 'meta', 'title' => __('Collection', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('The collection ID', 'tainacan'), 'validation' => ''], 'metadatum_id' => ['map' => 'meta', 'title' => __('Metadata', 'tainacan'), 'type' => 'integer', 'description' => __('Filter metadata', 'tainacan'), 'validation' => ''], 'max_options' => ['map' => 'meta', 'title' => __('Max of options', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('The maximum number of options to be loaded by default on the filter.', 'tainacan'), 'validation' => '', 'default' => 4], 'placeholder' => ['map' => 'meta', 'title' => __('Placeholder', 'tainacan'), 'type' => 'string', 'description' => __('The filter input placeholder. This is a simple message that will appear inside textual input and may indicate to the user what kind of information is expected.', 'tainacan'), 'default' => ''], 'description_bellow_name' => [
+    'map' => 'meta',
+    'title' => __('Description below name', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Whether the filter description should be displayed below the input label instead of inside a tooltip.', 'tainacan'),
+    'on_error' => __('Please set the "Description below name" value as "yes" or "no"', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'no',
+]]` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-filters.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php#L10-L129)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch filter based on ID or WP_Query args*
+
+Filters are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Filter object.  But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \|\| int $args the filter id
+`'filters'` |  | 
+
+Source: [class-tainacan-filters.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php), [line 226](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php#L226-L265)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*{@inheritDoc}*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the metadata section', 'tainacan'), 'on_error' => __('The name should be a text value and not empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('A unique and sanitized string representation of the metadata sction', 'tainacan')], 'status' => ['map' => 'post_status', 'title' => __('Status', 'tainacan'), 'type' => 'string', 'default' => 'publish', 'description' => __('Status for control of visibility and access.', 'tainacan')], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The metadata section description.', 'tainacan'), 'default' => ''], 'description_bellow_name' => [
+    'map' => 'meta',
+    'title' => __('Description below name', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Whether the section metadata description should be displayed below the name instead of inside a tooltip.', 'tainacan'),
+    'on_error' => __('Please set the "Description below name" value as "yes" or "no"', 'tainacan'),
+    'enum' => ['yes', 'no'],
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'default' => 'no',
+], 'collection_id' => ['map' => 'meta', 'title' => __('Collection', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('The collection ID', 'tainacan')], 'is_conditional_section' => ['map' => 'meta', 'title' => __('Enable conditional section', 'tainacan'), 'type' => 'string', 'description' => __('Binds this section visibility to a set of rules related to some metadata values.', 'tainacan'), 'on_error' => __('Value should be "yes" or "no"', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no']), 'default' => 'no'], 'conditional_section_rules' => ['map' => 'meta', 'title' => __('Conditional section rules', 'tainacan'), 'type' => ['object', 'array'], 'description' => __('The conditions that will allow this section to be displayed, based on metadata values.', 'tainacan')]]` |  | 
+
+Source: [class-tainacan-metadata-sections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php), [line 26](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php#L26-L93)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch metadata section based on ID or WP_Query args*
+
+metadata section are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Metadata_Section object. But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \|\| int $args the metadata section id
+`'metadata-section'` |  | 
+
+Source: [class-tainacan-metadata-sections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php), [line 178](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php#L178-L215)
+
+---------------------------------
+<br>
+
+## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$required_validation_statuses` |  | 
+
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 165](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L165-L165)
+
+---------------------------------
+<br>
+
+## `tainacan-managed-item-statuses` <!-- {docsify-ignore} -->
+
+*Post statuses Tainacan lists and counts as items.*
+
+Trash has its own tab. `future` stays a valid WordPress status: it is
+hidden from these totals and from the items query unless a site adds it
+through the `tainacan-managed-item-statuses` filter. A status added there
+is listed even when WordPress has not registered it, and recovery leaves
+it alone. Other unknown statuses stay out of the total and can be moved
+to draft.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`array('publish', 'private', 'pending', 'draft')` |  | 
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 47](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L47-L60)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan items.*
+
+Handles all database operations for items including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['title' => ['map' => 'post_title', 'title' => __('Title', 'tainacan'), 'type' => 'string', 'description' => __('Title of the item', 'tainacan'), 'on_error' => __('The title should be a text value and not empty', 'tainacan')], 'status' => ['map' => 'post_status', 'title' => __('Status', 'tainacan'), 'type' => 'string', 'default' => 'draft', 'description' => __('The current situation of the item. Notice that the item visibility also depends on the collection status.', 'tainacan')], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The item description', 'tainacan'), 'default' => '', 'validation' => ''], 'collection_id' => ['map' => 'meta', 'title' => __('Collection', 'tainacan'), 'type' => 'integer', 'description' => __('The collection ID', 'tainacan'), 'validation' => ''], 'author_id' => ['map' => 'post_author', 'title' => __('Author', 'tainacan'), 'type' => 'string', 'description' => __('The item author\'s user ID (numeric string)', 'tainacan')], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('Slug is the editable portion of a page link, located a the end of an URL. Usually presents the title of the item without special characters, separated by hiphen instead of spaces.', 'tainacan')], 'creation_date' => ['map' => 'post_date', 'title' => __('Creation Date', 'tainacan'), 'type' => 'string', 'description' => __('The item creation date', 'tainacan')], 'modification_date' => ['map' => 'post_modified', 'title' => __('Modification Date', 'tainacan'), 'type' => 'string', 'description' => __('The item modification date', 'tainacan')], 'terms' => ['map' => 'terms', 'title' => __('Term IDs', 'tainacan'), 'type' => 'array', 'description' => __('The item term IDs', 'tainacan'), 'items' => ['type' => ['string', 'integer']]], 'document_type' => ['map' => 'meta', 'title' => __('Document Type', 'tainacan'), 'type' => 'string', 'description' => __('The document type, can be a local attachment, an external URL or a text', 'tainacan'), 'on_error' => __('Invalid document type', 'tainacan'), 'enum' => ['attachment', 'url', 'text', 'empty'], 'validation' => v::stringType()->in(['attachment', 'url', 'text', 'empty']), 'default' => 'empty'], 'document' => ['map' => 'meta', 'title' => __('Document', 'tainacan'), 'type' => 'string', 'description' => __('The item main content. May be a file attached, an URL or a text depending on the type of the document.', 'tainacan'), 'on_error' => __('Invalid document', 'tainacan'), 'default' => ''], 'document_options' => ['map' => 'meta', 'title' => __('Document options', 'tainacan'), 'type' => 'object', 'description' => __('Object of options related to the document display.', 'tainacan'), 'on_error' => __('Invalid document options', 'tainacan'), 'properties' => array('forced_iframe' => array('description' => __('Render content in iframe', 'tainacan'), 'type' => 'boolean', 'context' => array('view', 'edit', 'embed'), 'default' => false), 'is_image' => array('title' => __('Is link to external image', 'tainacan'), 'description' => __('Is link to external image', 'tainacan'), 'type' => 'boolean', 'context' => array('view', 'edit', 'embed'), 'default' => false), 'forced_iframe_height' => array('description' => __('Iframe height (px)', 'tainacan'), 'type' => 'number', 'context' => array('view', 'edit', 'embed'), 'default' => 450), 'forced_iframe_width' => array('description' => __('Iframe width (px)', 'tainacan'), 'type' => 'number', 'context' => array('view', 'edit', 'embed'), 'default' => 600), 'forced_iframe_allowfullscreen' => array('description' => __('Allow fullscreen on forced iframe', 'tainacan'), 'type' => 'boolean', 'context' => array('view', 'edit', 'embed'), 'default' => false))], 'document_content_index' => ['map' => 'meta', 'title' => __('Document Content Index', 'tainacan'), 'type' => 'string', 'description' => __('The document content to be used in textual search', 'tainacan')], '_thumbnail_id' => ['map' => 'meta', 'title' => __('Thumbnail', 'tainacan'), 'description' => __('Squared reduced-size version of a picture that helps recognizing and organizing files', 'tainacan'), 'type' => ['integer', 'string']], 'comment_status' => ['map' => 'comment_status', 'title' => __('Comment Status', 'tainacan'), 'type' => 'string', 'description' => __('Item comment status: "open" means comments are allowed, "closed" means comments are not allowed.', 'tainacan'), 'default' => get_default_comment_status(Entities\Collection::get_post_type()), 'enum' => ['open', 'closed'], 'validation' => v::optional(v::stringType()->in(['open', 'closed']))]]` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L11-L261)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch items based on ID or WP_Query args*
+
+Items are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Item object.  But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+The second paramater specifies from which collections item should be fetched.
+You can pass the Collection ID or object, or an Array of IDs or collection objects
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \|\| int $args the item id
+`'items'` |  | 
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 335](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L335-L474)
+
+---------------------------------
+<br>
+
+## `tainacan_extract_document_content` <!-- {docsify-ignore} -->
+
+*Filters document content extraction for an item.*
+
+Return a non-null value to bypass Tainacan's default PDF attachment extraction:
+- string: extracted text (empty string is allowed)
+- false: extraction failed; REST uses a generic error message
+- \WP_Error: extraction failed; REST uses the error message
+
+Return null to use the default extraction path.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`null` |  | 
+`$item` | `\Tainacan\Entities\Item` | The item.
+`$context` | `mixed` | Optional context (e.g. \WP_REST_Request).
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 775](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L775-L789)
+
+---------------------------------
+<br>
+
+## `tainacan_item_supports_document_content_extraction` <!-- {docsify-ignore} -->
+
+*Filters whether document content extraction is available for an item.*
+
+Plugins may return true for document types handled by
+`tainacan_extract_document_content` (for example, URL documents).
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$supports` | `bool` | Whether Tainacan's default extraction is supported.
+`$item` | `\Tainacan\Entities\Item` | The item.
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 812](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L812-L821)
+
+---------------------------------
+<br>
+
+## `tainacan-get-thumbnail-id-from-document` <!-- {docsify-ignore} -->
+
+*Hook to get thumbnail from document*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`null` |  | 
+`$item` |  | 
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 910](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L910-L913)
+
+---------------------------------
+<br>
+
+## `tainacan_add_related_item` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$item_arr` |  | 
+
+Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 1062](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L1062-L1062)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan taxonomies.*
+
+Handles all database operations for taxonomies including creation,
+updates, deletion, and querying with proper validation and logging.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the taxonomy', 'tainacan'), 'on_error' => __('The taxonomy name should be a text value and should not be empty.', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The taxonomy description', 'tainacan'), 'default' => '', 'validation' => ''], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('The taxonomy slug', 'tainacan'), 'validation' => ''], 'allow_insert' => [
+    'map' => 'meta',
+    'title' => __('Allow insert', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Allow/Deny the creation of new terms in the taxonomy', 'tainacan'),
+    'on_error' => __('Invalid insertion, allowed values are ( yes/no )', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'yes',
+], 'hierarchical' => [
+    'map' => 'meta',
+    'title' => __('Allow terms hierarchy', 'tainacan'),
+    'type' => 'string',
+    'description' => __('Allow/Deny the existence of terms children to build a hierarchy', 'tainacan'),
+    'on_error' => __('Invalid insertion, allowed values are ( yes/no )', 'tainacan'),
+    'validation' => v::stringType()->in(['yes', 'no']),
+    // yes or no
+    'enum' => ['yes', 'no'],
+    'default' => 'yes',
+], 'enabled_post_types' => ['map' => 'meta_multi', 'title' => __('Enabled for post types', 'tainacan'), 'type' => ['array', 'string'], 'description' => __('Also enable this taxonomy for other WordPress post types', 'tainacan'), 'on_error' => __('Error enabling this taxonomy for post types', 'tainacan'), 'validation' => '', 'default' => []], 'collections_ids' => ['map' => 'meta_multi', 'title' => __('Collections', 'tainacan'), 'type' => 'string', 'description' => __('The IDs of collection where the taxonomy is used', 'tainacan'), 'validation' => '']]` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-taxonomies.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php#L11-L91)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*fetch taxonomies based on ID or WP_Query args*
+
+Taxonomies are stored as posts. Check WP_Query docs
+to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
+You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
+appropriate WP_Query argument
+
+If a number is passed to $args, it will return a \Tainacan\Entities\Taxonomy object.  But if the post is not found or
+does not match the entity post type, it will return an empty array
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | WP_Query args \| int $args the taxonomy id
+`'taxonomies'` |  | 
+
+Source: [class-tainacan-taxonomies.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php), [line 162](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php#L162-L203)
+
+---------------------------------
+<br>
+
+## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan logs.*
+
+Implements a comprehensive logging system for tracking changes
+and operations within Tainacan including entity modifications.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`[
+    'title' => ['map' => 'post_title', 'title' => __('Title', 'tainacan'), 'type' => 'string', 'description' => __('The title of the log', 'tainacan'), 'on_error' => __('The title should be a text value and not empty', 'tainacan'), 'validation' => ''],
+    'date' => ['map' => 'post_date', 'title' => __('Log date', 'tainacan'), 'type' => 'string', 'description' => __('The moment when the log was registered', 'tainacan')],
+    'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The log description', 'tainacan'), 'default' => '', 'validation' => ''],
+    'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('The log slug', 'tainacan'), 'validation' => ''],
+    'author' => ['map' => 'user_id', 'title' => __('User ID', 'tainacan'), 'type' => 'integer', 'description' => __('Unique identifier', 'tainacan'), 'validation' => ''],
+    'item_id' => ['map' => 'meta', 'title' => __('Item ID', 'tainacan'), 'description' => __('Item ID', 'tainacan'), 'type' => 'integer'],
+    // 'value'          => [
+    // 	'map'         => 'meta',
+    // 	'title'       => __( 'Actual value', 'tainacan' ),
+    // 	'type'        => 'string',
+    // 	'description' => __( 'The actual log value' ),
+    // 	'validation'  => ''
+    // ],
+    // 'log_diffs'      => [ // deprecated
+    // 	'map'         => 'meta',
+    // 	'title'       => __( 'Log differences', 'tainacan' ),
+    // 	'description' => __( 'Differences between old and new versions of object', 'tainacan' ),
+    // 	'type'        => 'string',
+    // ],
+    'collection_id' => ['map' => 'collection_id', 'title' => __('Log collection relationship', 'tainacan'), 'description' => __('The ID of the collection that this log is related to', 'tainacan'), 'type' => 'string'],
+    'object_id' => ['map' => 'object_id', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The ID of the object that this log is related to', 'tainacan'), 'type' => ['string', 'integer']],
+    'object_type' => ['map' => 'object_type', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The type of the object that this log is related to', 'tainacan'), 'type' => 'string'],
+    'old_value' => ['map' => 'old_value', 'title' => __('Old value', 'tainacan'), 'description' => __('Value of the field previous to the edition registered by the log.', 'tainacan'), 'type' => 'string'],
+    'new_value' => ['map' => 'new_value', 'title' => __('New value', 'tainacan'), 'description' => __('Value of the field after the edition registered by the log.', 'tainacan'), 'type' => 'string'],
+    'action' => ['map' => 'action', 'title' => __('Action', 'tainacan'), 'description' => __('Type of action registered by the log.', 'tainacan'), 'type' => 'string'],
+]` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L10-L136)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*Fetch logs from the custom wp_tainacan_logs table.*
+
+When an integer is passed, returns a single Log entity matching that ID,
+or an empty array if not found.
+
+When an array is passed, supports the following keys:
+
+Filtering (WHERE):
+  - int    $item_id       Filter by item ID.
+  - int    $user_id       Filter by user ID.
+  - string $collection_id Filter by collection ID (or 'default' for repository-level).
+  - string $object_type   Filter by object type (fully-qualified class name).
+  - string $object_id     Filter by object ID.
+  - string $action        Filter by action key (e.g. 'create', 'update', 'delete').
+  - string $s             Search term matched (case-insensitive LIKE) against
+                          title, old_value, and new_value columns.
+  - array  $date_query    Array of date clauses. Each clause may contain:
+                            'after'     (string) – lower date bound (Y-m-d or Y-m-d H:i:s),
+                            'before'    (string) – upper date bound,
+                            'inclusive' (bool)   – whether bounds are inclusive (default false).
+
+Ordering (ORDER BY):
+  - string $orderby  Column to sort by. Allowed: ID, date, title, user_id,
+                     collection_id, item_id, action. Defaults to 'ID'.
+  - string $order    Sort direction: 'ASC' or 'DESC'. Defaults to 'DESC'.
+
+Pagination (LIMIT / OFFSET):
+  - int $posts_per_page  Number of rows to return. Use -1 for all. Defaults to -1.
+  - int $paged           Page number (1-based), used with posts_per_page. Defaults to 1.
+  - int $offset          Raw row offset, overrides paged when provided.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array\|int` | Associative array of query args, or an integer log ID.
+`'logs'` |  | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 184](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L184-L237)
+
+---------------------------------
+<br>
+
+## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+
+*Count logs matching the given filters.*
+
+Accepts the same filtering args as fetch() (item_id, user_id,
+collection_id, object_type, object_id, action) but ignores
+pagination and ordering — it always returns an integer.
+
+Typical pagination usage:
+  $total      = $logs->fetch_count( $filters );
+  $rows       = $logs->fetch( array_merge( $filters, [ 'posts_per_page' => 20, 'paged' => 2 ] ) );
+  $total_pages = ceil( $total / 20 );
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | Same filtering keys supported by fetch().
+`'logs'` |  | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 271](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L271-L291)
+
+---------------------------------
+<br>
+
+## `tainacan-entity-diff` <!-- {docsify-ignore} -->
+
+*Compare two repository entities and sets the current_diff property to be used in the insert hook*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$diff` |  | 
+`$unsaved` | `\Tainacan\Entities\Entity` | The new entity that is going to be saved
+`$old` |  | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 667](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L667-L735)
+
+---------------------------------
+<br>
+
+## `tainacan-entity-diff` <!-- {docsify-ignore} -->
+
+*Repository for managing Tainacan logs.*
+
+Implements a comprehensive logging system for tracking changes
+and operations within Tainacan including entity modifications.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$diff` |  | 
+`$unsaved` |  | 
+`$old` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L10-L762)
 
 ---------------------------------
 <br>
@@ -1206,17 +1662,89 @@ Source: [class-tainacan-item.php](https://github.com/tainacan/tainacan/blob/mast
 ---------------------------------
 <br>
 
-## `tainacan-taxonomy-to-string` <!-- {docsify-ignore} -->
+## `tainacan-entity-get-property` <!-- {docsify-ignore} -->
 
-*Represents a Tainacan Taxonomy entity.*
-
-Taxonomies define hierarchical classification systems for organizing
-and categorizing items within Tainacan collections.
+*return the value for a mapped property*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$this->get_name()` |  | 
+`$value` |  | 
+`$prop` | `string` | id of property
+`$this` |  | 
+
+Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 189](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L189-L203)
+
+---------------------------------
+<br>
+
+## `tainacan-entity-set-property` <!-- {docsify-ignore} -->
+
+*set the value of a mapped property*
+
+This is a protected method. If you want to set an entity prop
+using the prop name dynamically, use the set() method
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$value` | `mixed` | the value to be setted
+`$prop` | `string` | id of the property
+`$this` |  | 
+
+Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 206](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L206-L217)
+
+---------------------------------
+<br>
+
+## `tainacan-set-post-status` <!-- {docsify-ignore} -->
+
+*set the status of the entity*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$value` | `string` | 
+
+Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 256](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L256-L261)
+
+---------------------------------
+<br>
+
+## `tainacan-get-post-status` <!-- {docsify-ignore} -->
+
+*Abstract base class for all Tainacan entities.*
+
+Provides common functionality for all Tainacan entities including
+validation, error handling, and WordPress post type integration.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$value` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L7-L350)
+
+---------------------------------
+<br>
+
+## `{$hook_prefix}-to-array` <!-- {docsify-ignore} -->
+
+*Abstract base class for all Tainacan entities.*
+
+Provides common functionality for all Tainacan entities including
+validation, error handling, and WordPress post type integration.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$attributes` |  | 
 `$this` |  | 
 
 **Changelog**
@@ -1225,43 +1753,7 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php#L7-L54)
-
----------------------------------
-<br>
-
-## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`['publish', 'future', 'private', 'pending']` |  | 
-
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php), [line 264](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php#L264-L269)
-
----------------------------------
-<br>
-
-## `tainacan-metadatum-to-string` <!-- {docsify-ignore} -->
-
-*Represents a Tainacan Metadatum entity.*
-
-Metadata definitions that specify the structure and validation
-rules for item metadata within collections.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$this->get_name()` |  | 
-`$this` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-metadatum.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-metadatum.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-metadatum.php#L7-L60)
+Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L7-L410)
 
 ---------------------------------
 <br>
@@ -1379,6 +1871,30 @@ Source: [class-tainacan-collection.php](https://github.com/tainacan/tainacan/blo
 ---------------------------------
 <br>
 
+## `tainacan-metadatum-to-string` <!-- {docsify-ignore} -->
+
+*Represents a Tainacan Metadatum entity.*
+
+Metadata definitions that specify the structure and validation
+rules for item metadata within collections.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this->get_name()` |  | 
+`$this` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-metadatum.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-metadatum.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-metadatum.php#L7-L60)
+
+---------------------------------
+<br>
+
 ## `tainacan-metadata-section-to-string` <!-- {docsify-ignore} -->
 
 *Represents a Tainacan Metadata Section entity.*
@@ -1399,6 +1915,128 @@ Version | Description
 `1.0.0` | 
 
 Source: [class-tainacan-metadata-section.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-metadata-section.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-metadata-section.php#L7-L40)
+
+---------------------------------
+<br>
+
+## `tainacan-filter-to-string` <!-- {docsify-ignore} -->
+
+*Represents a Tainacan Filter entity.*
+
+Filters define search and filtering capabilities for collections,
+allowing users to narrow down item results based on metadata criteria.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this->get_name()` |  | 
+`$this` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-filter.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php#L7-L42)
+
+---------------------------------
+<br>
+
+## `tainacan-filter-to-array` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$filter_array` |  | 
+`$this` |  | 
+
+Source: [class-tainacan-filter.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php), [line 45](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-filter.php#L45-L69)
+
+---------------------------------
+<br>
+
+## `tainacan-taxonomy-to-string` <!-- {docsify-ignore} -->
+
+*Represents a Tainacan Taxonomy entity.*
+
+Taxonomies define hierarchical classification systems for organizing
+and categorizing items within Tainacan collections.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this->get_name()` |  | 
+`$this` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php#L7-L54)
+
+---------------------------------
+<br>
+
+## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['publish', 'future', 'private', 'pending']` |  | 
+
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php), [line 264](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-taxonomy.php#L264-L269)
+
+---------------------------------
+<br>
+
+## `tainacan-log-to-string` <!-- {docsify-ignore} -->
+
+*Represents a Tainacan Log entity.*
+
+Logs track changes and operations within Tainacan, providing
+an audit trail for entity modifications and system activities.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$this->get_title()` |  | 
+`$this` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-log.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php#L7-L49)
+
+---------------------------------
+<br>
+
+## `tainacan-log-to-array` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$array_log` |  | 
+`$this` |  | 
+
+Source: [class-tainacan-log.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php), [line 52](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php#L52-L60)
+
+---------------------------------
+<br>
+
+## `tainacan-log-set-title` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$value` |  | 
+
+Source: [class-tainacan-log.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php), [line 186](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php#L186-L186)
 
 ---------------------------------
 <br>
@@ -1500,102 +2138,6 @@ Version | Description
 `1.0.0` | 
 
 Source: [class-tainacan-term.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-term.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-term.php#L7-L331)
-
----------------------------------
-<br>
-
-## `tainacan-entity-get-property` <!-- {docsify-ignore} -->
-
-*return the value for a mapped property*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$value` |  | 
-`$prop` | `string` | id of property
-`$this` |  | 
-
-Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 189](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L189-L203)
-
----------------------------------
-<br>
-
-## `tainacan-entity-set-property` <!-- {docsify-ignore} -->
-
-*set the value of a mapped property*
-
-This is a protected method. If you want to set an entity prop
-using the prop name dynamically, use the set() method
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$value` | `mixed` | the value to be setted
-`$prop` | `string` | id of the property
-`$this` |  | 
-
-Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 206](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L206-L217)
-
----------------------------------
-<br>
-
-## `tainacan-set-post-status` <!-- {docsify-ignore} -->
-
-*set the status of the entity*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$value` | `string` | 
-
-Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 256](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L256-L261)
-
----------------------------------
-<br>
-
-## `tainacan-get-post-status` <!-- {docsify-ignore} -->
-
-*Abstract base class for all Tainacan entities.*
-
-Provides common functionality for all Tainacan entities including
-validation, error handling, and WordPress post type integration.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$value` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L7-L350)
-
----------------------------------
-<br>
-
-## `{$hook_prefix}-to-array` <!-- {docsify-ignore} -->
-
-*Abstract base class for all Tainacan entities.*
-
-Provides common functionality for all Tainacan entities including
-validation, error handling, and WordPress post type integration.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$attributes` |  | 
-`$this` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-entity.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-entity.php#L7-L410)
 
 ---------------------------------
 <br>
@@ -1723,164 +2265,131 @@ Source: [class-tainacan-item-metadata-entity.php](https://github.com/tainacan/ta
 ---------------------------------
 <br>
 
-## `tainacan-log-to-string` <!-- {docsify-ignore} -->
+## `tainacan-oai-token-valid` <!-- {docsify-ignore} -->
 
-*Represents a Tainacan Log entity.*
-
-Logs track changes and operations within Tainacan, providing
-an audit trail for entity modifications and system activities.
+*Lifetime, in seconds, of a resumptionToken. Defaults to 24 hours.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$this->get_title()` |  | 
-`$this` |  | 
+`DAY_IN_SECONDS` |  | 
 
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-log.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php#L7-L49)
+Source: [class-tainacan-oaipmh-token-manager.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-token-manager.php), [line 27](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-token-manager.php#L27-L32)
 
 ---------------------------------
 <br>
 
-## `tainacan-log-to-array` <!-- {docsify-ignore} -->
+## `tainacan-oai-repository-name` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$array_log` |  | 
-`$this` |  | 
+`get_bloginfo('name')` |  | 
 
-Source: [class-tainacan-log.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php), [line 52](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php#L52-L60)
+Source: [class-tainacan-oaipmh-data-provider.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php), [line 81](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php#L81-L81)
 
 ---------------------------------
 <br>
 
-## `tainacan-log-set-title` <!-- {docsify-ignore} -->
+## `tainacan-oai-admin-email` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$value` |  | 
+`get_bloginfo('admin_email')` |  | 
 
-Source: [class-tainacan-log.php](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php), [line 186](https://github.com/tainacan/tainacan/blob/master/src/classes/entities/class-tainacan-log.php#L186-L186)
+Source: [class-tainacan-oaipmh-data-provider.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php), [line 84](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php#L84-L84)
 
 ---------------------------------
 <br>
 
-## `tainacan-exporter-step-length-items` <!-- {docsify-ignore} -->
+## `tainacan-oai-earliest-datestamp` <!-- {docsify-ignore} -->
+
+*Filter the repository earliest datestamp advertised on Identify.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`20` |  | 
-`$this->get_current_step()` |  | 
+`$result` | `string` | Datestamp in YYYY-MM-DDThh:mm:ssZ.
 
-Source: [class-tainacan-exporter.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter.php), [line 261](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter.php#L261-L261)
+Source: [class-tainacan-oaipmh-data-provider.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php), [line 130](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php#L130-L135)
 
 ---------------------------------
 <br>
 
-## `tainacan-the-modified-author` <!-- {docsify-ignore} -->
+## `tainacan-get-mapper-from-request` <!-- {docsify-ignore} -->
+
+*Check if there is a mapper*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$last_user->display_name` |  | 
+`$return_mapper` |  | 
+`$request` | `\WP_REST_Request` | 
 
-Source: [class-tainacan-exporter-handler-cell.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php), [line 110](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php#L110-L110)
+Source: [class-tainacan-mappers-handler.php](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php), [line 185](https://github.com/tainacan/tainacan/blob/master/src/classes/mappers/class-tainacan-mappers-handler.php#L185-L211)
 
 ---------------------------------
 <br>
 
-## `tainacan_background_process_query_url` <!-- {docsify-ignore} -->
+## `tainacan_ai_alt_text_generation_available` <!-- {docsify-ignore} -->
 
-*Filters the query URL used to dispatch background processes.*
+*Filters whether AI alt-text generation is available in Tainacan admin.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`admin_url('admin-ajax.php')` |  | 
+`$available` | `bool` | Whether alt-text generation is available.
 
-Source: [class-tainacan-async-request.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php), [line 142](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php#L142-L147)
+Source: [class-tainacan-wordpress-ai.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-wordpress-ai.php), [line 62](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-wordpress-ai.php#L62-L67)
 
 ---------------------------------
 <br>
 
-## `https_local_ssl_verify` <!-- {docsify-ignore} -->
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`false` |  | 
+`'>'` |  | 
 
-Source: [class-tainacan-async-request.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php), [line 188](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php#L188-L188)
+Source: [class-tainacan-elastic-press-lte4.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php), [line 756](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php#L756-L756)
 
 ---------------------------------
 <br>
 
-## `tainacan-oaipmh-importer-max-set-pages` <!-- {docsify-ignore} -->
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`self::MAX_SET_PAGES` |  | 
+`'>'` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 453](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L453-L453)
+Source: [class-tainacan-elastic-press-lte4.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php), [line 836](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press-lte4.php#L836-L836)
 
 ---------------------------------
 <br>
 
-## `tainacan-oaipmh-importer-sslverify` <!-- {docsify-ignore} -->
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`true` |  | 
-`$url` |  | 
+`'>'` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1169](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1169-L1169)
+Source: [class-tainacan-elastic-press.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php), [line 980](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php#L980-L980)
 
 ---------------------------------
 <br>
 
-## `tainacan-oaipmh-importer-max-response-size` <!-- {docsify-ignore} -->
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`16 * MB_IN_BYTES` |  | 
+`'>'` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1216](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1216-L1216)
-
----------------------------------
-<br>
-
-## `tainacan-oaipmh-importer-retry-wait` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`10 * $attempts` |  | 
-`$attempts` |  | 
-
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1282](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1282-L1282)
-
----------------------------------
-<br>
-
-## `tainacan-oaipmh-importer-max-sleep` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`self::MAX_SLEEP_PER_ITERATION` |  | 
-
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1313](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1313-L1313)
+Source: [class-tainacan-elastic-press.php](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php), [line 1122](https://github.com/tainacan/tainacan/blob/master/src/classes/integrations/class-tainacan-elastic-press.php#L1122-L1122)
 
 ---------------------------------
 <br>
@@ -2006,6 +2515,354 @@ Source: [class-tainacan-background-process-base.php](https://github.com/tainacan
 ---------------------------------
 <br>
 
+## `tainacan-oaipmh-importer-max-set-pages` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`self::MAX_SET_PAGES` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 453](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L453-L453)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-sslverify` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`true` |  | 
+`$url` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1169](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1169-L1169)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-max-response-size` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`16 * MB_IN_BYTES` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1216](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1216-L1216)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-retry-wait` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`10 * $attempts` |  | 
+`$attempts` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1282](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1282-L1282)
+
+---------------------------------
+<br>
+
+## `tainacan-oaipmh-importer-max-sleep` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`self::MAX_SLEEP_PER_ITERATION` |  | 
+
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1313](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1313-L1313)
+
+---------------------------------
+<br>
+
+## `tainacan-exporter-step-length-items` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`20` |  | 
+`$this->get_current_step()` |  | 
+
+Source: [class-tainacan-exporter.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter.php), [line 261](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/class-tainacan-exporter.php#L261-L261)
+
+---------------------------------
+<br>
+
+## `tainacan-the-modified-author` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$last_user->display_name` |  | 
+
+Source: [class-tainacan-exporter-handler-cell.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php), [line 110](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/exporter/traits/class-tainacan-exporter-handler-cell.php#L110-L110)
+
+---------------------------------
+<br>
+
+## `tainacan_background_process_query_url` <!-- {docsify-ignore} -->
+
+*Filters the query URL used to dispatch background processes.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`admin_url('admin-ajax.php')` |  | 
+
+Source: [class-tainacan-async-request.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php), [line 142](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php#L142-L147)
+
+---------------------------------
+<br>
+
+## `https_local_ssl_verify` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`false` |  | 
+
+Source: [class-tainacan-async-request.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php), [line 188](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/class-tainacan-async-request.php#L188-L188)
+
+---------------------------------
+<br>
+
+## `tainacan-enable-image-blurhash` <!-- {docsify-ignore} -->
+
+*Filters whether BlurHash placeholders are generated and decoded.*
+
+Ignored when TAINACAN_DISABLE_BLURHASH is true.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`true` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.4` | 
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 90](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L90-L99)
+
+---------------------------------
+<br>
+
+## `tainacan_sanitize_document_content_index` <!-- {docsify-ignore} -->
+
+*Filters sanitized document content index text after automatic extraction cleanup.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$content` | `string` | Sanitized content.
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 180](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L180-L185)
+
+---------------------------------
+<br>
+
+## `tainacan-extract-pdf-cover` <!-- {docsify-ignore} -->
+
+*Extract an image from the first page of a pdf file*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`null` |  | 
+`$filepath` | `string` | The pdf filepath in the server
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 528](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L528-L535)
+
+---------------------------------
+<br>
+
+## `tainacan-index-pdf` <!-- {docsify-ignore} -->
+
+*Extract textual content from a PDF file*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`null` |  | 
+`$file` | `string` | Absolute path to the PDF file.
+`$item_id` | `int\|null` | Optional item ID for filters.
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 648](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L648-L666)
+
+---------------------------------
+<br>
+
+## `tainacan-get-attachment-html-url` <!-- {docsify-ignore} -->
+
+*Filters the attachment viewer URL used by the media gallery lightbox.*
+
+The returned URL must not expose a file the current user cannot read.
+Core does not re-validate it.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$default_url` |  | 
+`$attachment_id` | `int` | Attachment ID.
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 848](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L848-L857)
+
+---------------------------------
+<br>
+
+## `tainacan-default-image-blurhash` <!-- {docsify-ignore} -->
+
+*Handles media functionality for Tainacan.*
+
+Provides methods for managing images, attachments, and media-related features
+including custom image sizes, attachment pages, and content indexing.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`"V4P?:h00Rj~qM{of%MRjWBRjD%%MRjayofj[%M-;RjRj"` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`0.1.0` | 
+
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L7-L932)
+
+---------------------------------
+<br>
+
+## `tainacan_pdf_extracted_text_is_usable` <!-- {docsify-ignore} -->
+
+*Whether extracted PDF text is usable for storage and search.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$passes` |  | 
+`$text` | `string` | Extracted text.
+
+Source: [class-tainacan-pdf-extracted-text-quality.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-pdf-extracted-text-quality.php), [line 22](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-pdf-extracted-text-quality.php#L22-L45)
+
+---------------------------------
+<br>
+
+## `tainacan-api-response-collection-meta` <!-- {docsify-ignore} -->
+
+*Use this filter to add additional post_meta to the api response
+Use the $request object to get the context of the request and other variables
+For example, id context is edit, you may want to add your meta or not.*
+
+Also take care to do any permissions verification before exposing the data
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`[]` |  | 
+`$request` |  | 
+
+Source: [class-tainacan-rest-collections-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php), [line 428](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php#L428-L435)
+
+---------------------------------
+<br>
+
+## `tainacan-rest-response` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$prepared_item` |  | 
+`$request` |  | 
+
+Source: [class-tainacan-rest-item-metadata-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php), [line 191](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php#L191-L191)
+
+---------------------------------
+<br>
+
+## `tainacan-rest-response` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$prepared_item` |  | 
+`$request` |  | 
+
+Source: [class-tainacan-rest-item-metadata-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php), [line 217](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php#L217-L217)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-permission` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`true` |  | 
+`$request` | `\WP_REST_Request` | 
+
+Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 65](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L65-L73)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-pre-dispatch` <!-- {docsify-ignore} -->
+
+*Allow a plugin to short-circuit the response, e.g. serve a cached
+document or reject the request (rate limiting). Returning a non-empty
+string is treated as the full XML response body.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`null` |  | 
+`$verb` | `string` | The requested verb.
+`$params` | `array` | The request parameters.
+
+Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 102](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L102-L111)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-token-valid` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`DAY_IN_SECONDS` |  | 
+
+Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 142](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L142-L188)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-token-valid` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`DAY_IN_SECONDS` |  | 
+
+Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 280](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L280-L327)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-maxrecords` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$default` |  | 
+
+Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 452](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L452-L452)
+
+---------------------------------
+<br>
+
 ## `tainacan-api-response-term-meta` <!-- {docsify-ignore} -->
 
 *Use this filter to add additional term_meta to the api response
@@ -2059,76 +2916,6 @@ Argument | Type | Description
 `$request` |  | 
 
 Source: [class-tainacan-rest-metadata-sections-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-metadata-sections-controller.php), [line 257](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-metadata-sections-controller.php#L257-L264)
-
----------------------------------
-<br>
-
-## `tainacan-api-response-taxonomy-meta` <!-- {docsify-ignore} -->
-
-*Use this filter to add additional post_meta to the api response
-Use the $request object to get the context of the request and other variables
-For example, id context is edit, you may want to add your meta or not.*
-
-Also take care to do any permissions verification before exposing the data
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`[]` |  | 
-`$request` |  | 
-
-Source: [class-tainacan-rest-taxonomies-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-taxonomies-controller.php), [line 194](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-taxonomies-controller.php#L194-L201)
-
----------------------------------
-<br>
-
-## `tainacan-api-response-collection-meta` <!-- {docsify-ignore} -->
-
-*Use this filter to add additional post_meta to the api response
-Use the $request object to get the context of the request and other variables
-For example, id context is edit, you may want to add your meta or not.*
-
-Also take care to do any permissions verification before exposing the data
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`[]` |  | 
-`$request` |  | 
-
-Source: [class-tainacan-rest-collections-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php), [line 428](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-collections-controller.php#L428-L435)
-
----------------------------------
-<br>
-
-## `tainacan-api-response-filter-meta` <!-- {docsify-ignore} -->
-
-*Use this filter to add additional post_meta to the api response
-Use the $request object to get the context of the request and other variables
-For example, id context is edit, you may want to add your meta or not.*
-
-Also take care to do any permissions verification before exposing the data
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`[]` |  | 
-`$request` |  | 
-
-Source: [class-tainacan-rest-filters-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-filters-controller.php), [line 380](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-filters-controller.php#L380-L387)
-
----------------------------------
-<br>
-
-## `tainacan-api-role-prepare-for-response` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$return` |  | 
-`$request` | `\WP_REST_Request` | 
-
-Source: [class-tainacan-rest-roles-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-roles-controller.php), [line 390](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-roles-controller.php#L390-L406)
 
 ---------------------------------
 <br>
@@ -2360,95 +3147,53 @@ Source: [class-tainacan-rest-items-controller.php](https://github.com/tainacan/t
 ---------------------------------
 <br>
 
-## `tainacan-rest-response` <!-- {docsify-ignore} -->
+## `tainacan-api-response-filter-meta` <!-- {docsify-ignore} -->
+
+*Use this filter to add additional post_meta to the api response
+Use the $request object to get the context of the request and other variables
+For example, id context is edit, you may want to add your meta or not.*
+
+Also take care to do any permissions verification before exposing the data
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$prepared_item` |  | 
+`[]` |  | 
 `$request` |  | 
 
-Source: [class-tainacan-rest-item-metadata-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php), [line 191](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php#L191-L191)
+Source: [class-tainacan-rest-filters-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-filters-controller.php), [line 380](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-filters-controller.php#L380-L387)
 
 ---------------------------------
 <br>
 
-## `tainacan-rest-response` <!-- {docsify-ignore} -->
+## `tainacan-api-response-taxonomy-meta` <!-- {docsify-ignore} -->
+
+*Use this filter to add additional post_meta to the api response
+Use the $request object to get the context of the request and other variables
+For example, id context is edit, you may want to add your meta or not.*
+
+Also take care to do any permissions verification before exposing the data
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$prepared_item` |  | 
+`[]` |  | 
 `$request` |  | 
 
-Source: [class-tainacan-rest-item-metadata-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php), [line 217](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-item-metadata-controller.php#L217-L217)
+Source: [class-tainacan-rest-taxonomies-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-taxonomies-controller.php), [line 194](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-taxonomies-controller.php#L194-L201)
 
 ---------------------------------
 <br>
 
-## `tainacan-oai-permission` <!-- {docsify-ignore} -->
+## `tainacan-api-role-prepare-for-response` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`true` |  | 
+`$return` |  | 
 `$request` | `\WP_REST_Request` | 
 
-Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 65](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L65-L73)
-
----------------------------------
-<br>
-
-## `tainacan-oai-pre-dispatch` <!-- {docsify-ignore} -->
-
-*Allow a plugin to short-circuit the response, e.g. serve a cached
-document or reject the request (rate limiting). Returning a non-empty
-string is treated as the full XML response body.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`null` |  | 
-`$verb` | `string` | The requested verb.
-`$params` | `array` | The request parameters.
-
-Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 102](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L102-L111)
-
----------------------------------
-<br>
-
-## `tainacan-oai-token-valid` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`DAY_IN_SECONDS` |  | 
-
-Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 142](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L142-L188)
-
----------------------------------
-<br>
-
-## `tainacan-oai-token-valid` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`DAY_IN_SECONDS` |  | 
-
-Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 280](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L280-L327)
-
----------------------------------
-<br>
-
-## `tainacan-oai-maxrecords` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$default` |  | 
-
-Source: [class-tainacan-rest-oaipmh-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php), [line 452](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-oaipmh-controller.php#L452-L452)
+Source: [class-tainacan-rest-roles-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-roles-controller.php), [line 390](https://github.com/tainacan/tainacan/blob/master/src/classes/api/endpoints/class-tainacan-rest-roles-controller.php#L390-L406)
 
 ---------------------------------
 <br>
@@ -2462,1010 +3207,6 @@ Argument | Type | Description
 `$request` | `mixed` | 
 
 Source: [class-tainacan-rest-controller.php](https://github.com/tainacan/tainacan/blob/master/src/classes/api/class-tainacan-rest-controller.php), [line 88](https://github.com/tainacan/tainacan/blob/master/src/classes/api/class-tainacan-rest-controller.php#L88-L188)
-
----------------------------------
-<br>
-
-## `tainacan-oai-token-valid` <!-- {docsify-ignore} -->
-
-*Lifetime, in seconds, of a resumptionToken. Defaults to 24 hours.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`DAY_IN_SECONDS` |  | 
-
-Source: [class-tainacan-oaipmh-token-manager.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-token-manager.php), [line 27](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-token-manager.php#L27-L32)
-
----------------------------------
-<br>
-
-## `tainacan-oai-repository-name` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`get_bloginfo('name')` |  | 
-
-Source: [class-tainacan-oaipmh-data-provider.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php), [line 81](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php#L81-L81)
-
----------------------------------
-<br>
-
-## `tainacan-oai-admin-email` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`get_bloginfo('admin_email')` |  | 
-
-Source: [class-tainacan-oaipmh-data-provider.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php), [line 84](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php#L84-L84)
-
----------------------------------
-<br>
-
-## `tainacan-oai-earliest-datestamp` <!-- {docsify-ignore} -->
-
-*Filter the repository earliest datestamp advertised on Identify.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$result` | `string` | Datestamp in YYYY-MM-DDThh:mm:ssZ.
-
-Source: [class-tainacan-oaipmh-data-provider.php](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php), [line 130](https://github.com/tainacan/tainacan/blob/master/src/classes/oaipmh/class-tainacan-oaipmh-data-provider.php#L130-L135)
-
----------------------------------
-<br>
-
-## `tainacan_single_item_content` <!-- {docsify-ignore} -->
-
-*A basic content for a Tainacan Single page content.*
-
-This may be used as an example for theme developers who
-will implement their own tainacan/single-items.php template
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$content` |  | 
-`$item` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 815](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L815-L847)
-
----------------------------------
-<br>
-
-## `tainacan_repository_archive_template_hierarchy` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`['tainacan/archive-repository.php', 'index.php']` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L1054)
-
----------------------------------
-<br>
-
-## `tainacan-default-view-mode-for-themes` <!-- {docsify-ignore} -->
-
-*Get the default view mode which can be tweaked in the settings page.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`get_option('tainacan_option_default_view_mode', 'masonry')` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1162](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1162-L1168)
-
----------------------------------
-<br>
-
-## `tainacan-enabled-view-modes-for-themes` <!-- {docsify-ignore} -->
-
-*Get the enabled view modes which can be tweaked in the settings page.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$enabled_view_modes` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1171](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1171-L1189)
-
----------------------------------
-<br>
-
-## `tainacan-default-order-for-themes` <!-- {docsify-ignore} -->
-
-*Get the default order for items lists, which can be tweaked in the settings page.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`get_option('tainacan_option_default_order', 'DESC')` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1192](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1192-L1198)
-
----------------------------------
-<br>
-
-## `tainacan-default-orderby-for-themes` <!-- {docsify-ignore} -->
-
-*Get the default order by for items lists, which can be tweaked in the settings page.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`get_option('tainacan_option_default_orderby', 'date')` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1201](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1201-L1207)
-
----------------------------------
-<br>
-
-## `tainacan-default-search-sentence` <!-- {docsify-ignore} -->
-
-*Get the default value for the sentence search parameter.*
-
-When true, search matches the full phrase. When false, each word is matched separately.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`!$search_each_word_by_default` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1210](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1210-L1222)
-
----------------------------------
-<br>
-
-## `tainacan-enable-item-link-query-params-for-themes` <!-- {docsify-ignore} -->
-
-*Get whether query parameters should be included in item links from faceted search.*
-
-This can be tweaked in the settings page.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`get_option('tainacan_option_enable_item_link_query_params', true)` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1225](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1225-L1232)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-gallery-filter-args` <!-- {docsify-ignore} -->
-
-*Filters the arguments passed to get_tainacan_item_gallery().*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$args` | `array` | The arguments passed to the function.
-`$item` | `\Tainacan\Entities\Item` | The current item.
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2556](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2556-L2562)
-
----------------------------------
-<br>
-
-## `tainacan-swiper-main-options` <!-- {docsify-ignore} -->
-
-*Returns an item gallery, containing document,
-attachments and other information in a slider, carousel and lightbox*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$extra_swiper_main_options` |  | 
-`$item` |  | 
-`$args` | `array` | {<br>    Optional. Array of arguments.<br>     @type string  $item_id						  The Item ID<br>	   @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>   @type bool    $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	   @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	   @type array 	 $mediaSources 					  Array of sources for the gallery. Possible values are 'document' and 'attachments'<br>	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name<br>	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption<br>	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description<br>	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name<br>	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption<br>	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description<br>	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name<br>	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption<br>	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description<br>	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider<br>   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2483](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2483-L2847)
-
----------------------------------
-<br>
-
-## `tainacan-swiper-thumbs-options` <!-- {docsify-ignore} -->
-
-*Returns an item gallery, containing document,
-attachments and other information in a slider, carousel and lightbox*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$extra_swiper_thumbs_options` |  | 
-`$item` |  | 
-`$args` | `array` | {<br>    Optional. Array of arguments.<br>     @type string  $item_id						  The Item ID<br>	   @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>   @type bool    $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	   @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	   @type array 	 $mediaSources 					  Array of sources for the gallery. Possible values are 'document' and 'attachments'<br>	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name<br>	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption<br>	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description<br>	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name<br>	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption<br>	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description<br>	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name<br>	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption<br>	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description<br>	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider<br>   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2483](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2483-L2869)
-
----------------------------------
-<br>
-
-## `get_tainacan_item_gallery` <!-- {docsify-ignore} -->
-
-*Returns an item gallery, containing document,
-attachments and other information in a slider, carousel and lightbox*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$gallery_html` |  | 
-`$args` | `array` | {<br>    Optional. Array of arguments.<br>     @type string  $item_id						  The Item ID<br>	   @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>   @type bool    $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	   @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	   @type array 	 $mediaSources 					  Array of sources for the gallery. Possible values are 'document' and 'attachments'<br>	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name<br>	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption<br>	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description<br>	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name<br>	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption<br>	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description<br>	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name<br>	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption<br>	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description<br>	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider<br>   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2483](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2483-L2923)
-
----------------------------------
-<br>
-
-## `tainacan-get-items-gallery-filter-args` <!-- {docsify-ignore} -->
-
-*Filters the arguments passed to get_tainacan_items_gallery().*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$args` | `array` | The arguments passed to the function.
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2994](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2994-L2999)
-
----------------------------------
-<br>
-
-## `tainacan-swiper-main-options` <!-- {docsify-ignore} -->
-
-*Returns an items gallery, displaying a list of items in a slider, carousel and lightbox*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$extra_swiper_main_options` |  | 
-`$items_ids` |  | 
-`$args` | `array` | {<br>    Optional. Array of arguments.<br>  @type string   $collectionId					  The Collection ID<br>  @type string   $searchURL						  A query string to fetch items from, if load strategy is 'search'<br>  @type array    $searchParams					  An array of query params to fetch items from, if load strategy is 'search'<br>  @type array    $selectedItems					  An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'<br>  @type string   $loadStrategy					  Either 'search' or 'selection', to determine how items will be fetch<br>  @type integer  $maxItemsNumber				  Maximum number of items to be fetch<br>  @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>  @type bool     $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	  @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	  @type bool 	 $hideItemTitleMain 			  Hides the Main slider item title<br>	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link<br>	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description<br>	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title<br>	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title<br>	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link<br>	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description<br>	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2926](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2926-L3227)
-
----------------------------------
-<br>
-
-## `tainacan-swiper-thumbs-options` <!-- {docsify-ignore} -->
-
-*Returns an items gallery, displaying a list of items in a slider, carousel and lightbox*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$extra_swiper_thumbs_options` |  | 
-`$items_ids` |  | 
-`$args` | `array` | {<br>    Optional. Array of arguments.<br>  @type string   $collectionId					  The Collection ID<br>  @type string   $searchURL						  A query string to fetch items from, if load strategy is 'search'<br>  @type array    $searchParams					  An array of query params to fetch items from, if load strategy is 'search'<br>  @type array    $selectedItems					  An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'<br>  @type string   $loadStrategy					  Either 'search' or 'selection', to determine how items will be fetch<br>  @type integer  $maxItemsNumber				  Maximum number of items to be fetch<br>  @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>  @type bool     $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	  @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	  @type bool 	 $hideItemTitleMain 			  Hides the Main slider item title<br>	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link<br>	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description<br>	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title<br>	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title<br>	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link<br>	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description<br>	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2926](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2926-L3249)
-
----------------------------------
-<br>
-
-## `get_tainacan_items_gallery` <!-- {docsify-ignore} -->
-
-*Returns an items gallery, displaying a list of items in a slider, carousel and lightbox*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$gallery_html` |  | 
-`$args` | `array` | {<br>    Optional. Array of arguments.<br>  @type string   $collectionId					  The Collection ID<br>  @type string   $searchURL						  A query string to fetch items from, if load strategy is 'search'<br>  @type array    $searchParams					  An array of query params to fetch items from, if load strategy is 'search'<br>  @type array    $selectedItems					  An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'<br>  @type string   $loadStrategy					  Either 'search' or 'selection', to determine how items will be fetch<br>  @type integer  $maxItemsNumber				  Maximum number of items to be fetch<br>  @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>  @type bool     $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	  @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	  @type bool 	 $hideItemTitleMain 			  Hides the Main slider item title<br>	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link<br>	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description<br>	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title<br>	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title<br>	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link<br>	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description<br>	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2926](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2926-L3303)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-before` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3514)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-before--type-{$metadata_type}` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3515)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-before--id-{$metadatum_id}` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3516)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-before-title` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$metadatum_title_before` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3523)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-after-title` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$metadatum_title_after` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3525)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-before-value` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$metadatum_value_before` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3530)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-after-value` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$metadatum_value_after` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3532)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-after--id-{$metadatum_id}` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3540)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-after--type-{$metadata_type}` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3541)
-
----------------------------------
-<br>
-
-## `tainacan-get-item-metadatum-as-html-after` <!-- {docsify-ignore} -->
-
-*To be used inside Gutenberg editor side preview of template blocks*
-
-Return the metadata with placeholder item metadata values as a HTML string to be used as output.
-
-Each metadata is a label with the metadatum name and the placeholder value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
-it returns all metadata
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after` |  | 
-`$item_metadatum` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3418](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3418-L3542)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3714)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before--id-{$section_id}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3715)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before--index-{$section_index}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3717)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before-name` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before_name` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3732)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before-name--id-{$section_id}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before_name` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3733)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before-name--index-{$section_index}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before_name` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3735)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after-name` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after_name` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3742)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after-name--id-{$section_id}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after_name` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3743)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after-name--index-{$section_index}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after_name` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3745)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before-metadata-list` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before_metadata_list` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3766)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before-metadata-list--id-{$section_id}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before_metadata_list` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3767)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-before-metadata-list--index-{$section_index}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$before_metadata_list` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3769)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after-metadata-list` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after_metadata_list` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3796)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after-metadata-list--id-{$section_id}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after_metadata_list` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3797)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after-metadata-list--index-{$section_index}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after_metadata_list` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3799)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after--index-{$section_index}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3810)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after--id-{$section_id}` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3812)
-
----------------------------------
-<br>
-
-## `tainacan-get-metadata-section-as-html-after` <!-- {docsify-ignore} -->
-
-*Theme helper class for Tainacan.*
-
-Provides theme integration functionality including template overrides,
-view modes, template tags, and theme compatibility features.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$after` |  | 
-`$metadata_section` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3813)
-
----------------------------------
-<br>
-
-## `tainacan-default-taxonomy-terms-perpage` <!-- {docsify-ignore} -->
-
-*Query arguments for the taxonomy terms list.*
-
-termspaged and termsparent are public query vars. A non-numeric
-termspaged reaches subtraction in the terms template and throws a
-TypeError on PHP 8. perpage is not a public query var; a value below 1
-still reaches the pagination division, so it falls back to the default.
-An array, as in ?termspaged[]=2, is the same fallback: absint() would
-warn on PHP 8 because intval() casts that array to a string.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`12` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3993](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3993-L4006)
-
----------------------------------
-<br>
-
-## `tainacan-default-taxonomy-terms-order` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`'ASC'` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 4010](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L4010-L4010)
-
----------------------------------
-<br>
-
-## `tainacan-default-taxonomy-terms-orderby` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`'name'` |  | 
-
-Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 4011](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L4011-L4011)
 
 ---------------------------------
 <br>
@@ -3908,380 +3649,35 @@ Source: [template-tags.php](https://github.com/tainacan/tainacan/blob/master/src
 ---------------------------------
 <br>
 
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+## `tainacan_single_item_content` <!-- {docsify-ignore} -->
 
-*Repository for managing Tainacan logs.*
+*A basic content for a Tainacan Single page content.*
 
-Implements a comprehensive logging system for tracking changes
-and operations within Tainacan including entity modifications.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`[
-    'title' => ['map' => 'post_title', 'title' => __('Title', 'tainacan'), 'type' => 'string', 'description' => __('The title of the log', 'tainacan'), 'on_error' => __('The title should be a text value and not empty', 'tainacan'), 'validation' => ''],
-    'date' => ['map' => 'post_date', 'title' => __('Log date', 'tainacan'), 'type' => 'string', 'description' => __('The moment when the log was registered', 'tainacan')],
-    'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The log description', 'tainacan'), 'default' => '', 'validation' => ''],
-    'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('The log slug', 'tainacan'), 'validation' => ''],
-    'author' => ['map' => 'user_id', 'title' => __('User ID', 'tainacan'), 'type' => 'integer', 'description' => __('Unique identifier', 'tainacan'), 'validation' => ''],
-    'item_id' => ['map' => 'meta', 'title' => __('Item ID', 'tainacan'), 'description' => __('Item ID', 'tainacan'), 'type' => 'integer'],
-    // 'value'          => [
-    // 	'map'         => 'meta',
-    // 	'title'       => __( 'Actual value', 'tainacan' ),
-    // 	'type'        => 'string',
-    // 	'description' => __( 'The actual log value' ),
-    // 	'validation'  => ''
-    // ],
-    // 'log_diffs'      => [ // deprecated
-    // 	'map'         => 'meta',
-    // 	'title'       => __( 'Log differences', 'tainacan' ),
-    // 	'description' => __( 'Differences between old and new versions of object', 'tainacan' ),
-    // 	'type'        => 'string',
-    // ],
-    'collection_id' => ['map' => 'collection_id', 'title' => __('Log collection relationship', 'tainacan'), 'description' => __('The ID of the collection that this log is related to', 'tainacan'), 'type' => 'string'],
-    'object_id' => ['map' => 'object_id', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The ID of the object that this log is related to', 'tainacan'), 'type' => ['string', 'integer']],
-    'object_type' => ['map' => 'object_type', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The type of the object that this log is related to', 'tainacan'), 'type' => 'string'],
-    'old_value' => ['map' => 'old_value', 'title' => __('Old value', 'tainacan'), 'description' => __('Value of the field previous to the edition registered by the log.', 'tainacan'), 'type' => 'string'],
-    'new_value' => ['map' => 'new_value', 'title' => __('New value', 'tainacan'), 'description' => __('Value of the field after the edition registered by the log.', 'tainacan'), 'type' => 'string'],
-    'action' => ['map' => 'action', 'title' => __('Action', 'tainacan'), 'description' => __('Type of action registered by the log.', 'tainacan'), 'type' => 'string'],
-]` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L10-L136)
-
----------------------------------
-<br>
-
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
-
-*Fetch logs from the custom wp_tainacan_logs table.*
-
-When an integer is passed, returns a single Log entity matching that ID,
-or an empty array if not found.
-
-When an array is passed, supports the following keys:
-
-Filtering (WHERE):
-  - int    $item_id       Filter by item ID.
-  - int    $user_id       Filter by user ID.
-  - string $collection_id Filter by collection ID (or 'default' for repository-level).
-  - string $object_type   Filter by object type (fully-qualified class name).
-  - string $object_id     Filter by object ID.
-  - string $action        Filter by action key (e.g. 'create', 'update', 'delete').
-  - string $s             Search term matched (case-insensitive LIKE) against
-                          title, old_value, and new_value columns.
-  - array  $date_query    Array of date clauses. Each clause may contain:
-                            'after'     (string) – lower date bound (Y-m-d or Y-m-d H:i:s),
-                            'before'    (string) – upper date bound,
-                            'inclusive' (bool)   – whether bounds are inclusive (default false).
-
-Ordering (ORDER BY):
-  - string $orderby  Column to sort by. Allowed: ID, date, title, user_id,
-                     collection_id, item_id, action. Defaults to 'ID'.
-  - string $order    Sort direction: 'ASC' or 'DESC'. Defaults to 'DESC'.
-
-Pagination (LIMIT / OFFSET):
-  - int $posts_per_page  Number of rows to return. Use -1 for all. Defaults to -1.
-  - int $paged           Page number (1-based), used with posts_per_page. Defaults to 1.
-  - int $offset          Raw row offset, overrides paged when provided.
+This may be used as an example for theme developers who
+will implement their own tainacan/single-items.php template
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$args` | `array\|int` | Associative array of query args, or an integer log ID.
-`'logs'` |  | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 184](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L184-L237)
-
----------------------------------
-<br>
-
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
-
-*Count logs matching the given filters.*
-
-Accepts the same filtering args as fetch() (item_id, user_id,
-collection_id, object_type, object_id, action) but ignores
-pagination and ordering — it always returns an integer.
-
-Typical pagination usage:
-  $total      = $logs->fetch_count( $filters );
-  $rows       = $logs->fetch( array_merge( $filters, [ 'posts_per_page' => 20, 'paged' => 2 ] ) );
-  $total_pages = ceil( $total / 20 );
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$args` | `array` | Same filtering keys supported by fetch().
-`'logs'` |  | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 271](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L271-L291)
-
----------------------------------
-<br>
-
-## `tainacan-entity-diff` <!-- {docsify-ignore} -->
-
-*Compare two repository entities and sets the current_diff property to be used in the insert hook*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$diff` |  | 
-`$unsaved` | `\Tainacan\Entities\Entity` | The new entity that is going to be saved
-`$old` |  | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 667](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L667-L735)
-
----------------------------------
-<br>
-
-## `tainacan-entity-diff` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan logs.*
-
-Implements a comprehensive logging system for tracking changes
-and operations within Tainacan including entity modifications.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$diff` |  | 
-`$unsaved` |  | 
-`$old` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-logs.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs.php#L10-L762)
-
----------------------------------
-<br>
-
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
-
-*{@inheritDoc}*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the metadata section', 'tainacan'), 'on_error' => __('The name should be a text value and not empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('A unique and sanitized string representation of the metadata sction', 'tainacan')], 'status' => ['map' => 'post_status', 'title' => __('Status', 'tainacan'), 'type' => 'string', 'default' => 'publish', 'description' => __('Status for control of visibility and access.', 'tainacan')], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The metadata section description.', 'tainacan'), 'default' => ''], 'description_bellow_name' => [
-    'map' => 'meta',
-    'title' => __('Description below name', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Whether the section metadata description should be displayed below the name instead of inside a tooltip.', 'tainacan'),
-    'on_error' => __('Please set the "Description below name" value as "yes" or "no"', 'tainacan'),
-    'enum' => ['yes', 'no'],
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'default' => 'no',
-], 'collection_id' => ['map' => 'meta', 'title' => __('Collection', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('The collection ID', 'tainacan')], 'is_conditional_section' => ['map' => 'meta', 'title' => __('Enable conditional section', 'tainacan'), 'type' => 'string', 'description' => __('Binds this section visibility to a set of rules related to some metadata values.', 'tainacan'), 'on_error' => __('Value should be "yes" or "no"', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no']), 'default' => 'no'], 'conditional_section_rules' => ['map' => 'meta', 'title' => __('Conditional section rules', 'tainacan'), 'type' => ['object', 'array'], 'description' => __('The conditions that will allow this section to be displayed, based on metadata values.', 'tainacan')]]` |  | 
-
-Source: [class-tainacan-metadata-sections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php), [line 26](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php#L26-L93)
-
----------------------------------
-<br>
-
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
-
-*fetch metadata section based on ID or WP_Query args*
-
-metadata section are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Metadata_Section object. But if the post is not found or
-does not match the entity post type, it will return an empty array
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$args` | `array` | WP_Query args \|\| int $args the metadata section id
-`'metadata-section'` |  | 
-
-Source: [class-tainacan-metadata-sections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php), [line 178](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata-sections.php#L178-L215)
-
----------------------------------
-<br>
-
-## `tainacan-managed-item-statuses` <!-- {docsify-ignore} -->
-
-*Post statuses Tainacan lists and counts as items.*
-
-Trash has its own tab. `future` stays a valid WordPress status: it is
-hidden from these totals and from the items query unless a site adds it
-through the `tainacan-managed-item-statuses` filter. A status added there
-is listed even when WordPress has not registered it, and recovery leaves
-it alone. Other unknown statuses stay out of the total and can be moved
-to draft.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`array('publish', 'private', 'pending', 'draft')` |  | 
-
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 47](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L47-L60)
-
----------------------------------
-<br>
-
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan items.*
-
-Handles all database operations for items including creation,
-updates, deletion, and querying with proper validation and logging.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`['title' => ['map' => 'post_title', 'title' => __('Title', 'tainacan'), 'type' => 'string', 'description' => __('Title of the item', 'tainacan'), 'on_error' => __('The title should be a text value and not empty', 'tainacan')], 'status' => ['map' => 'post_status', 'title' => __('Status', 'tainacan'), 'type' => 'string', 'default' => 'draft', 'description' => __('The current situation of the item. Notice that the item visibility also depends on the collection status.', 'tainacan')], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The item description', 'tainacan'), 'default' => '', 'validation' => ''], 'collection_id' => ['map' => 'meta', 'title' => __('Collection', 'tainacan'), 'type' => 'integer', 'description' => __('The collection ID', 'tainacan'), 'validation' => ''], 'author_id' => ['map' => 'post_author', 'title' => __('Author', 'tainacan'), 'type' => 'string', 'description' => __('The item author\'s user ID (numeric string)', 'tainacan')], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('Slug is the editable portion of a page link, located a the end of an URL. Usually presents the title of the item without special characters, separated by hiphen instead of spaces.', 'tainacan')], 'creation_date' => ['map' => 'post_date', 'title' => __('Creation Date', 'tainacan'), 'type' => 'string', 'description' => __('The item creation date', 'tainacan')], 'modification_date' => ['map' => 'post_modified', 'title' => __('Modification Date', 'tainacan'), 'type' => 'string', 'description' => __('The item modification date', 'tainacan')], 'terms' => ['map' => 'terms', 'title' => __('Term IDs', 'tainacan'), 'type' => 'array', 'description' => __('The item term IDs', 'tainacan'), 'items' => ['type' => ['string', 'integer']]], 'document_type' => ['map' => 'meta', 'title' => __('Document Type', 'tainacan'), 'type' => 'string', 'description' => __('The document type, can be a local attachment, an external URL or a text', 'tainacan'), 'on_error' => __('Invalid document type', 'tainacan'), 'enum' => ['attachment', 'url', 'text', 'empty'], 'validation' => v::stringType()->in(['attachment', 'url', 'text', 'empty']), 'default' => 'empty'], 'document' => ['map' => 'meta', 'title' => __('Document', 'tainacan'), 'type' => 'string', 'description' => __('The item main content. May be a file attached, an URL or a text depending on the type of the document.', 'tainacan'), 'on_error' => __('Invalid document', 'tainacan'), 'default' => ''], 'document_options' => ['map' => 'meta', 'title' => __('Document options', 'tainacan'), 'type' => 'object', 'description' => __('Object of options related to the document display.', 'tainacan'), 'on_error' => __('Invalid document options', 'tainacan'), 'properties' => array('forced_iframe' => array('description' => __('Render content in iframe', 'tainacan'), 'type' => 'boolean', 'context' => array('view', 'edit', 'embed'), 'default' => false), 'is_image' => array('title' => __('Is link to external image', 'tainacan'), 'description' => __('Is link to external image', 'tainacan'), 'type' => 'boolean', 'context' => array('view', 'edit', 'embed'), 'default' => false), 'forced_iframe_height' => array('description' => __('Iframe height (px)', 'tainacan'), 'type' => 'number', 'context' => array('view', 'edit', 'embed'), 'default' => 450), 'forced_iframe_width' => array('description' => __('Iframe width (px)', 'tainacan'), 'type' => 'number', 'context' => array('view', 'edit', 'embed'), 'default' => 600), 'forced_iframe_allowfullscreen' => array('description' => __('Allow fullscreen on forced iframe', 'tainacan'), 'type' => 'boolean', 'context' => array('view', 'edit', 'embed'), 'default' => false))], 'document_content_index' => ['map' => 'meta', 'title' => __('Document Content Index', 'tainacan'), 'type' => 'string', 'description' => __('The document content to be used in textual search', 'tainacan')], '_thumbnail_id' => ['map' => 'meta', 'title' => __('Thumbnail', 'tainacan'), 'description' => __('Squared reduced-size version of a picture that helps recognizing and organizing files', 'tainacan'), 'type' => ['integer', 'string']], 'comment_status' => ['map' => 'comment_status', 'title' => __('Comment Status', 'tainacan'), 'type' => 'string', 'description' => __('Item comment status: "open" means comments are allowed, "closed" means comments are not allowed.', 'tainacan'), 'default' => get_default_comment_status(Entities\Collection::get_post_type()), 'enum' => ['open', 'closed'], 'validation' => v::optional(v::stringType()->in(['open', 'closed']))]]` |  | 
-
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L11-L261)
-
----------------------------------
-<br>
-
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
-
-*fetch items based on ID or WP_Query args*
-
-Items are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Item object.  But if the post is not found or
-does not match the entity post type, it will return an empty array
-
-The second paramater specifies from which collections item should be fetched.
-You can pass the Collection ID or object, or an Array of IDs or collection objects
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$args` | `array` | WP_Query args \|\| int $args the item id
-`'items'` |  | 
-
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 335](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L335-L474)
-
----------------------------------
-<br>
-
-## `tainacan_extract_document_content` <!-- {docsify-ignore} -->
-
-*Filters document content extraction for an item.*
-
-Return a non-null value to bypass Tainacan's default PDF attachment extraction:
-- string: extracted text (empty string is allowed)
-- false: extraction failed; REST uses a generic error message
-- \WP_Error: extraction failed; REST uses the error message
-
-Return null to use the default extraction path.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`null` |  | 
-`$item` | `\Tainacan\Entities\Item` | The item.
-`$context` | `mixed` | Optional context (e.g. \WP_REST_Request).
-
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 775](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L775-L789)
-
----------------------------------
-<br>
-
-## `tainacan_item_supports_document_content_extraction` <!-- {docsify-ignore} -->
-
-*Filters whether document content extraction is available for an item.*
-
-Plugins may return true for document types handled by
-`tainacan_extract_document_content` (for example, URL documents).
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$supports` | `bool` | Whether Tainacan's default extraction is supported.
-`$item` | `\Tainacan\Entities\Item` | The item.
-
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 812](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L812-L821)
-
----------------------------------
-<br>
-
-## `tainacan-get-thumbnail-id-from-document` <!-- {docsify-ignore} -->
-
-*Hook to get thumbnail from document*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`null` |  | 
+`$content` |  | 
 `$item` |  | 
 
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 910](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L910-L913)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 823](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L823-L855)
 
 ---------------------------------
 <br>
 
-## `tainacan_add_related_item` <!-- {docsify-ignore} -->
+## `tainacan_repository_archive_template_hierarchy` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$item_arr` |  | 
-
-Source: [class-tainacan-items.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php), [line 1062](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-items.php#L1062-L1062)
-
----------------------------------
-<br>
-
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
-
-*Repository for managing Tainacan taxonomies.*
-
-Handles all database operations for taxonomies including creation,
-updates, deletion, and querying with proper validation and logging.
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the taxonomy', 'tainacan'), 'on_error' => __('The taxonomy name should be a text value and should not be empty.', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The taxonomy description', 'tainacan'), 'default' => '', 'validation' => ''], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('The taxonomy slug', 'tainacan'), 'validation' => ''], 'allow_insert' => [
-    'map' => 'meta',
-    'title' => __('Allow insert', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Allow/Deny the creation of new terms in the taxonomy', 'tainacan'),
-    'on_error' => __('Invalid insertion, allowed values are ( yes/no )', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'yes',
-], 'hierarchical' => [
-    'map' => 'meta',
-    'title' => __('Allow terms hierarchy', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Allow/Deny the existence of terms children to build a hierarchy', 'tainacan'),
-    'on_error' => __('Invalid insertion, allowed values are ( yes/no )', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'yes',
-], 'enabled_post_types' => ['map' => 'meta_multi', 'title' => __('Enabled for post types', 'tainacan'), 'type' => ['array', 'string'], 'description' => __('Also enable this taxonomy for other WordPress post types', 'tainacan'), 'on_error' => __('Error enabling this taxonomy for post types', 'tainacan'), 'validation' => '', 'default' => []], 'collections_ids' => ['map' => 'meta_multi', 'title' => __('Collections', 'tainacan'), 'type' => 'string', 'description' => __('The IDs of collection where the taxonomy is used', 'tainacan'), 'validation' => '']]` |  | 
+`['tainacan/archive-repository.php', 'index.php']` |  | 
 
 **Changelog**
 
@@ -4289,79 +3685,457 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-taxonomies.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php#L11-L91)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L1062)
 
 ---------------------------------
 <br>
 
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+## `tainacan-default-view-mode-for-themes` <!-- {docsify-ignore} -->
 
-*fetch taxonomies based on ID or WP_Query args*
-
-Taxonomies are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Taxonomy object.  But if the post is not found or
-does not match the entity post type, it will return an empty array
+*Get the default view mode which can be tweaked in the settings page.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$args` | `array` | WP_Query args \| int $args the taxonomy id
-`'taxonomies'` |  | 
+`get_option('tainacan_option_default_view_mode', 'masonry')` |  | 
 
-Source: [class-tainacan-taxonomies.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php), [line 162](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-taxonomies.php#L162-L203)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1170](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1170-L1176)
 
 ---------------------------------
 <br>
 
-## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+## `tainacan-enabled-view-modes-for-themes` <!-- {docsify-ignore} -->
+
+*Get the enabled view modes which can be tweaked in the settings page.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$required_validation_statuses` |  | 
+`$enabled_view_modes` |  | 
 
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 165](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L165-L165)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1179](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1179-L1197)
 
 ---------------------------------
 <br>
 
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+## `tainacan-default-order-for-themes` <!-- {docsify-ignore} -->
+
+*Get the default order for items lists, which can be tweaked in the settings page.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`[
-    'title' => ['map' => 'post_title', 'title' => __('Title', 'tainacan'), 'type' => 'string', 'description' => __('The title of the log', 'tainacan'), 'on_error' => __('The title should be a text value and not empty', 'tainacan'), 'validation' => ''],
-    'date' => ['map' => 'post_date', 'title' => __('Log date', 'tainacan'), 'type' => 'string', 'description' => __('The moment when the log was registered', 'tainacan')],
-    'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The log description', 'tainacan'), 'default' => '', 'validation' => ''],
-    'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('The log slug', 'tainacan'), 'validation' => ''],
-    'user_id' => ['map' => 'post_author', 'title' => __('User ID', 'tainacan'), 'type' => 'integer', 'description' => __('Unique identifier', 'tainacan'), 'validation' => ''],
-    'item_id' => ['map' => 'meta', 'title' => __('Item ID', 'tainacan'), 'description' => __('Item ID', 'tainacan'), 'type' => 'integer'],
-    // 'value'          => [
-    // 	'map'         => 'meta',
-    // 	'title'       => __( 'Actual value', 'tainacan' ),
-    // 	'type'        => 'string',
-    // 	'description' => __( 'The actual log value' ),
-    // 	'validation'  => ''
-    // ],
-    'log_diffs' => [
-        // deprecated
-        'map' => 'meta',
-        'title' => __('Log differences', 'tainacan'),
-        'description' => __('Differences between old and new versions of object', 'tainacan'),
-        'type' => 'string',
-    ],
-    'collection_id' => ['map' => 'meta', 'title' => __('Log collection relationship', 'tainacan'), 'description' => __('The ID of the collection that this log is related to', 'tainacan'), 'type' => 'string'],
-    'object_id' => ['map' => 'meta', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The ID of the object that this log is related to', 'tainacan'), 'type' => ['string', 'integer']],
-    'object_type' => ['map' => 'meta', 'title' => __('Log item relationship', 'tainacan'), 'description' => __('The type of the object that this log is related to', 'tainacan'), 'type' => 'string'],
-    'old_value' => ['map' => 'meta', 'title' => __('Old value', 'tainacan'), 'description' => __('Value of the field previous to the edition registered by the log.', 'tainacan'), 'type' => 'string'],
-    'new_value' => ['map' => 'meta', 'title' => __('New value', 'tainacan'), 'description' => __('Value of the field after the edition registered by the log.', 'tainacan'), 'type' => 'string'],
-    'action' => ['map' => 'meta', 'title' => __('Action', 'tainacan'), 'description' => __('Type of action registered by the log.', 'tainacan'), 'type' => 'string'],
-]` |  | 
+`get_option('tainacan_option_default_order', 'DESC')` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1200](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1200-L1206)
+
+---------------------------------
+<br>
+
+## `tainacan-default-orderby-for-themes` <!-- {docsify-ignore} -->
+
+*Get the default order by for items lists, which can be tweaked in the settings page.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`get_option('tainacan_option_default_orderby', 'date')` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1209](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1209-L1215)
+
+---------------------------------
+<br>
+
+## `tainacan-default-search-sentence` <!-- {docsify-ignore} -->
+
+*Get the default value for the sentence search parameter.*
+
+When true, search matches the full phrase. When false, each word is matched separately.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`!$search_each_word_by_default` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1218](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1218-L1230)
+
+---------------------------------
+<br>
+
+## `tainacan-enable-item-link-query-params-for-themes` <!-- {docsify-ignore} -->
+
+*Get whether query parameters should be included in item links from faceted search.*
+
+This can be tweaked in the settings page.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`get_option('tainacan_option_enable_item_link_query_params', true)` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 1233](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L1233-L1240)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-gallery-filter-args` <!-- {docsify-ignore} -->
+
+*Filters the arguments passed to get_tainacan_item_gallery().*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | The arguments passed to the function.
+`$item` | `\Tainacan\Entities\Item` | The current item.
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2564](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2564-L2570)
+
+---------------------------------
+<br>
+
+## `tainacan-swiper-main-options` <!-- {docsify-ignore} -->
+
+*Returns an item gallery, containing document,
+attachments and other information in a slider, carousel and lightbox*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$extra_swiper_main_options` |  | 
+`$item` |  | 
+`$args` | `array` | {<br>    Optional. Array of arguments.<br>     @type string  $item_id						  The Item ID<br>	   @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>   @type bool    $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	   @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	   @type array 	 $mediaSources 					  Array of sources for the gallery. Possible values are 'document' and 'attachments'<br>	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name<br>	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption<br>	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description<br>	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name<br>	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption<br>	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description<br>	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name<br>	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption<br>	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description<br>	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider<br>   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2491](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2491-L2855)
+
+---------------------------------
+<br>
+
+## `tainacan-swiper-thumbs-options` <!-- {docsify-ignore} -->
+
+*Returns an item gallery, containing document,
+attachments and other information in a slider, carousel and lightbox*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$extra_swiper_thumbs_options` |  | 
+`$item` |  | 
+`$args` | `array` | {<br>    Optional. Array of arguments.<br>     @type string  $item_id						  The Item ID<br>	   @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>   @type bool    $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	   @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	   @type array 	 $mediaSources 					  Array of sources for the gallery. Possible values are 'document' and 'attachments'<br>	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name<br>	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption<br>	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description<br>	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name<br>	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption<br>	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description<br>	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name<br>	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption<br>	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description<br>	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider<br>   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2491](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2491-L2877)
+
+---------------------------------
+<br>
+
+## `get_tainacan_item_gallery` <!-- {docsify-ignore} -->
+
+*Returns an item gallery, containing document,
+attachments and other information in a slider, carousel and lightbox*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$gallery_html` |  | 
+`$args` | `array` | {<br>    Optional. Array of arguments.<br>     @type string  $item_id						  The Item ID<br>	   @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>   @type bool    $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	   @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	   @type array 	 $mediaSources 					  Array of sources for the gallery. Possible values are 'document' and 'attachments'<br>	   @type bool 	 $hideFileNameMain 				  Hides the Main slider file name<br>	   @type bool 	 $hideFileCaptionMain 			  Hides the Main slider file caption<br>	   @type bool 	 $hideFileDescriptionMain		  Hides the Main slider file description<br>	   @type bool 	 $hideFileNameThumbnails 		  Hides the Thumbnails carousel file name<br>	   @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	   @type bool 	 $hideFileCaptionThumbnails 	  Hides the Thumbnails carousel file caption<br>	   @type bool 	 $hideFileDescriptionThumbnails   Hides the Thumbnails carousel file description<br>	   @type bool 	 $hideFileNameLightbox 			  Hides the Lightbox file name<br>	   @type bool 	 $hideFileCaptionLightbox 		  Hides the Lightbox file caption<br>	   @type bool 	 $hideFileDescriptionLightbox	  Hides the Lightbox file description<br>	   @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>   @type bool	 $showDownloadButtonMain		  Displays a download button below the Main slider<br>   @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>   @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>   @type bool    $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>   @type string  $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>   @type string  $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>   @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>   @type string  $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2491](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2491-L2931)
+
+---------------------------------
+<br>
+
+## `tainacan-get-items-gallery-filter-args` <!-- {docsify-ignore} -->
+
+*Filters the arguments passed to get_tainacan_items_gallery().*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$args` | `array` | The arguments passed to the function.
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3002](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3002-L3007)
+
+---------------------------------
+<br>
+
+## `tainacan-swiper-main-options` <!-- {docsify-ignore} -->
+
+*Returns an items gallery, displaying a list of items in a slider, carousel and lightbox*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$extra_swiper_main_options` |  | 
+`$items_ids` |  | 
+`$args` | `array` | {<br>    Optional. Array of arguments.<br>  @type string   $collectionId					  The Collection ID<br>  @type string   $searchURL						  A query string to fetch items from, if load strategy is 'search'<br>  @type array    $searchParams					  An array of query params to fetch items from, if load strategy is 'search'<br>  @type array    $selectedItems					  An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'<br>  @type string   $loadStrategy					  Either 'search' or 'selection', to determine how items will be fetch<br>  @type integer  $maxItemsNumber				  Maximum number of items to be fetch<br>  @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>  @type bool     $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	  @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	  @type bool 	 $hideItemTitleMain 			  Hides the Main slider item title<br>	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link<br>	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description<br>	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title<br>	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title<br>	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link<br>	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description<br>	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2934](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2934-L3235)
+
+---------------------------------
+<br>
+
+## `tainacan-swiper-thumbs-options` <!-- {docsify-ignore} -->
+
+*Returns an items gallery, displaying a list of items in a slider, carousel and lightbox*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$extra_swiper_thumbs_options` |  | 
+`$items_ids` |  | 
+`$args` | `array` | {<br>    Optional. Array of arguments.<br>  @type string   $collectionId					  The Collection ID<br>  @type string   $searchURL						  A query string to fetch items from, if load strategy is 'search'<br>  @type array    $searchParams					  An array of query params to fetch items from, if load strategy is 'search'<br>  @type array    $selectedItems					  An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'<br>  @type string   $loadStrategy					  Either 'search' or 'selection', to determine how items will be fetch<br>  @type integer  $maxItemsNumber				  Maximum number of items to be fetch<br>  @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>  @type bool     $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	  @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	  @type bool 	 $hideItemTitleMain 			  Hides the Main slider item title<br>	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link<br>	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description<br>	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title<br>	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title<br>	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link<br>	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description<br>	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2934](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2934-L3257)
+
+---------------------------------
+<br>
+
+## `get_tainacan_items_gallery` <!-- {docsify-ignore} -->
+
+*Returns an items gallery, displaying a list of items in a slider, carousel and lightbox*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$gallery_html` |  | 
+`$args` | `array` | {<br>    Optional. Array of arguments.<br>  @type string   $collectionId					  The Collection ID<br>  @type string   $searchURL						  A query string to fetch items from, if load strategy is 'search'<br>  @type array    $searchParams					  An array of query params to fetch items from, if load strategy is 'search'<br>  @type array    $selectedItems					  An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'<br>  @type string   $loadStrategy					  Either 'search' or 'selection', to determine how items will be fetch<br>  @type integer  $maxItemsNumber				  Maximum number of items to be fetch<br>  @type string	 $blockId 						  A unique identifier for the gallery, will be generated automatically if not provided,<br>  @type bool     $isBlock						  An identifier if we're comming from a block renderer, to avois using functions not available outside of the gutenberg scope;<br>	  @type array 	 $layoutElements 				  Array of elements present in the gallery. Possible values are 'main' and 'carousel'<br>	  @type bool 	 $hideItemTitleMain 			  Hides the Main slider item title<br>	  @type bool 	 $hideItemLinkMain 			  	  Hides the Main slider item link<br>	  @type bool 	 $hideItemDescriptionMain		  Hides the Main slider item description<br>	  @type bool 	 $hideItemTitleThumbnails 		  Hides the Thumbnails carousel item title<br>	  @type bool 	 $hideImageThumbnails 			  Hides the thumbnail image in list layout. Defaults to false.<br>	  @type bool 	 $hideItemTitleLightbox 		  Hides the Lightbox item title<br>	  @type bool 	 $hideItemLinkLightbox 		  	  Hides the Lightbox item link<br>	  @type bool 	 $hideItemDescriptionLightbox	  Hides the Lightbox file description<br>	  @type bool 	 $openLightboxOnClick 			  Enables the behaviour of opening a lightbox with zoom when clicking on the media item<br>  @type array	 $coverMimeTypesMain			  MIME types that should show a cover image in the Main slider instead of an embed. Defaults to empty (current embed behaviour).<br>  @type bool	 $lightboxHasLightBackground      Show a light background instead of dark in the lightbox<br>  @type bool     $showArrowsAsSVG				  Decides if the swiper carousel arrows will be an SVG icon or font icon<br>  @type string   $mainImagesSize				  Media size for the Main slider images. Defaults to 'large'<br>  @type string   $thumbnailsSize				  Media size for the thumbnail images. Defaults to 'tainacan-medium'<br>  @type bool  	 $thumbsHaveFixedHeight			  If thumbs should have a fixed height and auto widht. Defaults to false.<br>  @type string   $thumbsLayout					  Thumbnails layout slug. Core values: 'carousel' (default), 'grid' or 'list'. Other slugs are passed through.<br>}
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 2934](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L2934-L3311)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-before` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3522)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-before--type-{$metadata_type}` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3523)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-before--id-{$metadatum_id}` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3524)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-before-title` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$metadatum_title_before` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3531)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-after-title` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$metadatum_title_after` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3533)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-before-value` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$metadatum_value_before` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3538)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-after-value` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$metadatum_value_after` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3540)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-after--id-{$metadatum_id}` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3548)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-after--type-{$metadata_type}` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3549)
+
+---------------------------------
+<br>
+
+## `tainacan-get-item-metadatum-as-html-after` <!-- {docsify-ignore} -->
+
+*To be used inside Gutenberg editor side preview of template blocks*
+
+Return the metadata with placeholder item metadata values as a HTML string to be used as output.
+
+Each metadata is a label with the metadatum name and the placeholder value.
+
+If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in 'metadata' parameter, it returns only one metadata, otherwise
+it returns all metadata
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after` |  | 
+`$item_metadatum` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 3426](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L3426-L3550)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-before` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before` |  | 
+`$metadata_section` |  | 
 
 **Changelog**
 
@@ -4369,58 +4143,23 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 29](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L29-L157)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3722)
 
 ---------------------------------
 <br>
 
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+## `tainacan-get-metadata-section-as-html-before--id-{$section_id}` <!-- {docsify-ignore} -->
 
-*fetch logs based on ID or WP_Query args*
+*Theme helper class for Tainacan.*
 
-Logs are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Log object.  But if the post is not found or
-does not match the entity post type, it will return an empty array
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$args` | `array` | WP_Query args \|\| int $args the log id
-`'logs'` |  | 
-
-Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 205](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L205-L244)
-
----------------------------------
-<br>
-
-## `tainacan-entity-diff` <!-- {docsify-ignore} -->
-
-*Compare two repository entities and sets the current_diff property to be used in the insert hook*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$diff` |  | 
-`$unsaved` | `\Tainacan\Entities\Entity` | The new entity that is going to be saved
-`$old` |  | 
-
-Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 401](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L401-L468)
-
----------------------------------
-<br>
-
-## `tainacan-entity-diff` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$diff` |  | 
-`$unsaved` |  | 
-`$old` |  | 
+`$before` |  | 
+`$metadata_section` |  | 
 
 **Changelog**
 
@@ -4428,30 +4167,23 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-logs-deprecated.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php), [line 29](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-logs-deprecated.php#L29-L495)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3723)
 
 ---------------------------------
 <br>
 
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+## `tainacan-get-metadata-section-as-html-before--index-{$section_index}` <!-- {docsify-ignore} -->
 
-*Repository for managing Tainacan taxonomy terms.*
+*Theme helper class for Tainacan.*
 
-Handles all database operations for taxonomy terms including creation,
-updates, deletion, and querying with proper validation and logging.
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['term_id' => ['map' => 'term_id', 'title' => __('ID', 'tainacan'), 'type' => 'integer', 'description' => __('Unique identifier', 'tainacan')], 'name' => ['map' => 'name', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the term', 'tainacan'), 'on_error' => __('The name is empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'parent' => ['map' => 'parent', 'title' => __('Parent', 'tainacan'), 'type' => 'integer', 'description' => __('The parent of the term', 'tainacan'), 'default' => 0], 'description' => ['map' => 'description', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The term description', 'tainacan'), 'default' => ''], 'taxonomy' => ['map' => 'taxonomy', 'title' => __('Taxonomy', 'tainacan'), 'type' => 'string', 'description' => __('The term taxonomy', 'tainacan'), 'on_error' => __('The taxonomy is empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'user' => ['map' => 'termmeta', 'title' => __('User', 'tainacan'), 'type' => 'integer', 'description' => __('The term creator', 'tainacan'), 'on_error' => __('The user is empty or invalid', 'tainacan'), 'default' => get_current_user_id()], 'header_image_id' => [
-    'map' => 'termmeta',
-    'title' => __('Header Image', 'tainacan'),
-    'type' => 'string',
-    'description' => __('The image to be used in term header', 'tainacan'),
-    'on_error' => __('Invalid image', 'tainacan'),
-    //'validation' => v::numeric(),
-    'default' => '',
-], 'cover_page_id' => ['map' => 'termmeta', 'title' => __('Cover Page ID', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('If defined, this custom page will be used as cover for this term, instead of default items list.', 'tainacan'), 'on_error' => __('Invalid page', 'tainacan'), 'default' => ''], 'hide_empty' => ['map' => 'hide_empty', 'title' => __('Hide empty', 'tainacan'), 'type' => 'boolean', 'description' => __('Hide empty terms', 'tainacan')]]` |  | 
+`$before` |  | 
+`$metadata_section` |  | 
 
 **Changelog**
 
@@ -4459,359 +4191,690 @@ Version | Description
 ------- | -----------
 `1.0.0` | 
 
-Source: [class-tainacan-terms.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-terms.php#L11-L101)
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3725)
 
 ---------------------------------
 <br>
 
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+## `tainacan-get-metadata-section-as-html-before-name` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before_name` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3740)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-before-name--id-{$section_id}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before_name` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3741)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-before-name--index-{$section_index}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before_name` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3743)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after-name` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after_name` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3750)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after-name--id-{$section_id}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after_name` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3751)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after-name--index-{$section_index}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after_name` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3753)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-before-metadata-list` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before_metadata_list` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3774)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-before-metadata-list--id-{$section_id}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before_metadata_list` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3775)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-before-metadata-list--index-{$section_index}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$before_metadata_list` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3777)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after-metadata-list` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after_metadata_list` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3804)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after-metadata-list--id-{$section_id}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after_metadata_list` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3805)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after-metadata-list--index-{$section_index}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after_metadata_list` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3807)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after--index-{$section_index}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3818)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after--id-{$section_id}` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3820)
+
+---------------------------------
+<br>
+
+## `tainacan-get-metadata-section-as-html-after` <!-- {docsify-ignore} -->
+
+*Theme helper class for Tainacan.*
+
+Provides theme integration functionality including template overrides,
+view modes, template tags, and theme compatibility features.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$after` |  | 
+`$metadata_section` |  | 
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`1.0.0` | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 9](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L9-L3821)
+
+---------------------------------
+<br>
+
+## `tainacan-default-taxonomy-terms-perpage` <!-- {docsify-ignore} -->
+
+*Query arguments for the taxonomy terms list.*
+
+termspaged and termsparent are public query vars. A non-numeric
+termspaged reaches subtraction in the terms template and throws a
+TypeError on PHP 8. perpage is not a public query var; a value below 1
+still reaches the pagination division, so it falls back to the default.
+An array, as in ?termspaged[]=2, is the same fallback: absint() would
+warn on PHP 8 because intval() casts that array to a string.
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`12` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 4001](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L4001-L4014)
+
+---------------------------------
+<br>
+
+## `tainacan-default-taxonomy-terms-order` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`'ASC'` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 4018](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L4018-L4018)
+
+---------------------------------
+<br>
+
+## `tainacan-default-taxonomy-terms-orderby` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`'name'` |  | 
+
+Source: [class-tainacan-theme-helper.php](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php), [line 4019](https://github.com/tainacan/tainacan/blob/master/src/classes/theme-helper/class-tainacan-theme-helper.php#L4019-L4019)
+
+---------------------------------
+<br>
+
+## `tainacan-available-admin-ui-options` <!-- {docsify-ignore} -->
+
+*Lists a translatable and grouped version of the available admin ui options*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`array('navigation' => array('label' => __('Navigation', 'tainacan'), 'description' => __('Options related to the overall plugin navigation such as sidemenu and fullscreen mode.', 'tainacan'), 'items' => array('forceFullscreenAdminMode' => __('Force Tainacan to always overlap WordPress admin menu and sidebar', 'tainacan'), 'hideBreadcrumbs' => __('Hide breadcrumbs', 'tainacan'), 'hideWordPressShorcutButton' => __('Hide WordPress shortcut button', 'tainacan'), 'hideSiteShorcutButton' => __('Hide site shortcut button', 'tainacan'), 'hideFullscreenTogglerButton' => __('Hide fullscreen toggler button', 'tainacan'), 'hideMenuCollapserButton' => __('Hide menu collapser button', 'tainacan'), 'hideNavigationSidebar' => __('Hide entire navigation side menu', 'tainacan'), 'hideNavigationHomeButton' => __('Hide home button in side menu', 'tainacan'), 'hideNavigationRepositoryMenu' => __('Hide "Repository" menu button in side menu', 'tainacan'), 'hideNavigationTaxonomiesButton' => __('Hide taxonomies button in repository submenu', 'tainacan'), 'hideNavigationMetadataButton' => __('Hide metadata button in repository submenu', 'tainacan'), 'hideNavigationFiltersButton' => __('Hide filters button in repository submenu', 'tainacan'), 'hideNavigationImportersButton' => __('Hide importers button in repository submenu', 'tainacan'), 'hideNavigationExportersButton' => __('Hide exporters button in repository submenu', 'tainacan'), 'hideNavigationActivitiesButton' => __('Hide activities button in repository submenu', 'tainacan'), 'hideNavigationCapabilitiesButton' => __('Hide permissions button in repository submenu', 'tainacan'), 'hideNavigationProcessesButton' => __('Hide processes button in repository submenu', 'tainacan'), 'hideNavigationReportsButton' => __('Hide reports button in repository submenu', 'tainacan'), 'hideNavigationCollectionsMenu' => __('Hide "Collections" menu button in side menu', 'tainacan'), 'hideNavigationCollectionsButton' => __('Hide collections list button in collections submenu', 'tainacan'), 'hideNavigationItemsButton' => __('Hide "All items" button in collections submenu', 'tainacan'), 'hideNavigationMyItemsButton' => __('Hide "My items" button in collections submenu', 'tainacan'), 'hideNavigationCollectionName' => __('Hide collection name in current collection submenu', 'tainacan'), 'hideNavigationCollectionItemsButton' => __('Hide "All items" button in current collection submenu', 'tainacan'), 'hideNavigationCollectionMyItemsButton' => __('Hide "My items" button in current collection submenu', 'tainacan'), 'hideNavigationCollectionSettingsButton' => __('Hide settings button in current collection submenu', 'tainacan'), 'hideNavigationCollectionMetadataButton' => __('Hide metadata button in current collection submenu', 'tainacan'), 'hideNavigationCollectionFiltersButton' => __('Hide filters button in current collection submenu', 'tainacan'), 'hideNavigationCollectionExportersButton' => __('Hide exporters button in current collection submenu', 'tainacan'), 'hideNavigationCollectionActivitiesButton' => __('Hide activities button in current collection submenu', 'tainacan'), 'hideNavigationCollectionCapabilitiesButton' => __('Hide permissions button in current collection submenu', 'tainacan'), 'hideNavigationCollectionReportsButton' => __('Hide reports button in current collection submenu', 'tainacan'), 'hideExternalEntityLinks' => __('Hide external site links for item, collection, taxonomies and other public pages', 'tainacan'), 'hideNavigationOtherMenu' => __('Hide "Other" menu button in side menu', 'tainacan'), 'hideNavigationSettingsButton' => __('Hide "Settings" button in side menu', 'tainacan'), 'hideNavigationRolesButton' => __('Hide "Roles" button in side menu', 'tainacan'), 'hideNavigationSystemCheckButton' => __('Hide "System Check" button in side menu', 'tainacan'), 'hideNavigationManagementToolsButton' => __('Hide "Management Tools" button in side menu', 'tainacan'))), 'dashboard' => array('label' => __('Dashboard', 'tainacan'), 'description' => __('Options related to the Dashboard page and its cards. Notice that each user may still hide the cards that remain in the screen.', 'tainacan'), 'items' => array('disableDashboardCardsSorting' => __('Disable dashboard cards sorting', 'tainacan'), 'hideDashboardRepositoryCard' => __('Hide repository card', 'tainacan'), 'hideDashboardRepositoryCardTaxonomiesButton' => __('Hide repository card taxonomies button', 'tainacan'), 'hideDashboardRepositoryCardMetadataButton' => __('Hide repository card metadata button', 'tainacan'), 'hideDashboardRepositoryCardFiltersButton' => __('Hide repository card filters button', 'tainacan'), 'hideDashboardRepositoryCardImportersButton' => __('Hide repository card importers button', 'tainacan'), 'showDashboardRepositoryCardExportersButton' => __('Show repository card exporters button', 'tainacan'), 'showDashboardRepositoryCardProcessesButton' => __('Show repository card processes button', 'tainacan'), 'showDashboardRepositoryCardActivitiesButton' => __('Show repository card activities button', 'tainacan'), 'showDashboardRepositoryCardCapabilitiesButton' => __('Show repository card capabilities button', 'tainacan'), 'showDashboardRepositoryCardReportsButton' => __('Show repository card reports button', 'tainacan'), 'hideDashboardCollectionsCard' => __('Hide collections card', 'tainacan'), 'hideDashboardCollectionsCardCollectionsListButton' => __('Hide collections card collections list button', 'tainacan'), 'hideDashboardCollectionsCardNewCollectionButton' => __('Hide collections card new collection button', 'tainacan'), 'hideDashboardCollectionsCardItemsListButton' => __('Hide collections card items list button', 'tainacan'), 'hideDashboardCollectionsCardMyItemsListButton' => __('Hide collections card "My items list" button', 'tainacan'), 'hideDashboardCollectionCards' => __('Hide collection cards', 'tainacan'), 'showOnlyCollectionCardsThatUserCanEdit' => __('Show only collections that user can edit items', 'tainacan'), 'showOnlyCollectionCardsAuthoredByUser' => __('Show only collections authored by the user', 'tainacan'), 'hideDashboardCollectionCardsItemsButton' => __('Hide collection cards items button', 'tainacan'), 'hideDashboardCollectionCardsExternalLinkButton' => __('Hide collection cards external link button', 'tainacan'), 'showDashboardCollectionCardsMyItemsButton' => __('Show collection cards "My items" button', 'tainacan'), 'hideDashboardCollectionCardsMetadataButton' => __('Hide collection cards metadata button', 'tainacan'), 'showDashboardCollectionCardsFiltersButton' => __('Show collection cards filters button', 'tainacan'), 'showDashboardCollectionCardsImportersButton' => __('Show collection cards importers button', 'tainacan'), 'showDashboardCollectionCardsExportersButton' => __('Show collection cards exporters button', 'tainacan'), 'showDashboardCollectionCardsActivitiesButton' => __('Show collection cards activities button', 'tainacan'), 'showDashboardCollectionCardsCapabilitiesButton' => __('Show collection cards capabilities button', 'tainacan'), 'showDashboardCollectionCardsReportsButton' => __('Show collection cards reports button', 'tainacan'), 'hideDashboardInfoCard' => __('Hide info card', 'tainacan'), 'hideDashboardInfoCardForumButton' => __('Hide info card user\'s forum button', 'tainacan'), 'hideDashboardInfoCardFAQButton' => __('Hide info card FAQ button', 'tainacan'), 'hideDashboardInfoCardWikiButton' => __('Hide info card wiki button', 'tainacan'), 'hideDashboardInfoCardSourceCodeButton' => __('Hide info card source code button', 'tainacan'), 'showDashboardInfoCardVideosButton' => __('Show info card videos button', 'tainacan'), 'hideDashboardNewsCard' => __('Hide news card', 'tainacan'))), 'items-list' => array('label' => __('Items list', 'tainacan'), 'description' => __('Options related to the admin pages that display the faceted search with items list.', 'tainacan'), 'items' => array('hideItemsListPageTitle' => __('Hide page title', 'tainacan'), 'hideItemsListBulkActionsButton' => __('Hide bulk actions button', 'tainacan'), 'hideItemsListMultipleSelection' => __('Hide multiple item selection', 'tainacan'), 'hideItemsListSelection' => __('Hide individual item selection', 'tainacan'), 'hideItemsListExposersButton' => __('Hide "View as..." button', 'tainacan'), 'hideItemsListViewModesButton' => __('Hide view mode selector button', 'tainacan'), 'hideDisplayedMetadataDropdown' => __('Hide displayed metadata dropdown', 'tainacan'), 'hideItemsListAdvancedSearch' => __('Hide advanced search', 'tainacan'), 'hideItemsListStatusTabs' => __('Hide status tabs', 'tainacan'), 'hideItemsListStatusTabsTotalItems' => __('Hide total items in status tabs', 'tainacan'), 'hideItemsListCreationDropdownBulkAdd' => __('Hide bulk add button in creation dropdown', 'tainacan'), 'hideItemsListCreationDropdownImport' => __('Hide import button in creation dropdown', 'tainacan'), 'hideItemsListContextMenu' => __('Hide right-click context menu', 'tainacan'), 'hideItemsListFilterCreationButton' => __('Hide create filters button', 'tainacan'), 'hideItemsListGoToPageButton' => __('Hide "Go to page" button', 'tainacan'), 'hideItemsListItemsPerPageButton' => __('Hide "Items per page" button', 'tainacan'))), 'item-editing-page' => array('label' => __('Item editing page', 'tainacan'), 'description' => __('Options related to the item edition form. Some of this settings may also be achieved via collection settings, but doing here will override any option.', 'tainacan'), 'items' => array('hideItemEditionPageTitle' => __('Hide page title', 'tainacan'), 'itemEditionPublicationSectionInsideTabs' => __('Show publication section inside tabs', 'tainacan'), 'itemEditionDocumentInsideTabs' => __('Show document entry inside tabs', 'tainacan'), 'itemEditionAttachmentsInsideTabs' => __('Show attachments inside tabs', 'tainacan'), 'hideItemEditionPublicationSection' => __('Hide publication section', 'tainacan'), 'hideItemEditionStatusOption' => __('Hide status options', 'tainacan'), 'hideItemEditionStatusPublishOption' => __('Hide public status option', 'tainacan'), 'hideItemEditionStatusPrivateOption' => __('Hide private status option', 'tainacan'), 'hideItemEditionStatusPendingOption' => __('Hide pending status option', 'tainacan'), 'hideItemEditionCommentsToggle' => __('Hide comments option', 'tainacan'), 'hideItemEditionDocument' => __('Hide document entry completely', 'tainacan'), 'hideItemEditionDocumentFileInput' => __('Hide file type document entry', 'tainacan'), 'hideItemEditionDocumentTextInput' => __('Hide text type document entry', 'tainacan'), 'hideItemEditionDocumentUrlInput' => __('Hide URL type document entry', 'tainacan'), 'hideItemEditionThumbnail' => __('Hide thumbnail', 'tainacan'), 'hideItemEditionAttachments' => __('Hide attachments', 'tainacan'), 'itemEditionStatusOptionOnFooterDropdown' => __('Show status option in footer dropdown', 'tainacan'), 'allowItemEditionModalInsideModal' => __('Allow item creation modal inside another modal (experimental)', 'tainacan'))), 'item-page' => array('label' => __('Item page', 'tainacan'), 'description' => __('Options related to the item page inside the admin', 'tainacan'), 'items' => array('hideItemSinglePageTitle' => __('Hide page title', 'tainacan'), 'hideItemSingleCurrentStatus' => __('Hide status', 'tainacan'), 'hideItemSingleCurrentVisibility' => __('Hide visibility status', 'tainacan'), 'hideItemSingleCommentsOpen' => __('Hide comments condition', 'tainacan'), 'hideItemSingleDocument' => __('Hide document', 'tainacan'), 'hideItemSingleThumbnail' => __('Hide thumbnail', 'tainacan'), 'hideItemSingleAttachments' => __('Hide attachments', 'tainacan'), 'hideItemSingleActivities' => __('Hide activities', 'tainacan'), 'hideItemSingleExposers' => __('Hide "View as..." button', 'tainacan'))))` |  | 
+
+Source: [class-tainacan-admin-ui-options.php](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-admin-ui-options.php), [line 15](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-admin-ui-options.php#L15-L179)
+
+---------------------------------
+<br>
+
+## `tainacan-svg-icons-folder-path` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$icons_folder_path` |  | 
+
+Source: [class-tainacan-svg-icon.php](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-svg-icon.php), [line 13](https://github.com/tainacan/tainacan/blob/master/src/classes/traits/class-tainacan-svg-icon.php#L13-L22)
+
+---------------------------------
+<br>
+
+## `tainacan-exposer-txt` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$txt` |  | 
+
+Source: [class-tainacan-txt.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php), [line 25](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php#L25-L25)
+
+---------------------------------
+<br>
+
+## `tainacan-exposer-numeric-item-prefix` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`__('item', 'tainacan') . '-'` |  | 
+`get_class($this)` |  | 
+
+Source: [class-tainacan-txt.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php), [line 39](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-txt.php#L39-L39)
+
+---------------------------------
+<br>
+
+## `tainacan-exposer-jsonld` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$jsonld` |  | 
+
+Source: [class-tainacan-json-ld.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-json-ld.php), [line 47](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-json-ld.php#L47-L47)
+
+---------------------------------
+<br>
+
+## `tainacan-exposer-head` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`'<?xml version="1.0" encoding="UTF-8"?>
+			<oai_dc:dc 
+    			xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" 
+    			xmlns:dc="http://purl.org/dc/elements/1.1/" 
+    			xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+    			xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ 
+    			http://www.openarchives.org/OAI/2.0/oai_dc.xsd">
+			</oai_dc:dc>'` |  | 
+
+Source: [class-tainacan-oai-pmh.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php), [line 25](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php#L25-L33)
+
+---------------------------------
+<br>
+
+## `tainacan-oai-pmh-namespace` <!-- {docsify-ignore} -->
 
 *{@inheritDoc}*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('The title of the collection', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'status' => ['map' => 'post_status', 'title' => __('Status', 'tainacan'), 'type' => 'string', 'default' => '', 'description' => __('The current situation of the collection. It also affects the visibility of the collection items, as public items from private collections do not appear in the site.', 'tainacan')], 'author_id' => ['map' => 'post_author', 'title' => __('Author ID', 'tainacan'), 'type' => 'string', 'description' => __('The collection author\'s user ID (numeric string)', 'tainacan')], 'creation_date' => ['map' => 'post_date', 'title' => __('Creation Date', 'tainacan'), 'type' => 'string', 'description' => __('The collection creation date', 'tainacan')], 'modification_date' => ['map' => 'post_modified', 'title' => __('Modification Date', 'tainacan'), 'type' => 'string', 'description' => __('The collection modification date', 'tainacan')], 'order' => ['map' => 'order', 'title' => __('Order', 'tainacan'), 'type' => 'string', 'description' => __('Collection order. This metadata is used if collections are manually ordered.', 'tainacan')], 'parent' => ['map' => 'post_parent', 'title' => __('Parent Collection', 'tainacan'), 'type' => 'integer', 'description' => __('Original collection from which features are inherited', 'tainacan')], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('An introductory text describing the collection', 'tainacan'), 'default' => ''], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('An unique and sanitized string representation of the collection, used to build the collection URL. It must not contain any special characters or spaces.', 'tainacan')], 'default_orderby' => ['map' => 'meta', 'title' => __('Default order metadata', 'tainacan'), 'type' => ['string', 'array', 'object'], 'description' => __('Default property that items in this collections will be ordered by', 'tainacan'), 'default' => 'date'], 'default_order' => ['map' => 'meta', 'title' => __('Default order', 'tainacan'), 'description' => __('Default order for items in this collection. ASC or DESC', 'tainacan'), 'type' => 'string', 'default' => 'ASC', 'enum' => ['ASC', 'DESC'], 'validation' => v::stringType()->in(['ASC', 'DESC'])], 'default_per_page' => ['map' => 'meta', 'title' => __('Default items per page', 'tainacan'), 'type' => 'integer', 'default' => 12, 'description' => __('Default number of items shown per page in the public items listing of this collection.', 'tainacan'), 'validation' => v::intVal()->between(1, $max_per_page)], 'default_displayed_metadata' => ['map' => 'meta', 'title' => __('Default Displayed Metadata', 'tainacan'), 'type' => ['array', 'object', 'string'], 'items' => ['type' => ['array', 'string', 'integer', 'object']], 'default' => [], 'description' => __('List of collection properties that will be displayed in the table view', 'tainacan')], 'default_view_mode' => ['map' => 'meta', 'title' => __('Default view mode', 'tainacan'), 'type' => 'string', 'description' => __('Collection default visualization mode', 'tainacan'), 'default' => 'table'], 'enabled_view_modes' => ['map' => 'meta', 'title' => __('Enabled view modes', 'tainacan'), 'type' => 'array', 'description' => __('Which visualization modes will be available for the public to choose from', 'tainacan'), 'default' => ['table', 'cards', 'masonry'], 'items' => ['type' => 'string']], 'metadata_section_order' => ['map' => 'meta', 'title' => __('Metadata order', 'tainacan'), 'type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Metadata Section ID', 'tainacan'), 'type' => ['integer', 'string']], 'enabled' => ['description' => __('Whether the metadata section is enabled or not.', 'tainacan'), 'type' => 'boolean'], 'metadata_order' => ['type' => 'array', 'description' => __('Array containing the metadata order inside the section', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Metadata ID', 'tainacan'), 'type' => 'integer'], 'enabled' => ['description' => __('Whether the metadata is enabled or not.', 'tainacan'), 'type' => 'boolean']]]]]], 'description' => __('The order of the metadata section in the collection', 'tainacan')], 'metadata_order' => ['map' => 'meta', 'title' => __('Metadata order', 'tainacan'), 'type' => 'array', 'description' => __('The order of the metadata in the collection', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Metadata ID', 'tainacan'), 'type' => 'integer'], 'enabled' => ['description' => __('Whether the metadata is enabled or not.', 'tainacan'), 'type' => 'boolean']]]], 'filters_order' => ['map' => 'meta', 'title' => __('Filters order', 'tainacan'), 'type' => 'array', 'description' => __('The order of the filters in the collection', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['id' => ['description' => __('Filter ID', 'tainacan'), 'type' => 'integer'], 'enabled' => ['description' => __('Whether the filter is enabled or not.', 'tainacan'), 'type' => 'boolean']]]], 'enable_cover_page' => [
-    'map' => 'meta',
-    'title' => __('Enable Cover Page', 'tainacan'),
-    'type' => 'string',
-    'description' => __('To use this page as the home page of this collection', 'tainacan'),
-    'on_error' => __('Value should be yes or no', 'tainacan'),
-    'enum' => ['yes', 'no'],
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'default' => 'no',
-], 'cover_page_id' => [
-    'map' => 'meta',
-    'title' => __('Cover Page ID', 'tainacan'),
-    'type' => ['integer', 'string'],
-    'description' => __('If enabled, this custom page will be used as cover for this collection, instead of default items list.', 'tainacan'),
-    'on_error' => __('Invalid page', 'tainacan'),
-    //'validation' => v::numeric(),
-    'default' => '',
-], 'header_image_id' => [
-    'map' => 'meta',
-    'title' => __('Header Image', 'tainacan'),
-    'type' => 'string',
-    'description' => __('The image to be used in collection header, if the theme has one.', 'tainacan'),
-    'on_error' => __('Invalid image', 'tainacan'),
-    //'validation' => v::numeric(),
-    'default' => '',
-], '_thumbnail_id' => ['map' => 'meta', 'title' => __('Thumbnail', 'tainacan'), 'description' => __('Squared reduced-size version of a picture that helps recognizing and organizing files', 'tainacan'), 'type' => ['integer', 'string']], 'comment_status' => ['map' => 'comment_status', 'title' => __('Comment Status', 'tainacan'), 'type' => 'string', 'description' => __('Collection comment status: "open" means comments are allowed, "closed" means comments are not allowed.', 'tainacan'), 'default' => get_default_comment_status(Entities\Collection::get_post_type()), 'enum' => ['open', 'closed'], 'validation' => v::optional(v::stringType()->in(['open', 'closed']))], 'allow_comments' => ['map' => 'meta', 'title' => __('Allow enabling comments on items', 'tainacan'), 'type' => 'string', 'description' => __('If this option is enabled, items of this collection can be set to enable a comments section on their page. "open" means comments are allowed, "closed" means comments are not allowed.', 'tainacan'), 'default' => 'closed', 'enum' => ['open', 'closed'], 'validation' => v::optional(v::stringType()->in(['open', 'closed']))], 'allow_item_slug_editing' => ['map' => 'meta', 'title' => __('Allow changing the item slug', 'tainacan'), 'type' => 'string', 'description' => __('If this option is enabled, users will be able to modify the item original slug, resulting in changes to the item permalink.', 'tainacan'), 'default' => 'no', 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'allow_item_author_editing' => ['map' => 'meta', 'title' => __('Allow changing the item author', 'tainacan'), 'type' => 'string', 'description' => __('If this option is enabled, users will be able to modify the item original authorship, resulting in changes to who can edit it and who is credited as creator of it.', 'tainacan'), 'default' => 'no', 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'submission_anonymous_user' => ['map' => 'meta', 'title' => __('Allows submission by anonymous user', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, allows submission by anonymous users, whose does not have to be logged in with permissions on the WordPress system.', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'submission_default_status' => ['map' => 'meta', 'title' => __('Default submission item status', 'tainacan'), 'type' => 'string', 'description' => __('The default status of the item that will be created in the collection after submission.', 'tainacan'), 'default' => 'draft'], 'allows_submission' => ['map' => 'meta', 'title' => __('Allows item submission', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the collection allows item submission, for example via the Item Submission block.', 'tainacan'), 'default' => 'no', 'enum' => ['yes', 'no'], 'on_error' => __('Value should be yes or no', 'tainacan'), 'validation' => v::stringType()->in(['yes', 'no'])], 'hide_items_thumbnail_on_lists' => [
-    'map' => 'meta',
-    'title' => __('Hide items thumbnail on lists', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Enable this option to never display the item thumbnail on the items list. This is ment for collections made of mainly textual content.', 'tainacan'),
-    'on_error' => __('Value should be yes or no', 'tainacan'),
-    'enum' => ['yes', 'no'],
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'default' => 'no',
-], 'submission_use_recaptcha' => ['map' => 'meta', 'title' => __('Use reCAPTCHA verification on submission form', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the collection allows item submission using a reCAPTCHA', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'default_metadata_section_properties' => ['map' => 'meta', 'title' => __('Default metadata section properties', 'tainacan'), 'type' => 'object', 'description' => __('The default metadata section properties', 'tainacan'), 'properties' => ['name' => ['type' => 'string', 'description' => __('The name of the default metadata section', 'tainacan')], 'description' => ['type' => 'string', 'description' => __('The description of the default metadata section', 'tainacan')], 'description_bellow_name' => ['type' => 'string', 'description' => __('Whether the description should appear bellow the metadata section.', 'tainacan'), 'enum' => ['yes', 'no']]]], 'item_require_document' => ['map' => 'meta', 'title' => __('Require document', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, items can only be published if they have a main document. Items without a document can still be saved as draft.', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enabled_document_types' => ['map' => 'meta', 'title' => __('Enabled document types', 'tainacan'), 'type' => 'object', 'description' => __('The document types that are available in the item edition form.', 'tainacan'), 'items' => ['type' => 'object', 'properties' => ['enabled' => ['description' => __('Whether the document type is enabled or not.', 'tainacan'), 'type' => 'string', 'enum' => ['yes', 'no']], 'label' => ['description' => __('The label that will represent the document type.', 'tainacan'), 'type' => 'string'], 'icon' => ['description' => __('The slug of the icon that will represent the document type.', 'tainacan'), 'type' => 'string']]], 'default' => ['attachment' => ['enabled' => 'yes', 'label' => __('File', 'tainacan'), 'icon' => 'attachments'], 'url' => ['enabled' => 'yes', 'label' => __('URL', 'tainacan'), 'icon' => 'url'], 'text' => ['enabled' => 'yes', 'label' => __('Text', 'tainacan'), 'icon' => 'text']]], 'item_publication_label' => ['map' => 'meta', 'title' => __('Publication area label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the publication section in the item edition form, where author, status, slug and comments options appear', 'tainacan'), 'default' => __('Publication data', 'tainacan')], 'item_document_label' => ['map' => 'meta', 'title' => __('Main document label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the main document section in the item edition form', 'tainacan'), 'default' => __('Document', 'tainacan')], 'item_thumbnail_label' => ['map' => 'meta', 'title' => __('Thumbnail label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the thumbnail section in the item edition form', 'tainacan'), 'default' => __('Thumbnail', 'tainacan')], 'item_enable_thumbnail' => ['map' => 'meta', 'title' => __('Item thumbnail', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, each item can have a thumbnail customized instead of the one automatically generated based on the item document.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_attachment_label' => ['map' => 'meta', 'title' => __('Attachments label', 'tainacan'), 'type' => 'string', 'description' => __('The label for the attachments section in the item edition form', 'tainacan'), 'default' => __('Attachments', 'tainacan')], 'item_enable_attachments' => ['map' => 'meta', 'title' => __('Item attachments', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, each item can have a set of files attached to it, complementary to the item document.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_focus_mode' => ['map' => 'meta', 'title' => __('Metadata focus mode', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, a button can start a special navigation mode, that focus one metadatum per time in the item edition form.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_required_filter' => ['map' => 'meta', 'title' => __('Metadata required filter', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, a switch can be toggled to display only required metadata in the item edition form.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_searchbar' => ['map' => 'meta', 'title' => __('Metadata search bar', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, a search bar can be used for filtering the list of metadata in the item edition form.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_collapses' => ['map' => 'meta', 'title' => __('Metadata collapses', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, each metadata in the item form will be wrapped in a collapsable component.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_metadata_enumeration' => ['map' => 'meta', 'title' => __('Metadata enumeration', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the metadata sections and their metadata in the item form will be enumerated automatically.', 'tainacan'), 'default' => 'no', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])], 'item_enable_document_content_editing' => ['map' => 'meta', 'title' => __('Document content editing', 'tainacan'), 'type' => 'string', 'description' => __('If enabled, the item edition form shows controls to view, extract and edit the textual content stored from item documents for use in search.', 'tainacan'), 'default' => 'yes', 'on_error' => __('Value should be yes or no', 'tainacan'), 'enum' => ['yes', 'no'], 'validation' => v::stringType()->in(['yes', 'no'])]]` |  | 
+`\Tainacan\Exposers\Mappers\Dublin_Core::XML_DC_NAMESPACE` |  | 
 
-Source: [class-tainacan-collections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php), [line 83](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php#L83-L584)
+Source: [class-tainacan-oai-pmh.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php), [line 18](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php#L18-L34)
 
 ---------------------------------
 <br>
 
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
-
-*fetch collection based on ID or WP_Query args*
-
-Collections are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Collection object.  But if the post is not found or
-does not match the entity post type, it will return an empty array
+## `tainacan-oai-pmh-root` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$args` | `array` | WP_Query args \|\| int $args the collection id
-`'collections'` |  | 
+`$xml` |  | 
 
-Source: [class-tainacan-collections.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php), [line 667](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-collections.php#L667-L711)
+Source: [class-tainacan-oai-pmh.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php), [line 35](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-oai-pmh.php#L35-L35)
 
 ---------------------------------
 <br>
 
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+## `tainacan-exposer-numeric-item-prefix` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`__('item', 'tainacan') . '-'` |  | 
+`get_class($this)` |  | 
+
+Source: [class-tainacan-xml.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-xml.php), [line 59](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-xml.php#L59-L59)
+
+---------------------------------
+<br>
+
+## `tainacan-exposer-html` <!-- {docsify-ignore} -->
 
 *{@inheritDoc}*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the metadata', 'tainacan'), 'on_error' => __('The name should be a text value and not empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'slug' => ['map' => 'post_name', 'title' => __('Slug', 'tainacan'), 'type' => 'string', 'description' => __('A unique and sanitized string representation of the metadata', 'tainacan')], 'order' => ['map' => 'menu_order', 'title' => __('Order', 'tainacan'), 'type' => ['string', 'integer'], 'description' => __('Metadata order. This metadata will be used if collections were manually ordered.', 'tainacan'), 'on_error' => __('The menu order should be a numeric value', 'tainacan')], 'parent' => ['map' => 'post_parent', 'title' => __('Parent', 'tainacan'), 'type' => 'integer', 'description' => __('Parent metadata', 'tainacan'), 'default' => 0], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The metadatum description. This may provide information on how to fill this metadatum, which will appear inside a tooltip alongside the input label, or below it.', 'tainacan'), 'default' => ''], 'description_bellow_name' => [
-    'map' => 'meta',
-    'title' => __('Description below name', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Whether the metadatum description should be displayed below the input label instead of inside a tooltip.', 'tainacan'),
-    'on_error' => __('Please set the "Description below name" value as "yes" or "no"', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'no',
-], 'placeholder' => ['map' => 'meta', 'title' => __('Placeholder', 'tainacan'), 'type' => 'string', 'description' => __('The metadatum placeholder. This is a simple message that will appear inside textual input and may indicate to the user what kind of information is expected.', 'tainacan'), 'default' => ''], 'metadata_type' => ['map' => 'meta', 'title' => __('Type', 'tainacan'), 'type' => 'string', 'description' => __('The metadata type class name, such as Tainacan\\Metadata_Types\\Core_Title', 'tainacan'), 'on_error' => __('Metadata type is empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'required' => [
-    'map' => 'meta',
-    'title' => __('Required', 'tainacan'),
-    'type' => 'string',
-    'description' => __('The metadata is required. All items in this collection must fill this field', 'tainacan'),
-    'on_error' => __('The metadata content is invalid', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'no',
-], 'collection_key' => [
-    'map' => 'meta',
-    'title' => __('Unique value across items', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Metadata value should be unique accross all items in this collection', 'tainacan'),
-    'on_error' => __('You cannot have two items with the same value for this metadatum', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'no',
-], 'multiple' => [
-    'map' => 'meta',
-    'title' => __('Multiple', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Allow items to have more than one value for this metadatum', 'tainacan'),
-    'on_error' => __('Invalid multiple metadata', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no. It cant be multiple if its collection_key
-    'enum' => ['yes', 'no'],
-    'default' => 'no',
-], 'cardinality' => ['map' => 'meta', 'title' => __('Maximum number of values', 'tainacan'), 'type' => ['string', 'number'], 'description' => __('Limit the amount of possible metadata values', 'tainacan'), 'on_error' => __('This number of multiple metadata is not allowed', 'tainacan')], 'default_value' => ['map' => 'meta', 'title' => __('Default value', 'tainacan'), 'type' => 'string', 'description' => __('The default value for the metadata', 'tainacan')], 'metadata_type_options' => [
-    // not showed in form
-    'map' => 'meta',
-    'title' => __('Metadata type options', 'tainacan'),
-    'type' => ['array', 'object'],
-    'items' => ['type' => ['array', 'string', 'integer', 'object']],
-    'description' => __('Specific options for metadata type', 'tainacan'),
-], 'collection_id' => [
-    // not showed in form
-    'map' => 'meta',
-    'title' => __('Collection', 'tainacan'),
-    'type' => ['integer', 'string'],
-    'description' => __('The collection ID', 'tainacan'),
-], 'accept_suggestion' => ['map' => 'meta', 'title' => __('Metadata Value Accepts Suggestions', 'tainacan'), 'type' => 'boolean', 'description' => __('Allow community to suggest different values for the metadata', 'tainacan'), 'default' => false, 'validation' => v::boolType()], 'exposer_mapping' => [
-    'map' => 'meta',
-    'title' => __('Relationship metadata mapping', 'tainacan'),
-    'type' => ['array', 'object', 'string'],
-    'items' => ['type' => ['array', 'string', 'integer', 'object']],
-    'description' => __('The metadata mapping options. Metadata can be configured to match another type of data distribution.', 'tainacan'),
-    'on_error' => __('Invalid Metadata Mapping', 'tainacan'),
-    //'validation' =>  v::arrayType(),
-    'default' => [],
-], 'display' => ['map' => 'meta', 'title' => __('Display', 'tainacan'), 'type' => 'string', 'validation' => v::stringType()->in(['yes', 'no', 'never']), 'enum' => ['yes', 'no', 'never'], 'description' => __('Display by default on listing or do not display or never display.', 'tainacan'), 'default' => 'no'], 'html_formatting' => ['map' => 'meta', 'title' => __('HTML formatting', 'tainacan'), 'type' => 'string', 'validation' => v::stringType()->in(['inline', 'list']), 'enum' => ['inline', 'list'], 'description' => __('How to display multiple values: inline with separators or as a list. Only applies when the metadatum allows multiple values.', 'tainacan'), 'default' => 'inline'], 'allow_advanced_search' => ['map' => 'meta', 'title' => __('Offer on advanced search', 'tainacan'), 'type' => 'string', 'validation' => v::stringType()->in(['yes', 'no', 'default']), 'enum' => ['yes', 'no', 'default'], 'description' => __('Offer this metadata by default on advanced search, offer it but not by default, or never offer it.', 'tainacan'), 'default' => 'yes'], 'semantic_uri' => ['map' => 'meta', 'title' => __('The semantic metadatum description URI', 'tainacan'), 'type' => 'string', 'validation' => v::optional(v::url()), 'description' => __('The semantic metadatum description URI like: ', 'tainacan') . 'https://schema.org/URL', 'default' => ''], 'repository_level' => [
-    'map' => 'meta',
-    'title' => __('Repository metadata', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Makes this metadatum a repository level metadatum instead of collection metadatum', 'tainacan'),
-    'on_error' => __('Invalid value for repository metadata', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    'enum' => ['yes', 'no'],
-    // yes or no. It cant be multiple if its collection_key
-    'default' => 'no',
-], 'metadata_section_id' => ['map' => 'meta_multi', 'title' => __('Metadata section', 'tainacan'), 'type' => ['integer', 'string', 'array'], 'description' => __('The metadata section ID', 'tainacan'), 'default' => \Tainacan\Entities\Metadata_Section::$default_section_slug]]` |  | 
+`$html` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 42](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L42-L246)
+Source: [class-tainacan-html.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php), [line 23](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php#L23-L85)
 
 ---------------------------------
 <br>
 
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
-
-*fetch metadatum based on ID or WP_Query args*
-
-metadatum are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Metadatum object.  But if the post is not found or
-does not match the entity post type, it will return an empty array
+## `tainacan-exposer-numeric-item-prefix` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$args` | `array` | WP_Query args \|\| int $args the metadatum id
-`'metadata'` |  | 
+`__('item', 'tainacan') . '-'` |  | 
+`get_class($this)` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 340](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L340-L389)
+Source: [class-tainacan-html.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php), [line 102](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-html.php#L102-L102)
 
 ---------------------------------
 <br>
 
-## `tainacan-fetch-all-metadatum-values` <!-- {docsify-ignore} -->
+## `tainacan-exporser-type-mappers` <!-- {docsify-ignore} -->
 
-*Return all possible values for a metadatum*
-
-Each metadata is a label with the metadatum name and the value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in the 'metadata' argument, it returns only one metadata, otherwise
-it returns all metadata
+*Return list of supported mappers for this type*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`null` |  | 
-`$metadatum` |  | 
-`$args` | `array\|string` | {<br>    Optional. Array or string of arguments.<br><br>	@type mixed		 $collection_id				The collection ID you want to consider or null for all collections. If a collectoin is set<br>												then only values applied to items in this collection will be returned<br><br>    @type int		 $number					The number of values to return (for pagination). Default empty (unlimited)<br><br>    @type int		 $offset					The offset (for pagination). Default 0<br><br>    @type array\|bool $items_filter				Array in the same format used in @see \Tainacan\Repositories\Items::fetch(). It will filter the results to only return values used in the items inside this criteria. If false, it will return all values, even unused ones. Defatul [] (all items)<br><br>    @type array		 $include					Array if ids to be included in the result. Default [] (nothing)<br><br>    @type array		 $search					String to search. It will only return values that has this string. Default '' (nothing)<br><br>    @type array		 $parent_id					Used by taxonomy metadata. The ID of the parent term to retrieve terms from. Default 0<br><br>    @type bool		 $count_items				Include the count of items that can be found in each value (uses $items_filter as well). Default false<br><br>    @type string   	 $last_term					The last term returned when using a elasticsearch for calculates the facet.<br><br>}
+`$this->mappers` |  | 
+`$this` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1239](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1239-L1332)
+Source: [class-tainacan-exposer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposer.php), [line 83](https://github.com/tainacan/tainacan/blob/master/src/classes/exposers/class-tainacan-exposer.php#L83-L88)
 
 ---------------------------------
 <br>
 
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
+## `tainacan-blocks-available-blocks` <!-- {docsify-ignore} -->
+
+*Filter the block list to allow plugins to completely remove blocks.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`'>'` |  | 
+`self::$blocks` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1505](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1505-L1505)
+Source: [class-tainacan-gutenberg-blocks.php](https://github.com/tainacan/tainacan/blob/master/src/views/gutenberg-blocks/class-tainacan-gutenberg-blocks.php), [line 251](https://github.com/tainacan/tainacan/blob/master/src/views/gutenberg-blocks/class-tainacan-gutenberg-blocks.php#L251-L260)
 
 ---------------------------------
 <br>
 
-## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
+## `tainacan-admin-extra-request-options` <!-- {docsify-ignore} -->
 
-*Return all possible values for a metadatum*
-
-Each metadata is a label with the metadatum name and the value.
-
-If an ID, a slug or a Tainacan\Entities\Metadatum object is passed in the 'metadata' argument, it returns only one metadata, otherwise
-it returns all metadata
+*get_admin_js_localization_params is used to build the JS tainacan_plugin global object that serves as a
+bridge between PHP and JS. Not every page needs it but they can call it to add their own data to the object.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$name` |  | 
+`$admin_request_options` |  | 
 
-Source: [class-tainacan-metadata.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php), [line 1239](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-metadata.php#L1239-L1618)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 282](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L282-L433)
 
 ---------------------------------
 <br>
 
-## `tainacan-get-map-{$entity}` <!-- {docsify-ignore} -->
+## `tainacan-navigation-logo-use-white` <!-- {docsify-ignore} -->
 
-*Repository for managing Tainacan filters.*
-
-Handles all database operations for collection filters including creation,
-updates, deletion, and querying with proper validation and logging.
+*Tweaks the navigation logo to use white, monochrome version*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['name' => ['map' => 'post_title', 'title' => __('Name', 'tainacan'), 'type' => 'string', 'description' => __('Name of the filter', 'tainacan'), 'on_error' => __('The filter name should be a text value and not empty', 'tainacan'), 'validation' => v::stringType()->notEmpty()], 'order' => ['map' => 'menu_order', 'title' => __('Order', 'tainacan'), 'type' => ['string', 'integer'], 'description' => __('Filter order. This metadata is used if filters were manually ordered.', 'tainacan'), 'validation' => ''], 'description' => ['map' => 'post_content', 'title' => __('Description', 'tainacan'), 'type' => 'string', 'description' => __('The filter description', 'tainacan'), 'validation' => '', 'default' => ''], 'filter_type_options' => ['map' => 'meta', 'title' => __('Filter type options', 'tainacan'), 'type' => ['array', 'object'], 'items' => ['type' => ['array', 'string', 'integer', 'object']], 'description' => __('The filter type options', 'tainacan'), 'validation' => ''], 'filter_type' => ['map' => 'meta', 'title' => __('Type', 'tainacan'), 'type' => 'string', 'description' => __('The filter type class name, such as filter_type: Tainacan\\Filter_Types\\Checkbox', 'tainacan'), 'validation' => ''], 'initial_display' => ['map' => 'meta', 'title' => __('Initial display', 'tainacan'), 'type' => 'string', 'description' => __('Controls how the filter starts in the faceted search: shown by default, collapsed until the user expands it, or hidden until the user adds it from the "Add filters" control.', 'tainacan'), 'on_error' => __('Please set the "Initial display" value as "default", "collapsed" or "hidden"', 'tainacan'), 'validation' => v::stringType()->in(['default', 'collapsed', 'hidden']), 'enum' => ['default', 'collapsed', 'hidden'], 'default' => 'default'], 'display_in_repository_level_lists' => [
-    'map' => 'meta',
-    'title' => __('Display in repository level lists', 'tainacan'),
-    'type' => 'string',
-    'description' => __('With this option enabled, the filter will appear even in repository level items lists, such as the complete items list and the term items list.', 'tainacan'),
-    'on_error' => __('Please set the "Display in repository level lists" value as "yes" or "no"', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'no',
-], 'collection_id' => ['map' => 'meta', 'title' => __('Collection', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('The collection ID', 'tainacan'), 'validation' => ''], 'metadatum_id' => ['map' => 'meta', 'title' => __('Metadata', 'tainacan'), 'type' => 'integer', 'description' => __('Filter metadata', 'tainacan'), 'validation' => ''], 'max_options' => ['map' => 'meta', 'title' => __('Max of options', 'tainacan'), 'type' => ['integer', 'string'], 'description' => __('The maximum number of options to be loaded by default on the filter.', 'tainacan'), 'validation' => '', 'default' => 4], 'placeholder' => ['map' => 'meta', 'title' => __('Placeholder', 'tainacan'), 'type' => 'string', 'description' => __('The filter input placeholder. This is a simple message that will appear inside textual input and may indicate to the user what kind of information is expected.', 'tainacan'), 'default' => ''], 'description_bellow_name' => [
-    'map' => 'meta',
-    'title' => __('Description below name', 'tainacan'),
-    'type' => 'string',
-    'description' => __('Whether the filter description should be displayed below the input label instead of inside a tooltip.', 'tainacan'),
-    'on_error' => __('Please set the "Description below name" value as "yes" or "no"', 'tainacan'),
-    'validation' => v::stringType()->in(['yes', 'no']),
-    // yes or no
-    'enum' => ['yes', 'no'],
-    'default' => 'no',
-]]` |  | 
+`false` |  | 
 
-**Changelog**
-
-Version | Description
-------- | -----------
-`1.0.0` | 
-
-Source: [class-tainacan-filters.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php), [line 10](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php#L10-L129)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 590](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L590-L597)
 
 ---------------------------------
 <br>
 
-## `tainacan-fetch-args` <!-- {docsify-ignore} -->
+## `tainacan-navigation-logo` <!-- {docsify-ignore} -->
 
-*fetch filter based on ID or WP_Query args*
-
-Filters are stored as posts. Check WP_Query docs
-to learn all args accepted in the $args parameter (@see https://developer.wordpress.org/reference/classes/wp_query/)
-You can also use a mapped property, such as name and description, as an argument and it will be mapped to the
-appropriate WP_Query argument
-
-If a number is passed to $args, it will return a \Tainacan\Entities\Filter object.  But if the post is not found or
-does not match the entity post type, it will return an empty array
+*Filter the navigation logo*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$args` | `array` | WP_Query args \|\| int $args the filter id
-`'filters'` |  | 
+`plugin_dir_url(__DIR__) . '/assets/images/' . ($navigation_logo_use_white ? 'tainacan_logo_header_white.svg' : 'tainacan_logo_header.svg')` |  | 
 
-Source: [class-tainacan-filters.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php), [line 226](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-filters.php#L226-L265)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 599](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L599-L609)
 
 ---------------------------------
 <br>
 
-## `tainacan-admin-hooks-positions` <!-- {docsify-ignore} -->
+## `tainacan-navigation-logo-icon` <!-- {docsify-ignore} -->
+
+*Filter the navigation logo icon*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['begin-left', 'begin-right', 'end-left', 'end-right']` |  | 
+`plugin_dir_url(__DIR__) . '/assets/images/' . ($navigation_logo_use_white ? 'tainacan_logo_symbol.svg' : 'tainacan_logo_icon.svg')` |  | 
 
-Source: [class-tainacan-admin-hooks.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php), [line 21](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php#L21-L21)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 611](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L611-L621)
 
 ---------------------------------
 <br>
 
-## `tainacan-admin-hooks-contexts` <!-- {docsify-ignore} -->
+## `tainacan_admin_breadcrumbs` <!-- {docsify-ignore} -->
+
+*Allows external plugins to add breadcrumbs to the Tainacan admin pages.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['collection', 'metadatum', 'item', 'taxonomy', 'term', 'filter', 'role', 'metadataSection']` |  | 
+`$breadcrumbs` |  | 
 
-Source: [class-tainacan-admin-hooks.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php), [line 25](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php#L25-L25)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 740](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L740-L743)
 
 ---------------------------------
 <br>
 
-## `editable_slug` <!-- {docsify-ignore} -->
+## `tainacan-admin-ui-options` <!-- {docsify-ignore} -->
 
-*This filter is documented in wp-admin/edit-tag-form.php*
+*admin_init_ui_options is a filter that sets the admin UI options for the current user,
+based on his/her role.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$uri` |  | 
-`$post` |  | 
+`array_merge(self::$admin_ui_options, $sanitized_get)` |  | 
 
-Source: [class-tainacan-admin.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php), [line 421](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php#L421-L422)
+Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 822](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L822-L873)
 
 ---------------------------------
 <br>
 
-## `editable_slug` <!-- {docsify-ignore} -->
+## `tainacan-item-metadata-get-value-as-html--type-textarea` <!-- {docsify-ignore} -->
+
+*Filter the HTML representation of the value of a textarea metadatum*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$post->post_name` |  | 
-`$post` |  | 
+`force_balance_tags($return)` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
-Source: [class-tainacan-admin.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php), [line 429](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php#L429-L429)
+Source: [class-tainacan-textarea.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/textarea/class-tainacan-textarea.php), [line 107](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/textarea/class-tainacan-textarea.php#L107-L115)
 
 ---------------------------------
 <br>
@@ -4823,14 +4886,29 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private']` |  | 
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 233](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L233-L233)
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 142](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L142-L142)
 
 ---------------------------------
 <br>
 
-## `tainacan-item-metadata-get-value-as-html--type-taxonomy` <!-- {docsify-ignore} -->
+## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
 
-*Filter the HTML representation of the value of a taxonomy metadatum*
+*Get the value as a HTML string*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$name` |  | 
+`$this` |  | 
+
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 152](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L152-L166)
+
+---------------------------------
+<br>
+
+## `tainacan-item-metadata-get-value-as-html--type-user` <!-- {docsify-ignore} -->
+
+*Filter the HTML representation of the value of a user metadatum*
 
 
 Argument | Type | Description
@@ -4838,14 +4916,27 @@ Argument | Type | Description
 `$return` | `string` | The HTML representation of the value
 `$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 421](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L421-L429)
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 186](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L186-L194)
+
+---------------------------------
+<br>
+
+## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$name` |  | 
+`$this` |  | 
+
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 213](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L213-L213)
 
 ---------------------------------
 <br>
 
 ## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
 
-*Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.*
+*Display names joined by the plain multivalue separator.*
 
 
 Argument | Type | Description
@@ -4853,33 +4944,37 @@ Argument | Type | Description
 `$return` |  | 
 `$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 432](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L432-L452)
+Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 197](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L197-L223)
 
 ---------------------------------
 <br>
 
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
+## `tainacan-item-metadata-get-value-as-html--type-date` <!-- {docsify-ignore} -->
+
+*Filter the HTML representation of the value of a date metadatum*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`' > '` |  | 
+`$return` | `string` | The HTML representation of the value
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 466](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L466-L496)
+Source: [class-tainacan-date.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php), [line 121](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php#L121-L129)
 
 ---------------------------------
 <br>
 
-## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
+## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
 
-*Class TainacanMetadatumType*
+*Formatted dates joined by the plain multivalue separator.*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`'<span class="hierarchy-separator"> > </span>'` |  | 
+`$return` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
 
-Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L11-L655)
+Source: [class-tainacan-date.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php), [line 132](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php#L132-L156)
 
 ---------------------------------
 <br>
@@ -4972,21 +5067,6 @@ Source: [class-tainacan-relationship.php](https://github.com/tainacan/tainacan/b
 ---------------------------------
 <br>
 
-## `tainacan-item-metadata-get-value-as-html--type-text` <!-- {docsify-ignore} -->
-
-*Filter the HTML representation of the value of a text metadatum*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`force_balance_tags($return)` |  | 
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
-
-Source: [class-tainacan-text.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/text/class-tainacan-text.php), [line 96](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/text/class-tainacan-text.php#L96-L104)
-
----------------------------------
-<br>
-
 ## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
 
 
@@ -4994,29 +5074,14 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private']` |  | 
 
-Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 142](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L142-L142)
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 233](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L233-L233)
 
 ---------------------------------
 <br>
 
-## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
+## `tainacan-item-metadata-get-value-as-html--type-taxonomy` <!-- {docsify-ignore} -->
 
-*Get the value as a HTML string*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$name` |  | 
-`$this` |  | 
-
-Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 152](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L152-L166)
-
----------------------------------
-<br>
-
-## `tainacan-item-metadata-get-value-as-html--type-user` <!-- {docsify-ignore} -->
-
-*Filter the HTML representation of the value of a user metadatum*
+*Filter the HTML representation of the value of a taxonomy metadatum*
 
 
 Argument | Type | Description
@@ -5024,27 +5089,14 @@ Argument | Type | Description
 `$return` | `string` | The HTML representation of the value
 `$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
-Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 186](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L186-L194)
-
----------------------------------
-<br>
-
-## `tainacan-item-get-author-name` <!-- {docsify-ignore} -->
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$name` |  | 
-`$this` |  | 
-
-Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 213](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L213-L213)
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 421](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L421-L429)
 
 ---------------------------------
 <br>
 
 ## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
 
-*Display names joined by the plain multivalue separator.*
+*Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.*
 
 
 Argument | Type | Description
@@ -5052,79 +5104,33 @@ Argument | Type | Description
 `$return` |  | 
 `$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
 
-Source: [class-tainacan-user.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php), [line 197](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/user/class-tainacan-user.php#L197-L223)
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 432](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L432-L452)
 
 ---------------------------------
 <br>
 
-## `tainacan-item-metadata-get-value-as-string--type-geocoordinate` <!-- {docsify-ignore} -->
-
-*Filter the STRING representation of the value of a geocoordinate metadatum*
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`$return` | `string` | The STRING representation of the value
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
+`' > '` |  | 
 
-Source: [class-tainacan-geocoordinate.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php), [line 133](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php#L133-L141)
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 466](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L466-L496)
 
 ---------------------------------
 <br>
 
-## `tainacan-item-metadata-get-value-as-html--type-geocoordinate` <!-- {docsify-ignore} -->
+## `tainacan-terms-hierarchy-html-separator` <!-- {docsify-ignore} -->
 
-*Filter the HTML representation of the value of a geocoordinate metadatum*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$return` | `string` | The HTML representation of the value
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
-
-Source: [class-tainacan-geocoordinate.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php), [line 238](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php#L238-L246)
-
----------------------------------
-<br>
-
-## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+*Class TainacanMetadatumType*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['publish', 'future', 'private']` |  | 
+`'<span class="hierarchy-separator"> > </span>'` |  | 
 
-Source: [class-tainacan-geocoordinate.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php), [line 258](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php#L258-L258)
-
----------------------------------
-<br>
-
-## `tainacan-item-metadata-get-value-as-html--type-date` <!-- {docsify-ignore} -->
-
-*Filter the HTML representation of the value of a date metadatum*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$return` | `string` | The HTML representation of the value
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
-
-Source: [class-tainacan-date.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php), [line 121](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php#L121-L129)
-
----------------------------------
-<br>
-
-## `tainacan-item-metadata-get-value-as-string` <!-- {docsify-ignore} -->
-
-*Formatted dates joined by the plain multivalue separator.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$return` |  | 
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | 
-
-Source: [class-tainacan-date.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php), [line 132](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/date/class-tainacan-date.php#L132-L156)
+Source: [class-tainacan-taxonomy.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php), [line 11](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/taxonomy/class-tainacan-taxonomy.php#L11-L655)
 
 ---------------------------------
 <br>
@@ -5219,21 +5225,24 @@ Source: [class-tainacan-compound.php](https://github.com/tainacan/tainacan/blob/
 ---------------------------------
 <br>
 
-## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+## `tainacan-item-metadata-get-value-as-string--type-geocoordinate` <!-- {docsify-ignore} -->
+
+*Filter the STRING representation of the value of a geocoordinate metadatum*
 
 
 Argument | Type | Description
 -------- | ---- | -----------
-`['publish', 'future', 'private']` |  | 
+`$return` | `string` | The STRING representation of the value
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
-Source: [class-tainacan-core-description.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php), [line 89](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php#L89-L89)
+Source: [class-tainacan-geocoordinate.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php), [line 133](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php#L133-L141)
 
 ---------------------------------
 <br>
 
-## `tainacan-item-metadata-get-value-as-html--type-description` <!-- {docsify-ignore} -->
+## `tainacan-item-metadata-get-value-as-html--type-geocoordinate` <!-- {docsify-ignore} -->
 
-*Filter the HTML representation of the value of a core description metadatum*
+*Filter the HTML representation of the value of a geocoordinate metadatum*
 
 
 Argument | Type | Description
@@ -5241,22 +5250,7 @@ Argument | Type | Description
 `$return` | `string` | The HTML representation of the value
 `$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
 
-Source: [class-tainacan-core-description.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php), [line 143](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php#L143-L151)
-
----------------------------------
-<br>
-
-## `tainacan-item-metadata-get-value-as-html--type-textarea` <!-- {docsify-ignore} -->
-
-*Filter the HTML representation of the value of a textarea metadatum*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`force_balance_tags($return)` |  | 
-`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
-
-Source: [class-tainacan-textarea.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/textarea/class-tainacan-textarea.php), [line 107](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/textarea/class-tainacan-textarea.php#L107-L115)
+Source: [class-tainacan-geocoordinate.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php), [line 238](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php#L238-L246)
 
 ---------------------------------
 <br>
@@ -5268,7 +5262,22 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private']` |  | 
 
-Source: [class-tainacan-core-title.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-title/class-tainacan-core-title.php), [line 74](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-title/class-tainacan-core-title.php#L74-L74)
+Source: [class-tainacan-geocoordinate.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php), [line 258](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/geocoordinate/class-tainacan-geocoordinate.php#L258-L258)
+
+---------------------------------
+<br>
+
+## `tainacan-item-metadata-get-value-as-html--type-text` <!-- {docsify-ignore} -->
+
+*Filter the HTML representation of the value of a text metadatum*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`force_balance_tags($return)` |  | 
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
+
+Source: [class-tainacan-text.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/text/class-tainacan-text.php), [line 96](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/text/class-tainacan-text.php#L96-L104)
 
 ---------------------------------
 <br>
@@ -5354,7 +5363,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private']` |  | 
 
-Source: [class-tainacan-taxonomycheckbox.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/taxonomy/class-tainacan-taxonomycheckbox.php), [line 87](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/taxonomy/class-tainacan-taxonomycheckbox.php#L87-L87)
+Source: [class-tainacan-core-title.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-title/class-tainacan-core-title.php), [line 74](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-title/class-tainacan-core-title.php#L74-L74)
 
 ---------------------------------
 <br>
@@ -5366,7 +5375,22 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private']` |  | 
 
-Source: [class-tainacan-numerics-intersection.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/numerics-intersection/class-tainacan-numerics-intersection.php), [line 87](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/numerics-intersection/class-tainacan-numerics-intersection.php#L87-L87)
+Source: [class-tainacan-core-description.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php), [line 89](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php#L89-L89)
+
+---------------------------------
+<br>
+
+## `tainacan-item-metadata-get-value-as-html--type-description` <!-- {docsify-ignore} -->
+
+*Filter the HTML representation of the value of a core description metadatum*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$return` | `string` | The HTML representation of the value
+`$item_metadata` | `\Tainacan\Entities\Item_Metadata_Entity` | The Item_Metadata_Entity object
+
+Source: [class-tainacan-core-description.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php), [line 143](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/metadata-types/core-description/class-tainacan-core-description.php#L143-L151)
 
 ---------------------------------
 <br>
@@ -5402,7 +5426,19 @@ Argument | Type | Description
 -------- | ---- | -----------
 `['publish', 'future', 'private']` |  | 
 
-Source: [class-tainacan-dates-intersection.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/dates-intersection/class-tainacan-dates-intersection.php), [line 76](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/dates-intersection/class-tainacan-dates-intersection.php#L76-L76)
+Source: [class-tainacan-numerics-intersection.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/numerics-intersection/class-tainacan-numerics-intersection.php), [line 87](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/numerics-intersection/class-tainacan-numerics-intersection.php#L87-L87)
+
+---------------------------------
+<br>
+
+## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['publish', 'future', 'private']` |  | 
+
+Source: [class-tainacan-taxonomycheckbox.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/taxonomy/class-tainacan-taxonomycheckbox.php), [line 87](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/taxonomy/class-tainacan-taxonomycheckbox.php#L87-L87)
 
 ---------------------------------
 <br>
@@ -5415,6 +5451,70 @@ Argument | Type | Description
 `['publish', 'future', 'private']` |  | 
 
 Source: [class-tainacan-numeric.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/numeric/class-tainacan-numeric.php), [line 94](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/numeric/class-tainacan-numeric.php#L94-L94)
+
+---------------------------------
+<br>
+
+## `tainacan-status-require-validation` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['publish', 'future', 'private']` |  | 
+
+Source: [class-tainacan-dates-intersection.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/dates-intersection/class-tainacan-dates-intersection.php), [line 76](https://github.com/tainacan/tainacan/blob/master/src/views/admin/components/filter-types/dates-intersection/class-tainacan-dates-intersection.php#L76-L76)
+
+---------------------------------
+<br>
+
+## `tainacan-admin-hooks-positions` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['begin-left', 'begin-right', 'end-left', 'end-right']` |  | 
+
+Source: [class-tainacan-admin-hooks.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php), [line 21](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php#L21-L21)
+
+---------------------------------
+<br>
+
+## `tainacan-admin-hooks-contexts` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`['collection', 'metadatum', 'item', 'taxonomy', 'term', 'filter', 'role', 'metadataSection']` |  | 
+
+Source: [class-tainacan-admin-hooks.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php), [line 25](https://github.com/tainacan/tainacan/blob/master/src/views/admin/classes/hooks/class-tainacan-admin-hooks.php#L25-L25)
+
+---------------------------------
+<br>
+
+## `editable_slug` <!-- {docsify-ignore} -->
+
+*This filter is documented in wp-admin/edit-tag-form.php*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$uri` |  | 
+`$post` |  | 
+
+Source: [class-tainacan-admin.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php), [line 421](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php#L421-L422)
+
+---------------------------------
+<br>
+
+## `editable_slug` <!-- {docsify-ignore} -->
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$post->post_name` |  | 
+`$post` |  | 
+
+Source: [class-tainacan-admin.php](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php), [line 429](https://github.com/tainacan/tainacan/blob/master/src/views/admin/class-tainacan-admin.php#L429-L429)
 
 ---------------------------------
 <br>
@@ -6834,106 +6934,6 @@ Argument | Type | Description
 ]` |  | 
 
 Source: [tainacan-i18n.php](https://github.com/tainacan/tainacan/blob/master/src/views/tainacan-i18n.php), [line 5](https://github.com/tainacan/tainacan/blob/master/src/views/tainacan-i18n.php#L5-L1428)
-
----------------------------------
-<br>
-
-## `tainacan-blocks-available-blocks` <!-- {docsify-ignore} -->
-
-*Filter the block list to allow plugins to completely remove blocks.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`self::$blocks` |  | 
-
-Source: [class-tainacan-gutenberg-blocks.php](https://github.com/tainacan/tainacan/blob/master/src/views/gutenberg-blocks/class-tainacan-gutenberg-blocks.php), [line 251](https://github.com/tainacan/tainacan/blob/master/src/views/gutenberg-blocks/class-tainacan-gutenberg-blocks.php#L251-L260)
-
----------------------------------
-<br>
-
-## `tainacan-admin-extra-request-options` <!-- {docsify-ignore} -->
-
-*get_admin_js_localization_params is used to build the JS tainacan_plugin global object that serves as a
-bridge between PHP and JS. Not every page needs it but they can call it to add their own data to the object.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$admin_request_options` |  | 
-
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 282](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L282-L433)
-
----------------------------------
-<br>
-
-## `tainacan-navigation-logo-use-white` <!-- {docsify-ignore} -->
-
-*Tweaks the navigation logo to use white, monochrome version*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`false` |  | 
-
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 590](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L590-L597)
-
----------------------------------
-<br>
-
-## `tainacan-navigation-logo` <!-- {docsify-ignore} -->
-
-*Filter the navigation logo*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`plugin_dir_url(__DIR__) . '/assets/images/' . ($navigation_logo_use_white ? 'tainacan_logo_header_white.svg' : 'tainacan_logo_header.svg')` |  | 
-
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 599](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L599-L609)
-
----------------------------------
-<br>
-
-## `tainacan-navigation-logo-icon` <!-- {docsify-ignore} -->
-
-*Filter the navigation logo icon*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`plugin_dir_url(__DIR__) . '/assets/images/' . ($navigation_logo_use_white ? 'tainacan_logo_symbol.svg' : 'tainacan_logo_icon.svg')` |  | 
-
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 611](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L611-L621)
-
----------------------------------
-<br>
-
-## `tainacan_admin_breadcrumbs` <!-- {docsify-ignore} -->
-
-*Allows external plugins to add breadcrumbs to the Tainacan admin pages.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`$breadcrumbs` |  | 
-
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 740](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L740-L743)
-
----------------------------------
-<br>
-
-## `tainacan-admin-ui-options` <!-- {docsify-ignore} -->
-
-*admin_init_ui_options is a filter that sets the admin UI options for the current user,
-based on his/her role.*
-
-
-Argument | Type | Description
--------- | ---- | -----------
-`array_merge(self::$admin_ui_options, $sanitized_get)` |  | 
-
-Source: [class-tainacan-pages.php](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php), [line 822](https://github.com/tainacan/tainacan/blob/master/src/views/class-tainacan-pages.php#L822-L873)
 
 ---------------------------------
 <br>

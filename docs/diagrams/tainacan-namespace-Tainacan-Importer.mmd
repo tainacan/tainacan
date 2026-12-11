@@ -1,14 +1,14 @@
 classDiagram
     direction TB
-    class Term_Importer { }
-    class Importer { }
-    class Importer_Handler { }
-    class Oaipmh_Importer { }
-    class Youtube_Importer { }
     class CSV { }
-    class Background_Importer { }
-    class Test_Importer { }
     class Flickr_Importer { }
+    class Background_Importer { }
+    class Importer { }
+    class Oaipmh_Importer { }
+    class Test_Importer { }
+    class Importer_Handler { }
+    class Term_Importer { }
+    class Youtube_Importer { }
     Importer ..> Importer_Handler
     Importer <|-- CSV
     Importer <|-- Flickr_Importer

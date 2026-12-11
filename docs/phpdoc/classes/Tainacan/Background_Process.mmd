@@ -1,17 +1,36 @@
 classDiagram
     direction TB
-    class Async_Request {
+    class Background_Process {
+        #table : string
+        +ID : false
+        #ownership_lost : bool
         #prefix : string
         #action : string
-        #identifier : mixed
-        #data : array
+        #name : string
+        #default_max_retries : int
         +__construct()
-        +data(data)
-        +dispatch()
-        #get_query_args()
-        #get_query_url()
-        #get_post_args()
-        +maybe_handle()
+        +get_id()
+        +get_name()
+        +set_name(name)
+        +save(priority)
+        +update(key, batch)
+        +open(key)
+        +close(key, status)
+        #get_retry_state(key, status)
+        +delete(key)
+        #is_queue_empty()
+        #get_batch()
+        #get_batch_by_key(key)
+        #handle()
+        #owns_process(key)
+        #abort_worker_ownership_lost(key)
+        +delete_all_batches()
+        +kill_process()
+        #write_log_to_file(key, log, type)
+        #write_log(key, log)
+        #write_error_log(key, log)
+        -recursive_stingify_log_array(log, break)
+        -has_errors(key)
     }
     class Background_Process_Base {
         #action : string
@@ -53,37 +72,18 @@ classDiagram
         +cancel_process()
         +debug(message)
     }
-    class Background_Process {
-        #table : string
-        +ID : false
-        #ownership_lost : bool
+    class Async_Request {
         #prefix : string
         #action : string
-        #name : string
-        #default_max_retries : int
+        #identifier : mixed
+        #data : array
         +__construct()
-        +get_id()
-        +get_name()
-        +set_name(name)
-        +save(priority)
-        +update(key, batch)
-        +open(key)
-        +close(key, status)
-        #get_retry_state(key, status)
-        +delete(key)
-        #is_queue_empty()
-        #get_batch()
-        #get_batch_by_key(key)
-        #handle()
-        #owns_process(key)
-        #abort_worker_ownership_lost(key)
-        +delete_all_batches()
-        +kill_process()
-        #write_log_to_file(key, log, type)
-        #write_log(key, log)
-        #write_error_log(key, log)
-        -recursive_stingify_log_array(log, break)
-        -has_errors(key)
+        +data(data)
+        +dispatch()
+        #get_query_args()
+        #get_query_url()
+        #get_post_args()
+        +maybe_handle()
     }
     Async_Request <|-- Background_Process_Base
     Background_Process_Base <|-- Background_Process

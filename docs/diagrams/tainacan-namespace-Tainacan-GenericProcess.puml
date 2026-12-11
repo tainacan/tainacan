@@ -1,87 +1,4 @@
 @startuml class-diagram
-  class "Bulk_Edit_Process" as Bulk_Edit_Process {
-    -meta_key : 
-    -group_id : 
-    -items_repository : 
-    -metadatum_repository : 
-    -item_metadata_repository : 
-    -bulk_edit_data : 
-    +__construct(attributes)
-    +init_objects()
-    +create_bulk_edit(params)
-    +save_options(value)
-    +get_options()
-    +set_group_id(group_id)
-    +get_group_id()
-    +get_output()
-    -get_bulk_edit_collection_name()
-    -get_changed_metadata()
-    +set_bulk_edit_data(bulk_edit_data)
-    +get_bulk_edit_data()
-    -bulk_list_remove_item(item)
-    +add_control_metadata()
-    -get_total_items()
-    -bulk_list_get_item(count)
-    +main_process()
-    +finished()
-    -save_item_metadata(item_metadata, item)
-    -clear_value(item)
-    -set_value(item)
-    -get_parent_meta_id(item, metadatum)
-    -add_value(item)
-    -copy_value(item)
-    -remove_value(item)
-    -replace_value(item)
-    -trash_items(item)
-    -untrash_items(item)
-    -delete_items(item)
-    -set_status(item)
-    -set_comment_status(item)
-    -set_author_id(item)
-  }
-  class "Generic_Process_Handler" as Generic_Process_Handler {
-    #bg_process : Background_Generic_Process
-    -registered_process : 
-    -init()
-    +register_generic_processes()
-    +register_generic_process(process)
-    +add_to_queue(process_object, name)
-    +unregister_generic_process(slug)
-    +get_registered_generic_process()
-    +get_generic_process(slug)
-    +get_generic_process_by_object(process_object)
-    +initialize_generic_process(slug)
-    +save_process_instance(process)
-    +get_process_instance_by_session_id(session_id)
-    +delete_process_instance(process)
-  }
-  class "Background_Generic_Process" as Background_Generic_Process {
-    #action : string
-    +__construct()
-    +task(batch)
-  }
-  class "Management_Tools_Process\n<b>Background process that runs management commands (e.g. the legacy logs migration).</b>" as Management_Tools_Process {
-    -command : string|null
-    -command_args : array
-    +__construct(attributes)
-    {static} +get_commands()
-    {static} +find_command(id)
-    {static} +queue(command_id, args)
-    {static} +sanitize_args(command, args)
-    +init_objects()
-    +set_command(command)
-    +get_command()
-    +set_command_args(args)
-    +get_command_args()
-    +prepare_command()
-    -start_step_count(counter)
-    -add_processed(key, count)
-    +get_output()
-    +logs_migrate_step()
-    +logs_purge_step()
-    -get_batch_size()
-    -batch_result(done, processed, pending)
-  }
   class "Generic_Process" as Generic_Process {
     #id : identifier
     #steps : array
@@ -121,6 +38,89 @@
     +_to_Array(short)
     +finished()
     +run()
+  }
+  class "Management_Tools_Process\n<b>Background process that runs management commands (e.g. the legacy logs migration).</b>" as Management_Tools_Process {
+    -command : string|null
+    -command_args : array
+    +__construct(attributes)
+    {static} +get_commands()
+    {static} +find_command(id)
+    {static} +queue(command_id, args)
+    {static} +sanitize_args(command, args)
+    +init_objects()
+    +set_command(command)
+    +get_command()
+    +set_command_args(args)
+    +get_command_args()
+    +prepare_command()
+    -start_step_count(counter)
+    -add_processed(key, count)
+    +get_output()
+    +logs_migrate_step()
+    +logs_purge_step()
+    -get_batch_size()
+    -batch_result(done, processed, pending)
+  }
+  class "Background_Generic_Process" as Background_Generic_Process {
+    #action : string
+    +__construct()
+    +task(batch)
+  }
+  class "Generic_Process_Handler" as Generic_Process_Handler {
+    #bg_process : Background_Generic_Process
+    -registered_process : 
+    -init()
+    +register_generic_processes()
+    +register_generic_process(process)
+    +add_to_queue(process_object, name)
+    +unregister_generic_process(slug)
+    +get_registered_generic_process()
+    +get_generic_process(slug)
+    +get_generic_process_by_object(process_object)
+    +initialize_generic_process(slug)
+    +save_process_instance(process)
+    +get_process_instance_by_session_id(session_id)
+    +delete_process_instance(process)
+  }
+  class "Bulk_Edit_Process" as Bulk_Edit_Process {
+    -meta_key : 
+    -group_id : 
+    -items_repository : 
+    -metadatum_repository : 
+    -item_metadata_repository : 
+    -bulk_edit_data : 
+    +__construct(attributes)
+    +init_objects()
+    +create_bulk_edit(params)
+    +save_options(value)
+    +get_options()
+    +set_group_id(group_id)
+    +get_group_id()
+    +get_output()
+    -get_bulk_edit_collection_name()
+    -get_changed_metadata()
+    +set_bulk_edit_data(bulk_edit_data)
+    +get_bulk_edit_data()
+    -bulk_list_remove_item(item)
+    +add_control_metadata()
+    -get_total_items()
+    -bulk_list_get_item(count)
+    +main_process()
+    +finished()
+    -save_item_metadata(item_metadata, item)
+    -clear_value(item)
+    -set_value(item)
+    -get_parent_meta_id(item, metadatum)
+    -add_value(item)
+    -copy_value(item)
+    -remove_value(item)
+    -replace_value(item)
+    -trash_items(item)
+    -untrash_items(item)
+    -delete_items(item)
+    -set_status(item)
+    -set_comment_status(item)
+    -set_author_id(item)
   }
   Generic_Process <|-- Bulk_Edit_Process
   Generic_Process <|-- Management_Tools_Process
