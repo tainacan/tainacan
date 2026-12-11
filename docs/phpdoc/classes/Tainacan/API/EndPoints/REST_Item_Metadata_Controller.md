@@ -35,6 +35,8 @@ classDiagram
         +get_wp_query_params()
         +delete_item_permissions_check(request)
         +delete_item(request)
+        -read_parent_meta_id(body)
+        -rejected_parent_meta_id(item, metadatum, parent_meta_id)
         -get_metadata_value(is_multiple, value)
         +get_schema()
     }
@@ -284,6 +286,38 @@ public delete_item(mixed $request): mixed
 | Parameter  | Type      | Description |
 |------------|-----------|-------------|
 | `$request` | **mixed** |             |
+
+***
+
+### read_parent_meta_id
+
+```php
+private read_parent_meta_id(mixed $body): int|null
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description |
+|-----------|-----------|-------------|
+| `$body`   | **mixed** |             |
+
+***
+
+### rejected_parent_meta_id
+
+Reject a parent_meta_id that is not a compound row of this item.
+
+```php
+private rejected_parent_meta_id(\Tainacan\Entities\Item $item, \Tainacan\Entities\Metadatum $metadatum, int|null $parent_meta_id): \WP_REST_Response|null
+```
+
+**Parameters:**
+
+| Parameter         | Type                             | Description |
+|-------------------|----------------------------------|-------------|
+| `$item`           | **\Tainacan\Entities\Item**      |             |
+| `$metadatum`      | **\Tainacan\Entities\Metadatum** |             |
+| `$parent_meta_id` | **int\|null**                    |             |
 
 ***
 

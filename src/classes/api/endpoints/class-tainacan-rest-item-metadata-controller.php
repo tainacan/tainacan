@@ -245,10 +245,17 @@ class REST_Item_Metadata_Controller extends REST_Controller {
 			$item_id      = $request['item_id'];
 			$value        = $body['values'];
 			$metadatum_id = $request['metadatum_id'];
-			$parent_meta_id = isset( $body['parent_meta_id'] ) && $body['parent_meta_id'] > 0 ? $body['parent_meta_id'] : null;
+			$parent_meta_id = $this->read_parent_meta_id( $body );
 
 			$item  = $this->item_repository->fetch($item_id);
 			$metadatum = $this->metadatum_repository->fetch($metadatum_id);
+
+			if ( $item instanceof Entities\Item && $metadatum instanceof Entities\Metadatum ) {
+				$rejected_parent = $this->rejected_parent_meta_id( $item, $metadatum, $parent_meta_id );
+				if ( $rejected_parent ) {
+					return $rejected_parent;
+				}
+			}
 
 			$item_metadata = new Entities\Item_Metadata_Entity( $item, $metadatum, null, $parent_meta_id);
 
@@ -413,10 +420,17 @@ class REST_Item_Metadata_Controller extends REST_Controller {
 		if($body) {
 			$item_id  = $request['item_id'];
 			$metadatum_id = $request['metadatum_id'];
-			$parent_meta_id = isset( $body['parent_meta_id'] ) && $body['parent_meta_id'] > 0 ? $body['parent_meta_id'] : null;
+			$parent_meta_id = $this->read_parent_meta_id( $body );
 		
 			$item  = $this->item_repository->fetch( $item_id );
 			$metadatum = $this->metadatum_repository->fetch( $metadatum_id );
+
+			if ( $item instanceof Entities\Item && $metadatum instanceof Entities\Metadatum ) {
+				$rejected_parent = $this->rejected_parent_meta_id( $item, $metadatum, $parent_meta_id );
+				if ( $rejected_parent ) {
+					return $rejected_parent;
+				}
+			}
 
 			$item_metadata = new Entities\Item_Metadata_Entity( $item, $metadatum, null, $parent_meta_id);
 
@@ -440,6 +454,46 @@ class REST_Item_Metadata_Controller extends REST_Controller {
 				'error_message' => __('Request body is required', 'tainacan'),
 			], 400);
 		}
+	}
+
+	/**
+	 * @param mixed $body
+	 * @return int|null
+	 */
+	private function read_parent_meta_id( $body ) {
+		if ( ! is_array( $body ) || ! isset( $body['parent_meta_id'] ) || is_array( $body['parent_meta_id'] ) ) {
+			return null;
+		}
+		if ( ! is_numeric( $body['parent_meta_id'] ) ) {
+			return null;
+		}
+		$parent_meta_id = (int) $body['parent_meta_id'];
+		return $parent_meta_id > 0 ? $parent_meta_id : null;
+	}
+
+	/**
+	 * Reject a parent_meta_id that is not a compound row of this item.
+	 *
+	 * @param Entities\Item $item
+	 * @param Entities\Metadatum $metadatum
+	 * @param int|null $parent_meta_id
+	 * @return \WP_REST_Response|null
+	 */
+	private function rejected_parent_meta_id( Entities\Item $item, Entities\Metadatum $metadatum, $parent_meta_id ) {
+		if ( ! $parent_meta_id ) {
+			return null;
+		}
+		$meta_key = $this->item_metadata_repository->get_compound_parent_meta_key( $metadatum );
+		$owned = null;
+		if ( null !== $meta_key ) {
+			$owned = $this->item_metadata_repository->get_item_post_meta( $parent_meta_id, $item->get_id(), $meta_key );
+		}
+		if ( $owned ) {
+			return null;
+		}
+		return new \WP_REST_Response( [
+			'error_message' => __( 'The parent meta ID does not belong to this item.', 'tainacan' ),
+		], 403 );
 	}
 
 	private function get_metadata_value($is_multiple, $value) {

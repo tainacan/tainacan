@@ -1,7 +1,7 @@
 <template>
     <div class="table-container">
         <div
-                ref="masonryWrapper"
+                ref="tableWrapper"
                 class="table-wrapper">
 
             <!-- Empty result placeholder, rendered in the parent component -->
@@ -155,7 +155,11 @@ export default {
     ],
     data () {
         return {
-            masonry: false
+            masonry: false,
+            resizeObserver: null,
+            masonryResizeRafId: null,
+            masonryLastObservedWidth: undefined,
+            masonryPreviousObservedWidth: undefined,
         }
     },
     computed: {
@@ -171,27 +175,27 @@ export default {
                         if (this.masonry !== false)
                             this.masonry.destroy();
                         
+                        // Disable Outlayer's window resize; ResizeObserver handles
+                        // container width changes (including window resizes).
                         this.masonry = new Masonry( this.containerId ? ( '#' + this.containerId + ' .tainacan-records-container' ) : '.tainacan-records-container', {
                             itemSelector: '.tainacan-records-container>li',
                             columnWidth: '.tainacan-records-grid-sizer',
                             gutter: 30,
                             percentPosition: true,
-                            transitionDuration: '0.2s'
+                            transitionDuration: '0.2s',
+                            resize: false
                         });
                     });
                 }
             },
             immediate: true
-        },
-        filtersModalStateHasChanged: {
-            handler() {
-                if (this.masonry !== false)
-                    this.masonry.layout();
-            },
-            immediate: true
         }
     },
+    mounted() {
+        this.bindMasonryResizeObserver();
+    },
     beforeUnmount() {
+        this.unbindMasonryResizeObserver();
         if (this.masonry !== false)
             this.masonry.destroy();
     },
@@ -204,6 +208,75 @@ export default {
         getItemImageHeight(imageWidth, imageHeight) {  
             let itemWidth = 120;
             return (imageHeight*itemWidth)/imageWidth;
+        },
+        // Outlayer only listens to window resize; container queries change item
+        // widths when the list area resizes without a window event (#1405).
+        bindMasonryResizeObserver() {
+            const target = this.$refs.tableWrapper || this.$el;
+            if (!target)
+                return;
+
+            this.unbindMasonryResizeObserver();
+            this.masonryLastObservedWidth = undefined;
+            this.masonryPreviousObservedWidth = undefined;
+            this.resizeObserver = new ResizeObserver((entries) => {
+                const width = Math.round(entries[0].contentRect.width);
+                const previousWidth = this.masonryLastObservedWidth;
+
+                if (previousWidth === width)
+                    return;
+
+                // Skip scrollbar-threshold bounce: layout grows/shrinks the box
+                // by a few pixels and the next observation only reverses that.
+                if (
+                    previousWidth !== undefined &&
+                    this.masonryPreviousObservedWidth !== undefined
+                ) {
+                    const previousDelta = previousWidth - this.masonryPreviousObservedWidth;
+                    const currentDelta = width - previousWidth;
+                    const scrollbarBouncePx = 20;
+
+                    if (
+                        previousDelta !== 0 &&
+                        currentDelta !== 0 &&
+                        Math.sign(previousDelta) !== Math.sign(currentDelta) &&
+                        Math.abs(previousDelta) <= scrollbarBouncePx &&
+                        Math.abs(currentDelta) <= scrollbarBouncePx
+                    ) {
+                        this.masonryPreviousObservedWidth = previousWidth;
+                        this.masonryLastObservedWidth = width;
+                        return;
+                    }
+                }
+
+                this.masonryPreviousObservedWidth = previousWidth;
+                this.masonryLastObservedWidth = width;
+
+                // No instance yet: the constructor measures the current width.
+                // Once it exists, lay out on this change, including the first one.
+                if (this.masonry === false)
+                    return;
+
+                if (this.masonryResizeRafId !== null)
+                    cancelAnimationFrame(this.masonryResizeRafId);
+
+                this.masonryResizeRafId = requestAnimationFrame(() => {
+                    this.masonryResizeRafId = null;
+                    if (this.masonry !== false)
+                        this.masonry.layout();
+                });
+            });
+            this.resizeObserver.observe(target);
+        },
+        unbindMasonryResizeObserver() {
+            if (this.masonryResizeRafId !== null) {
+                cancelAnimationFrame(this.masonryResizeRafId);
+                this.masonryResizeRafId = null;
+            }
+            if (this.resizeObserver) {
+                this.resizeObserver.disconnect();
+                this.resizeObserver = null;
+            }
         }
     }
 }

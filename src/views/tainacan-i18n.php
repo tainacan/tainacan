@@ -828,10 +828,13 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_search'                             => __( 'Search', 'tainacan' ),
 	/* translators: Search box placeholder when results update on Enter key */
 	'instruction_search_and_press_enter'             => __( 'Type and press Enter...', 'tainacan' ),
+	/* translators: Search box placeholder when results update while typing */
+	'instruction_type_to_search'                     => __( 'Type to search...', 'tainacan' ),
 	'instruction_select_a_target_collection'         => __( 'Select a target collection.', 'tainacan' ),
 	'instruction_select_a_mapper'                    => __( 'Select a mapper', 'tainacan' ),
 	'instruction_select_an_importer_type'            => __( 'Select an importer from the options below:', 'tainacan' ),
 	'instruction_drop_file_or_click_to_upload'       => __( 'Drop your source file or click here to upload.', 'tainacan' ),
+	'instruction_drop_file_to_set_document'          => __( 'Drop the file here to set it as the item document.', 'tainacan' ),
 	'instruction_select_metadatum_type'              => __( 'Select a metadatum type', 'tainacan' ),
 	'instruction_configure_new_metadatum'            => __( 'Configure new metadatum', 'tainacan' ),
 	'instruction_configure_the_metadatum'            => __( 'Configure the metadatum', 'tainacan' ),
@@ -972,6 +975,17 @@ return apply_filters( 'tainacan-i18n', [
 	'info_item_deleted'                              => __( 'Item deleted.', 'tainacan' ),
 	'info_taxonomy_deleted'                          => __( 'Taxonomy deleted', 'tainacan' ),
 	'info_warning_attachment_delete'                 => __( 'Do you really want to delete this attachment?', 'tainacan' ),
+	'info_warning_document_replace'                  => __( 'This item already has a document. Do you really want to replace it with the dropped file?', 'tainacan' ),
+	'info_warning_only_first_file_used_as_document'  => __( 'Only one file can be the item document. The first dropped file was used.', 'tainacan' ),
+	'info_uploading_document'                        => __( 'Uploading document', 'tainacan' ),
+	'info_warning_document_upload_in_progress'       => __( 'The item document is still being uploaded. Please wait until it finishes before leaving or saving this item.', 'tainacan' ),
+	'info_warning_document_replace_pending'          => __( 'Please finish or cancel replacing the document before leaving or saving this item.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_empty_file_%s'                => __( '"%s" is empty. Please try another file.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_file_too_big_%s'              => __( '"%s" exceeds the maximum upload size for this site.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_file_type_not_allowed_%s'     => __( 'Sorry, you are not allowed to upload "%s" because of its file type.', 'tainacan' ),
 	/* translators: %s is the collection name */
 	'info_warning_collection_delete_%s'              => __( 'Do you really want to permanently delete the collection "%s"?', 'tainacan' ),
 	/* translators: %s is the collection name */

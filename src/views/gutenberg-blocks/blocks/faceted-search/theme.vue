@@ -66,7 +66,22 @@
                 v-if="!hideSearch"
                 class="search-control-item search-control-item--search">
             <div class="search-area">
+                <!-- Search-as-you-type: plain input (no multi-word dropdown; matching UX lives in empty state). -->
+                <b-input
+                        v-if="searchAsYouTypeEnabled"
+                        size="is-small"
+                        :placeholder="textualSearchPlaceholder"
+                        type="search"
+                        :aria-label="textualSearchPlaceholder"
+                        :model-value="searchQuery"
+                        :loading="isLoadingItems && !!(searchQuery || futureSearchQuery)"
+                        icon="magnify"
+                        :disabled="openAdvancedSearch"
+                        @update:model-value="typeFutureSearch"
+                        @keyup.enter="updateSearch()" />
+                <!-- Enter mode: dropdown explains matching, offers per-word mode and advanced search. -->
                 <b-dropdown
+                        v-else
                         ref="tainacan-textual-search-input"
                         :trigger-tabindex="-1"
                         class="tainacan-textual-search-input"
@@ -76,8 +91,9 @@
                     <template #trigger>
                         <b-input
                                 size="is-small"
-                                :placeholder="$i18n.get('instruction_search_and_press_enter')"
+                                :placeholder="textualSearchPlaceholder"
                                 type="search"
+                                :aria-label="textualSearchPlaceholder"
                                 :model-value="searchQuery"
                                 icon-right="magnify"
                                 icon-right-clickable
@@ -86,11 +102,11 @@
                                 @keyup.enter="updateSearch()"
                                 @icon-right-click="updateSearch()" />
                     </template>
-                    <b-dropdown-item 
+                    <b-dropdown-item
                             :focusable="false"
                             @click="updateSearch()">
                         <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
-                        <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(futureSearchQuery) : ('"' + futureSearchQuery + '"') }}.</em>
+                        <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(displayedSearchQuery) : ('"' + displayedSearchQuery + '"') }}.</em>
                     </b-dropdown-item>
                     <b-dropdown-item
                             v-if="!isPerWordSearchByDefault"
@@ -518,8 +534,6 @@
                 :custom-class="'tainacan-modal tainacan-form filters-menu' + (filtersAsModal ? ' filters-menu-modal' : '') + (displayFiltersHorizontally ? ' horizontal-filters' : '')"
                 :can-cancel="hideHideFiltersButton || !filtersAsModal ? ['x', 'outside'] : ['x', 'escape', 'outside']"
                 :close-button-aria-label="$i18n.get('close')"
-                @after-leave="filtersModalStateHasChanged = !filtersModalStateHasChanged"
-                @after-enter="filtersModalStateHasChanged = !filtersModalStateHasChanged"
                 @close="onFiltersModalClose()">
                 
             <!-- JS-side hook for extra form content -->
@@ -717,7 +731,6 @@
                     :displayed-metadata="displayedMetadata"
                     :should-hide-items-thumbnail="effectiveHideItemsThumbnail"
                     :items="items"
-                    :filters-modal-state-has-changed="filtersModalStateHasChanged"
                     :total-items="totalItems"
                     :is-loading="showLoading"
                     :enabled-view-modes="availableViewModes"
@@ -768,7 +781,7 @@
                                     <br>
                                     <b-checkbox 
                                             :model-value="isPerWordSearchMode"
-                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event); updateSearch();">
+                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event)">
                                         {{ $i18n.get('label_use_search_separated_words') }}
                                     </b-checkbox>
                                 </template>
@@ -831,6 +844,11 @@
     import { mapActions, mapGetters } from 'vuex';
     import qs from 'qs';
     import ItemsPagination from '../../../admin/components/search/items-pagination.vue';
+    import {
+        isSearchAsYouTypeEnabled,
+        shouldCommitSearchQuery,
+        createSearchAsYouTypeDebounce
+    } from '../../../admin/js/search-as-you-type.js';
 
     export default {
         name: 'ThemeSearch',
@@ -884,7 +902,7 @@
                 isLoadingItems: false,
                 isLoadingMetadata: false,
                 hasFiltered: false,
-                futureSearchQuery: '',
+                futureSearchQuery: null,
                 localDisplayedMetadata: [],
                 registeredViewModes: tainacan_plugin.registered_view_modes,
                 openAdvancedSearch: false,
@@ -904,8 +922,9 @@
                 latestPerPageAfterViewModeWithoutPagination: 12,
                 latestPageAfterViewModeWithoutPagination: 1,
                 hooks: {},
-                filtersModalStateHasChanged: false,
-                pendingInitialLoad: true
+                pendingInitialLoad: true,
+                searchAsYouTypeEnabled: isSearchAsYouTypeEnabled(),
+                debouncedUpdateSearch: null
             }
         },
         computed: {
@@ -963,6 +982,13 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
+            /**
+             * Typed draft when present; otherwise the committed search. Keeps the
+             * multi-word dropdown preview correct after Enter resets the draft to null.
+             */
+            displayedSearchQuery() {
+                return this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+            },
             hasExecutedSearchByMoreThanOneWord() {
                 return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
             },
@@ -980,6 +1006,11 @@
                     return modes;
 
                 return modes.filter((slug) => !this.registeredViewModes[slug] || !this.registeredViewModes[slug].requires_thumbnail);
+            },
+            textualSearchPlaceholder() {
+                return this.searchAsYouTypeEnabled
+                    ? this.$i18n.get('instruction_type_to_search')
+                    : this.$i18n.get('instruction_search_and_press_enter');
             }
         },
         watch: {
@@ -1139,9 +1170,15 @@
                 },
                 deep: true
             },
+            searchQuery() {
+                // Drop a stale draft when the committed search changes elsewhere
+                // (filter-tag clear, clear all, back button, or a finished SAYT commit).
+                this.futureSearchQuery = null;
+            },
             openAdvancedSearch(newValue){
                 if (newValue == false){
                     this.$eventBusSearchEmitter.emit('closeAdvancedSearch');
+                    this.futureSearchQuery = null;
 
                     if ( !this.isMobileScreen )
                         this.isFiltersModalActive = !this.startWithFiltersHidden;
@@ -1168,6 +1205,9 @@
         },
         created() {
             this.$userPrefs.init();
+            this.debouncedUpdateSearch = createSearchAsYouTypeDebounce( ( query ) => {
+                this.$eventBusSearch.setSearchQuery( query );
+            } );
             
             this.isRepositoryLevel = (this.collectionId == undefined || this.collectionId == '' || this.collectionId == null);
 
@@ -1330,6 +1370,9 @@
         },
         beforeUnmount() {
             this.removeEventListeners();
+
+            if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                this.debouncedUpdateSearch.cancel();
             
             // Removes intersection listener, if it was set up
             if (this.itemsListTopIntersectionObserver)
@@ -1491,7 +1534,13 @@
                 });
             },
             updateSearch() {
-                this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
+                if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                    this.debouncedUpdateSearch.cancel();
+
+                // null means the visitor has not typed yet — keep the committed URL/store query.
+                // '' means they cleared the field and want an empty search.
+                const query = this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+                this.$eventBusSearch.setSearchQuery( query == null ? '' : String( query ) );
             },
             /**
              * First items fetch must wait for fetch_only (set by prepareMetadata / addFetchOnly).
@@ -1858,15 +1907,35 @@
                 }
             },
             typeFutureSearch(value) {
-                this.futureSearchQuery = value;
-                
-                // If we have more than one word and the dropdown is not active, open it
-                if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                this.futureSearchQuery = value == null ? '' : String( value );
 
-                // If we don't have more than one word any more and the dropdown is still active, close it
-                if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                // Enter mode only: open/close the multi-word helper dropdown while typing.
+                if ( ! this.searchAsYouTypeEnabled ) {
+                    if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
+                    if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
+                    return;
+                }
+
+                if ( this.futureSearchQuery === '' ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    this.$eventBusSearch.setSearchQuery( '' );
+                    return;
+                }
+
+                if ( ! shouldCommitSearchQuery( this.futureSearchQuery ) ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    return;
+                }
+
+                this.debouncedUpdateSearch( this.futureSearchQuery );
             },
             /**
              * When the sort by dropdown is closed, we need to keep it open for the modal

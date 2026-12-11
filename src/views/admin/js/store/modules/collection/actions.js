@@ -161,7 +161,7 @@ export const deleteItem = ({ commit }, { itemId, isPermanently }) => {
  * Dispatches `collection/fetchCollections`.
  * @returns {*} Action result.
  */
-export const fetchCollections = ({commit} , { page, collectionsPerPage, status, contextEdit, order, orderby, search, collectionTaxonomies, authorid }) => {
+export const fetchCollections = ({commit} , { page, collectionsPerPage, status, contextEdit, order, orderby, search, collectionTaxonomies, authorid, cancelToken }) => {
     
     return new Promise((resolve, reject) => {
         let endpoint = '/collections?paged='+page+'&perpage='+collectionsPerPage;
@@ -205,7 +205,9 @@ export const fetchCollections = ({commit} , { page, collectionsPerPage, status, 
         if (authorid != '' && authorid != undefined)
             endpoint = endpoint + '&authorid=' + authorid;
 
-        axios.tainacanApi.get(endpoint)
+        const requestConfig = cancelToken ? { cancelToken } : undefined;
+
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let collections = res.data;
                 commit('setCollections', collections);
@@ -466,9 +468,7 @@ export const setItems = ({ commit }, items ) => {
  */
 export const sendAttachment = ( { commit }, { collection_id, file }) => {
     return new Promise(( resolve, reject ) => {
-        axios.wpApi.post('/media/?post=' + collection_id, file, {
-            headers: { 'Content-Disposition': 'attachment; filename=' + file.name }
-        })
+        axios.uploadMediaFile({ file, postId: collection_id })
             .then( res => {
                 let attachment = res.data;
                 commit('setSingleAttachment', attachment);
@@ -580,9 +580,7 @@ export const fetchPage = ({}, pageId ) => {
  */
 export const sendFile = ( { commit }, {itemId, file } ) => {
     return new Promise(( resolve, reject ) => {
-        axios.wpApi.post('/media/?post=' + itemId, file, {
-            headers: { 'Content-Disposition': 'attachment; filename=' + file.name },
-        })
+        axios.uploadMediaFile({ file, postId: itemId })
             .then( res => {
                 let file = res.data;
                 commit('setSingleFile', file);

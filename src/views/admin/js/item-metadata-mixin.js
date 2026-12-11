@@ -5,7 +5,7 @@ export const itemMetadataMixin = {
         this.$emitter.on('removeCompoundGroup', this.removeItemMetadataGroup);
         this.$emitter.on('updateValueFromCompound', this.updateItemMetadataValue);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.$emitter.off('removeCompoundGroup', this.removeItemMetadataGroup);
         this.$emitter.off('updateValueFromCompound', this.updateItemMetadataValue);
     },

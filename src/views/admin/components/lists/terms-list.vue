@@ -3,15 +3,16 @@
 
         <div class="search-and-selection-control"> 
 
-            <!-- Search input -->
+            <!-- Search input (always search-as-you-type; match SAYT icon + spinner) -->
             <b-field class="is-clearfix terms-search">
                 <b-input
                         v-model="searchString"
                         expanded
                         autocomplete="on"
-                        :placeholder="$i18n.get('instruction_search')"
-                        :aria-name="$i18n.get('instruction_search')"
-                        icon-right="magnify"
+                        :placeholder="$i18n.get('instruction_type_to_search')"
+                        :aria-label="$i18n.get('instruction_type_to_search')"
+                        icon="magnify"
+                        :loading="isSearchingTerms"
                         type="search" />
             </b-field>
             
@@ -125,6 +126,7 @@
                 :selected-column-index="selectedColumnIndex"
                 @on-update-selected-terms="(newSelected) => selected = newSelected"
                 @on-update-selected-column-index="(newColumnSelected) => { selectedColumnIndex = newColumnSelected.index; selectedColumnObject = newColumnSelected.object; }"
+                @searching="(isSearching) => isSearchingTerms = isSearching"
             />
     </div>
 </template>
@@ -147,7 +149,8 @@ export default {
             searchString: '',
             selected: [],
             selectedColumnIndex: -1,
-            selectedColumnObject: null
+            selectedColumnObject: null,
+            isSearchingTerms: false
         }
     },
     computed: {

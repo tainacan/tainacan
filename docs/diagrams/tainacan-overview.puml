@@ -44,13 +44,15 @@
     -query_instance : WP_Query
     -taxonomies : array
     -relationships : array
+    -metadata_ids : int[]
     -is_tainacan_search : bool
     -is_inner_query : bool
     +__construct(ajax_query)
     +search_hooks()
     +get_search_terms()
     +init_tainacan_search_vars()
-    -get_searchable_taxonomies(collection_id)
+    -get_searchable_metadata(collection_id)
+    -get_searchable_taxonomies(metadata)
     +get_where_to_title_and_content()
     +get_where_to_term_taxonomies()
     +get_where_to_postmeta()
@@ -191,10 +193,15 @@
       +save_core_metadatum_value(item_metadata)
       #sanitize_item_metadata_value(item_metadata, value)
       +save_terms_metadatum_value(item_metadata)
+      +get_compound_parent_meta_key(metadatum)
+      +get_item_post_meta(meta_id, item_id, meta_key)
+      -join_unique_compound_value(item_metadata)
+      -remove_child_from_other_compound_values(item_metadata)
       +upclean_compound_value(item_metadata)
       +add_compound_value(item_metadata, meta_id)
       +delete_metadata(item_metadata)
-      +remove_compound_value(parent_meta_id)
+      +remove_compound_value(parent_meta_id, item_id, meta_key)
+      -is_compound_child_meta(meta, compound_metadatum_id)
       +fetch(object, output, args)
       +get_value(item_metadata)
       +create_default_value_metadata(item)
@@ -279,6 +286,7 @@
       +insert(term)
       +get_mapped_property(entity, prop)
       +fetch(args, taxonomies)
+      +fetch_one(args, taxonomies)
       +update(object, args)
       +delete_child_terms(parentTerm, permanent)
       +delete(term, permanent)
@@ -349,6 +357,7 @@
       -compile_orderby_tail(orderby)
       -remove_search_relevance_order()
       +fetch_ids(args, collections)
+      +fetch_one(args, collections)
       +_filter_where(where, wp_query)
       +update(object, new_values)
       +generate_index_content(item)
@@ -430,6 +439,8 @@
       +get_core_title_metadatum(collection)
       +get_core_description_metadatum(collection)
       +insert_array_metadatum(data)
+      -remove_current_clause_from_query(query, field, current)
+      -add_clause_to_query(query, clause)
       +fetch_all_metadatum_values(metadatum_id, args)
       +_process_terms_tree(tree, search_value, search_type)
       -pre_update_taxonomy_metadatum(metadatum)
@@ -669,35 +680,46 @@
         -get_image_mime_type(image_path)
         +options_form()
       }
-      class "Oaipmh_Importer" as background-process_importer_Oaipmh_Importer {
-        #steps : 
-        #NAME_FOR_SETS : 
-        #tainacan_api_address : 
-        #has_sets : 
-        #items_per_page : 
-        -col_repo : 
-        -items_repo : 
-        -metadata_repo : 
-        -item_metadata_repo : 
-        -tax_repo : 
-        -term_repo : 
+      class "Oaipmh_Importer\n<b>Imports the records of an OAI-PMH 2.0 data provider (`oai_dc` format) as items of ONE</b>" as background-process_importer_Oaipmh_Importer {
+        -metadata_cache : Metadatum|false)>
+        -current_record_identifier : string
+        -current_item_id : int
         +__construct(attributes)
-        +process_item(index, collection_id)
-        +create_collections()
-        +insert(processed_item, collection_index)
-        #get_identifier(metadata)
-        +get_total_items_from_source(setSpec)
-        #create_collection(setSpec, setName)
-        #create_collection_metadata(collection_object)
-        #fetch_collections()
-        #decode_request(result, url)
-        #requester(link)
-        +createTerms(taxonomy_father, name, slug)
-        +create_set_metadata(collection_id, taxonomy_id)
-        +getRepoName()
-        +hasCompleteSize(attributes)
-        +get_progress_value()
+        +set_url(url)
+        +validate_options()
+        +get_source_metadata()
+        +add_collection(collection)
+        +save_mapping(collection_id, mapping)
+        +get_mapping(collection_id)
         +options_form()
+        +read_set_names()
+        #finish_set_names()
+        #prepare_sets_metadatum()
+        +process_collections()
+        +process_item(index, collection_definition)
+        +insert(records, collection_index)
+        -insert_record(identifier, processed_item, collection_index)
+        +remember_created_item(item)
+        +after_inserted_item(inserted_item, collection_index)
+        #values_for_mapping(record, mapping)
+        #set_names_of(set_specs)
+        #fit_term_name(name)
+        #get_identifiers_inserted_by_this_run(collection_id, identifiers)
+        #ensure_total_pages(minimum_pages, estimated_pages, is_final)
+        #parse_record(record)
+        #collect_dc_elements(metadata, elements)
+        #get_mapped_metadatum(metadatum_id)
+        #describe_source_field(source_field)
+        #is_repository_mode()
+        #get_set_spec()
+        #fetch_oai(params)
+        #get_max_response_size()
+        #parse_retry_after(header)
+        #schedule_flow_control_wait(seconds, code)
+        #register_failed_attempt(can_retry)
+        #reset_attempts()
+        #wait_for_provider()
+        #parse_xml(body)
       }
       class "CSV" as background-process_importer_CSV {
         -items_repo : 
@@ -733,6 +755,10 @@
         +is_empty_value(value)
         -is_clear_value(value)
         -insert_hierarchy(metadatum, values)
+        -describe_listed_column(raw_column)
+        -listed_header_names()
+        -mapped_header_name(header)
+        -merge_mapping_for_storage(collection_id, submitted)
         +save_mapping(collection_id, mapping)
         +get_mapping(collection_id)
         +add_collection(collection)
@@ -1394,6 +1420,8 @@
         +get_wp_query_params()
         +delete_item_permissions_check(request)
         +delete_item(request)
+        -read_parent_meta_id(body)
+        -rejected_parent_meta_id(item, metadatum, parent_meta_id)
         -get_metadata_value(is_multiple, value)
         +get_schema()
       }
@@ -1728,6 +1756,7 @@
         +get_items(request)
         +get_items_permissions_check(request)
         +get_schema()
+        -clause_selects_values(clause, comparator_key)
       }
       class "REST_Exposers_Controller\n<b>REST API controller for managing Tainacan exposers.</b>" as api_endpoints_REST_Exposers_Controller {
         -metadatum_repository : 
@@ -2065,7 +2094,7 @@
       +get_multivalue_prefix()
       +get_multivalue_suffix()
       +get_multivalue_separator()
-      +get_multivalue_separator_html()
+      +get_multivalue_separator_as_string()
       +get_value_as_html()
       +get_value_as_string()
       -plain_scalar(value)
@@ -2529,6 +2558,7 @@
   Roles ..> entities_Metadatum
   Search_Engine ..> entities_Collection
   Search_Engine ..> entities_Metadatum
+  Search_Engine ..> media-helper_Media
   Search_Engine ..> repositories_Collections
   Search_Engine ..> repositories_Metadata
   Search_Engine ..> repositories_Taxonomies
@@ -2743,17 +2773,12 @@
   background-process_importer_Importer_Handler ..> background-process_importer_Importer
   background-process_importer_Oaipmh_Importer ..> entities_Collection
   background-process_importer_Oaipmh_Importer ..> entities_Item
-  background-process_importer_Oaipmh_Importer ..> entities_Item_Metadata_Entity
   background-process_importer_Oaipmh_Importer ..> entities_Metadatum
   background-process_importer_Oaipmh_Importer ..> entities_Taxonomy
-  background-process_importer_Oaipmh_Importer ..> entities_Term
   background-process_importer_Oaipmh_Importer ..> mappers_Mappers_Handler
   background-process_importer_Oaipmh_Importer ..> repositories_Collections
-  background-process_importer_Oaipmh_Importer ..> repositories_Item_Metadata
-  background-process_importer_Oaipmh_Importer ..> repositories_Items
   background-process_importer_Oaipmh_Importer ..> repositories_Metadata
   background-process_importer_Oaipmh_Importer ..> repositories_Taxonomies
-  background-process_importer_Oaipmh_Importer ..> repositories_Terms
   background-process_importer_Term_Importer ..> entities_Taxonomy
   background-process_importer_Term_Importer ..> entities_Term
   background-process_importer_Term_Importer ..> repositories_Taxonomies

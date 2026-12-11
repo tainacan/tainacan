@@ -187,4 +187,66 @@ class TAINACAN_REST_Importers_Controller extends TAINACAN_UnitApiTestCase {
 		}
 	}
 
+
+	/**
+	 * Creates an OAI-PMH session and asks for one of its endpoints.
+	 */
+	private function request_oaipmh( $endpoint, $url, $options ) {
+		$handler  = \Tainacan\Importer_Handler::get_instance();
+		$importer = $handler->initialize_importer( 'oaipmh_importer' );
+		$handler->save_importer_instance( $importer );
+		$session = $this->namespace . '/importers/session/' . $importer->get_id();
+
+		// The same two requests sent by the form: the options, then the URL.
+		foreach ( [ [ 'options' => $options ], [ 'url' => $url ] ] as $body ) {
+			$request = new \WP_REST_Request( 'PATCH', $session );
+			$request->set_body( wp_json_encode( $body ) );
+			$this->assertEquals( 200, $this->server->dispatch( $request )->get_status() );
+		}
+
+		return $this->server->dispatch( new \WP_REST_Request( 'run' === $endpoint ? 'POST' : 'GET', $session . '/' . $endpoint ) );
+	}
+
+	public function test_oaipmh_importer_is_refused_without_base_url() {
+		$before = $this->count_bg_processes();
+
+		foreach ( [ 'run', 'source_info' ] as $endpoint ) {
+			foreach ( [ '', 'not a url', 'ftp://oai.example.org/request' ] as $url ) {
+				$response = $this->request_oaipmh( $endpoint, $url, [ 'source' => 'repository' ] );
+
+				$this->assertEquals( 400, $response->get_status(), "$endpoint $url" );
+				$this->assertEquals( 'Enter the base URL of the OAI-PMH data provider, starting with http:// or https://.', $response->get_data()['error_message'] );
+			}
+		}
+		$this->assertEquals( $before, $this->count_bg_processes() );
+	}
+
+	public function test_oaipmh_importer_is_refused_without_set_spec() {
+		$before = $this->count_bg_processes();
+
+		foreach ( [ 'run', 'source_info' ] as $endpoint ) {
+			$response = $this->request_oaipmh( $endpoint, 'https://oai.example.org/request', [ 'source' => 'set', 'set_spec' => ' ' ] );
+
+			$this->assertEquals( 400, $response->get_status(), $endpoint );
+			$this->assertEquals( 'No set spec was informed. Type the set spec, or choose to import the whole repository.', $response->get_data()['error_message'] );
+		}
+		$this->assertEquals( $before, $this->count_bg_processes() );
+	}
+
+	public function test_oaipmh_importer_accepts_a_set_from_the_form_or_the_url_and_the_whole_repository() {
+		$accepted = [
+			[ 'https://oai.example.org/request', [ 'source' => 'set', 'set_spec' => 'col1' ] ],
+			[ 'https://oai.example.org/request?verb=ListRecords&set=col1', [ 'source' => 'set', 'set_spec' => '' ] ],
+			[ 'https://oai.example.org/request', [ 'source' => 'repository', 'set_spec' => '' ] ],
+		];
+		foreach ( $accepted as $source ) {
+			$response = $this->request_oaipmh( 'source_info', $source[0], $source[1] );
+			$this->assertEquals( 200, $response->get_status(), wp_json_encode( $source ) );
+			$this->assertContains( 'dc:title', $response->get_data()['source_metadata'] );
+
+			$response = $this->request_oaipmh( 'run', $source[0], $source[1] );
+			$this->assertEquals( 200, $response->get_status(), wp_json_encode( $source ) );
+			$this->assertArrayHasKey( 'bg_process_id', $response->get_data() );
+		}
+	}
 }

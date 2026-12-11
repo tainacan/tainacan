@@ -70,6 +70,8 @@ classDiagram
         +get_core_title_metadatum(collection)
         +get_core_description_metadatum(collection)
         +insert_array_metadatum(data)
+        -remove_current_clause_from_query(query, field, current)
+        -add_clause_to_query(query, clause)
         +fetch_all_metadatum_values(metadatum_id, args)
         +_process_terms_tree(tree, search_value, search_type)
         -pre_update_taxonomy_metadatum(metadatum)

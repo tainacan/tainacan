@@ -39,18 +39,18 @@ class Item_Metadata_Entity extends Entity {
 		$this->set_item($item);
 		$this->set_metadatum($metadatum);
 
-		if (!is_null($meta_id) && is_int($meta_id)) {
-			$this->set_meta_id($meta_id);
-		}
-
-		if (!is_null($parent_meta_id) && is_int($parent_meta_id)) {
-			$this->set_parent_meta_id($parent_meta_id);
-
-			//set the meta_id according to item metadatum and parent_meta_id
-			$childrens = get_metadata_by_mid( 'post', $parent_meta_id );
-			if ( is_object( $childrens ) ) {
-				$childrens = $childrens->meta_value;
-				if ( is_array($childrens) && !empty($childrens) ) {
+		// A parent row is stored only when it belongs to this item. Its value is
+		// reused for the child lookup, which is already limited to this post and
+		// meta key, so that result is stored without a second read.
+		$meta_id_from_parent = false;
+		if ( $item && $metadatum && ! is_null( $parent_meta_id ) && is_int( $parent_meta_id ) && $parent_meta_id > 0 ) {
+			$repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+			$parent_key = $repository->get_compound_parent_meta_key( $metadatum );
+			$parent = null === $parent_key ? null : $repository->get_item_post_meta( $parent_meta_id, $item->get_id(), $parent_key );
+			if ( $parent ) {
+				$this->parent_meta_id = (int) $parent->meta_id;
+				$childrens = $parent->meta_value;
+				if ( is_array( $childrens ) && ! empty( $childrens ) ) {
 					$children_ids = wp_parse_id_list( $childrens );
 					if ( ! empty( $children_ids ) ) {
 						global $wpdb;
@@ -63,13 +63,17 @@ class Item_Metadata_Entity extends Entity {
 											meta_id IN ($placeholders)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is a generated list of %d tokens.
 								array_merge( array( $item->get_id(), $metadatum->get_id() ), $children_ids )
 						), ARRAY_A );
-						if( is_array($item_metadata) && !empty($item_metadata) ) {
-							$meta_id = (int)$item_metadata[0]['meta_id'];
-							$this->set_meta_id($meta_id);
+						if ( is_array( $item_metadata ) && ! empty( $item_metadata ) ) {
+							$this->meta_id = (int) $item_metadata[0]['meta_id'];
+							$meta_id_from_parent = true;
 						}
 					}
 				}
 			}
+		}
+
+		if ( ! $meta_id_from_parent && ! is_null( $meta_id ) && is_int( $meta_id ) ) {
+			$this->set_meta_id( $meta_id );
 		}
 	}
 	
@@ -469,12 +473,24 @@ class Item_Metadata_Entity extends Entity {
 	 * @param int $meta_id the ID of a specifica post_meta row
 	 */
 	function set_meta_id($meta_id) {
-		if (is_int($meta_id)) {
-			$this->meta_id = $meta_id;
-			return true;
-			// TODO: Should we check here to see if this meta_id is really from this metadatum and item?
+		if ( ! is_int( $meta_id ) || $meta_id <= 0 ) {
+			return false;
 		}
-		return false;
+		$item = $this->get_item();
+		$metadatum = $this->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return false;
+		}
+		$owned = \Tainacan\Repositories\Item_Metadata::get_instance()->get_item_post_meta(
+			$meta_id,
+			$item->get_id(),
+			$metadatum->get_id()
+		);
+		if ( ! $owned ) {
+			return false;
+		}
+		$this->meta_id = (int) $owned->meta_id;
+		return true;
 	}
 	
 	/**
@@ -485,12 +501,28 @@ class Item_Metadata_Entity extends Entity {
 	 * @param [type] $parent_meta_id [description]
 	 */
 	function set_parent_meta_id($parent_meta_id) {
-		if (is_int($parent_meta_id)) {
-			$this->parent_meta_id = $parent_meta_id;
-			return true;
-			// TODO: Should we check here to see if this meta_id is really from this metadatum and item?
+		if ( ! is_int( $parent_meta_id ) || $parent_meta_id <= 0 ) {
+			return false;
 		}
-		return false;
+		$item = $this->get_item();
+		$metadatum = $this->get_metadatum();
+		if ( ! $item || ! $metadatum ) {
+			return false;
+		}
+		$meta_key = \Tainacan\Repositories\Item_Metadata::get_instance()->get_compound_parent_meta_key( $metadatum );
+		if ( null === $meta_key ) {
+			return false;
+		}
+		$owned = \Tainacan\Repositories\Item_Metadata::get_instance()->get_item_post_meta(
+			$parent_meta_id,
+			$item->get_id(),
+			$meta_key
+		);
+		if ( ! $owned ) {
+			return false;
+		}
+		$this->parent_meta_id = (int) $owned->meta_id;
+		return true;
 	}
 	
 	/**

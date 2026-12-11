@@ -360,6 +360,7 @@ export default {
     emits: [
         'on-update-selected-column-index',
         'on-update-selected-terms',
+        'searching',
     ],
     data() {
         return {
@@ -386,13 +387,20 @@ export default {
             handler(newValue, oldValue) {
                 if (newValue != oldValue) 
                     this.resetTermsListUI();
-                
+
+                this.emitSearchingState();
             },
             immediate: true
         },
         isHierarchical(newValue, oldValue) {
             if (newValue != oldValue)
                 this.resetTermsListUI();
+        },
+        isColumnLoading: {
+            handler() {
+                this.emitSearchingState();
+            },
+            immediate: true
         }
     },
     created() {
@@ -412,6 +420,10 @@ export default {
             'changeTermsParent',
             'multipleTermsInsertion'
         ]),
+        emitSearchingState() {
+            const hasSearch = this.searchString != null && String( this.searchString ).length > 0;
+            this.$emit( 'searching', !! this.isColumnLoading && hasSearch );
+        },
         renderTermHierarchyLabel(term) {
             if ( term.hierarchy_path ) 
                 return '<span style="color: var(--tainacan-info-color);">' + term.hierarchy_path.replace(/>/g, '&nbsp;<span class="hierarchy-separator"> &gt; </span>&nbsp;') + '</span>' + term.name;

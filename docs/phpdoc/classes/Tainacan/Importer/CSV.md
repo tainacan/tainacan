@@ -44,6 +44,10 @@ classDiagram
         +is_empty_value(value)
         -is_clear_value(value)
         -insert_hierarchy(metadatum, values)
+        -describe_listed_column(raw_column)
+        -listed_header_names()
+        -mapped_header_name(header)
+        -merge_mapping_for_storage(collection_id, submitted)
         +save_mapping(collection_id, mapping)
         +get_mapping(collection_id)
         +add_collection(collection)
@@ -639,6 +643,86 @@ private insert_hierarchy(mixed $metadatum, mixed $values): bool|array
 **Return Value:**
 
 empty with no category or array with IDs
+
+***
+
+### describe_listed_column
+
+Column label the mapping screen lists for one header cell.
+
+```php
+private describe_listed_column(string $raw_column): array{label: string, children: string|null}|null
+```
+
+Special columns are not listed. A compound header is listed under the
+parent key the mapping stores (`Name|compound`, plus `|display_*` when
+the cell has that suffix), not under the raw `name|compound(...)` text.
+
+**Parameters:**
+
+| Parameter     | Type       | Description                            |
+|---------------|------------|----------------------------------------|
+| `$raw_column` | **string** | Header cell after encoding conversion. |
+
+**Return Value:**
+
+Null for a special column.
+
+***
+
+### listed_header_names
+
+Header labels the mapping screen lists for the current file.
+
+```php
+private listed_header_names(): string[]|null
+```
+
+Null means the file could not be read. An empty list means it was read
+and has no regular columns, for example only special_* headers.
+
+***
+
+### mapped_header_name
+
+Source header a stored or submitted mapping value points at.
+
+```php
+private mapped_header_name(string|array $header): string|null
+```
+
+**Parameters:**
+
+| Parameter | Type              | Description                                            |
+|-----------|-------------------|--------------------------------------------------------|
+| `$header` | **string\|array** | Column name, or a compound map whose key is that name. |
+
+***
+
+### merge_mapping_for_storage
+
+Saved mapping to keep after this file's submission.
+
+```php
+private merge_mapping_for_storage(int $collection_id, array $submitted): array|null
+```
+
+Columns this file lists are taken from the submission, including a
+column the user cleared. Columns the screen did not list stay as they
+were, unless this submission assigns that same metadatum to a column
+it did list. The value returned here is stored only. The import run
+keeps using the submission.
+
+**Parameters:**
+
+| Parameter        | Type      | Description                                      |
+|------------------|-----------|--------------------------------------------------|
+| `$collection_id` | **int**   | Collection the mapping belongs to.               |
+| `$submitted`     | **array** | Metadatum id => source header sent for this run. |
+
+**Return Value:**
+
+Null when the file cannot be read, so the stored map is left as it is.
 
 ***
 

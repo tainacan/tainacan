@@ -98,6 +98,8 @@
     +get_wp_query_params()
     +delete_item_permissions_check(request)
     +delete_item(request)
+    -read_parent_meta_id(body)
+    -rejected_parent_meta_id(item, metadatum, parent_meta_id)
     -get_metadata_value(is_multiple, value)
     +get_schema()
   }
@@ -432,6 +434,7 @@
     +get_items(request)
     +get_items_permissions_check(request)
     +get_schema()
+    -clause_selects_values(clause, comparator_key)
   }
   class "REST_Exposers_Controller\n<b>REST API controller for managing Tainacan exposers.</b>" as REST_Exposers_Controller {
     -metadatum_repository : 

@@ -60,6 +60,7 @@ classDiagram
         +insert(term)
         +get_mapped_property(entity, prop)
         +fetch(args, taxonomies)
+        +fetch_one(args, taxonomies)
         +update(object, args)
         +delete_child_terms(parentTerm, permanent)
         +delete(term, permanent)
@@ -212,6 +213,27 @@ You can pass the Taxonomy ID or object, or an Array of IDs or taxonomies objects
 **Return Value:**
 
 of Entities\Term objects || Entities\Term
+
+***
+
+### fetch_one
+
+Fetch one Term entity based on query args.
+
+```php
+public fetch_one(array $args = [], array $taxonomies = []): false|\Tainacan\Entities\Term
+```
+
+**Parameters:**
+
+| Parameter     | Type      | Description                                                                                                       |
+|---------------|-----------|-------------------------------------------------------------------------------------------------------------------|
+| `$args`       | **array** | Query args as expected by get_terms()                                                                             |
+| `$taxonomies` | **array** | Array Entities\Taxonomy \|\| Array int taxonomies IDs \|\| int taxonomy id \|\| Entities\Taxonomy taxonomy object |
+
+**Return Value:**
+
+The Term entity or false if none was found
 
 ***
 

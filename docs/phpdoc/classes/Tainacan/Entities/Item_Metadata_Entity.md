@@ -220,7 +220,9 @@ HTML placed between values when a multivalued metadatum is displayed inline.
 public get_multivalue_separator(): string
 ```
 
-The default is a span.multivalue-separator, which themes style. The filter receives and returns that HTML. Plain text, such as an export or the API field value_as_string, uses get_multivalue_separator_as_string().
+The default is a span.multivalue-separator, which themes style. The filter
+receives and returns that HTML. Plain text, such as an export or the API
+field value_as_string, uses get_multivalue_separator_as_string().
 
 ***
 
@@ -232,7 +234,12 @@ Plain text placed between values of a multivalued metadatum.
 public get_multivalue_separator_as_string(): string
 ```
 
-Read from get_multivalue_separator() with the tags removed. Nothing left after that falls back to " | ". The text filter can then replace it, and its return is kept as given.
+Read from get_multivalue_separator() with the tags removed, so a filter
+that still returns the span keeps reaching exports and other strings.
+Nothing left after that falls back to " | ", and the values are never
+joined with an empty string. The text filter can then replace it, and
+its return is kept as given: exporters set their own delimiter there.
+List or inline is a display choice and does not change this text.
 
 ***
 

@@ -156,7 +156,6 @@ class Collection extends Entity {
 				'title',
 				'editor',
 				'thumbnail',
-				'revisions',
 				'page-attributes',
 				'post-formats',
 				'comments'

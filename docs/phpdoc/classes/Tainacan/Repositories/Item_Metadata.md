@@ -22,10 +22,15 @@ classDiagram
         +save_core_metadatum_value(item_metadata)
         #sanitize_item_metadata_value(item_metadata, value)
         +save_terms_metadatum_value(item_metadata)
+        +get_compound_parent_meta_key(metadatum)
+        +get_item_post_meta(meta_id, item_id, meta_key)
+        -join_unique_compound_value(item_metadata)
+        -remove_child_from_other_compound_values(item_metadata)
         +upclean_compound_value(item_metadata)
         +add_compound_value(item_metadata, meta_id)
         +delete_metadata(item_metadata)
-        +remove_compound_value(parent_meta_id)
+        +remove_compound_value(parent_meta_id, item_id, meta_key)
+        -is_compound_child_meta(meta, compound_metadatum_id)
         +fetch(object, output, args)
         +get_value(item_metadata)
         +create_default_value_metadata(item)
@@ -169,6 +174,88 @@ public save_terms_metadatum_value(mixed $item_metadata): mixed
 
 ***
 
+### get_compound_parent_meta_key
+
+Meta key of the compound row a parent_meta_id must point at.
+
+```php
+public get_compound_parent_meta_key(\Tainacan\Entities\Metadatum $metadatum): int|string|null
+```
+
+Child metadata point at their parent metadatum. A compound metadatum
+points at its own id.
+
+**Parameters:**
+
+| Parameter    | Type                             | Description |
+|--------------|----------------------------------|-------------|
+| `$metadatum` | **\Tainacan\Entities\Metadatum** |             |
+
+***
+
+### get_item_post_meta
+
+Load a postmeta row only when it belongs to the item.
+
+```php
+public get_item_post_meta(int $meta_id, int $item_id, int|string|null $meta_key = null): object|null
+```
+
+A null meta key matches any key on that item. Callers that write or
+delete a compound parent must pass the compound metadatum id.
+
+**Parameters:**
+
+| Parameter   | Type                  | Description |
+|-------------|-----------------------|-------------|
+| `$meta_id`  | **int**               |             |
+| `$item_id`  | **int**               |             |
+| `$meta_key` | **int\|string\|null** |             |
+
+***
+
+### join_unique_compound_value
+
+Makes a child of a unique compound metadatum, saved without its meta ids, use the compound value
+that the item already has, and the child value already stored there.
+
+```php
+private join_unique_compound_value(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): void
+```
+
+This happens, for example, when the item form saves two fields of the compound before the answer
+with the compound meta id arrives. Without it, each save adds another compound value, and only one
+of them is read back. See https://github.com/tainacan/tainacan/issues/711.
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description                                                    |
+|------------------|---------------------------------------------|----------------------------------------------------------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** | The child item metadata. Its parent and meta ids are set here. |
+
+***
+
+### remove_child_from_other_compound_values
+
+Removes copies of one child of a unique compound from the item's other compound rows.
+
+```php
+private remove_child_from_other_compound_values(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): void
+```
+
+Called only after the new value is stored on a compound row of this item. Older versions
+could split a unique compound across several rows, and reading joins them, the last inserted
+copy of each child winning. Without this, clearing a child would show an older copy again.
+A multiple compound is left unchanged. See https://github.com/tainacan/tainacan/issues/711.
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description                                                                 |
+|------------------|---------------------------------------------|-----------------------------------------------------------------------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** | The child item metadata, already stored in the compound row it is saved in. |
+
+***
+
 ### upclean_compound_value
 
 ```php
@@ -222,15 +309,46 @@ public delete_metadata(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): 
 
 ### remove_compound_value
 
+Delete one compound group and the child rows it lists.
+
 ```php
-public remove_compound_value(mixed $parent_meta_id): mixed
+public remove_compound_value(int $parent_meta_id, int $item_id = 0, int|string|null $meta_key = null): array
+```
+
+The parent row is deleted only when it belongs to $item_id and its meta
+key is the compound metadatum. A child row is deleted only when it
+belongs to that same item and its metadatum is a child of the compound.
+Calling this with only a meta id does nothing and raises a doing-it-wrong
+notice.
+
+**Parameters:**
+
+| Parameter         | Type                  | Description            |
+|-------------------|-----------------------|------------------------|
+| `$parent_meta_id` | **int**               |                        |
+| `$item_id`        | **int**               |                        |
+| `$meta_key`       | **int\|string\|null** | Compound metadatum id. |
+
+**Return Value:**
+
+Child meta ids that were deleted.
+
+***
+
+### is_compound_child_meta
+
+Whether a postmeta row is a value of a child of this compound metadatum.
+
+```php
+private is_compound_child_meta(object|null $meta, int|string $compound_metadatum_id): bool
 ```
 
 **Parameters:**
 
-| Parameter         | Type      | Description |
-|-------------------|-----------|-------------|
-| `$parent_meta_id` | **mixed** |             |
+| Parameter                | Type             | Description |
+|--------------------------|------------------|-------------|
+| `$meta`                  | **object\|null** |             |
+| `$compound_metadatum_id` | **int\|string**  |             |
 
 ***
 
