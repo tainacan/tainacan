@@ -129,11 +129,12 @@ class Elastic_Press {
 	 * @return array Modified allowed keys
 	 * 
 	 * The function should return the meta_keys that will be indexed by ElasticPress.
-	 * Currently, we are retrieving the list of all metadata IDs for all collections, but this behavior might not be ideal.
-	 * Should we instead look at the post being indexed and return only the metadata for the collection it belongs to?
+	 * ElasticPress also counts this list to predict the number of fields of the
+	 * index, so it holds the metadata of every collection that can be indexed
+	 * rather than only those of the collection of the post being indexed.
 	 * 
-	 * apply_filters( 'ep_prepare_meta_allowed_protected_keys', $keys, $post )
-	 * https://10up.github.io/ElasticPress/ep_prepare_meta_allowed_protected_keys.html 
+	 * apply_filters( 'ep_prepare_meta_allowed_keys', $keys, $post )
+	 * https://10up.github.io/ElasticPress/ep_prepare_meta_allowed_keys.html 
 	 */
 	public function prepare_meta_allowed_keys($allowed_keys) {
 		// Add Tainacan specific meta keys
@@ -148,25 +149,51 @@ class Elastic_Press {
 			'has_thumbnail'
 		];
 		
-		// Get all registered metadata IDs from Tainacan
+		return array_merge($allowed_keys, $tainacan_keys, $this->get_indexable_metadata_ids());
+	}
+
+	/**
+	 * Get the IDs of the metadata whose values can be indexed: those of the
+	 * repository level and those of the collections that are not in the trash.
+	 *
+	 * A metadatum keeps its "publish" status when its collection is trashed or
+	 * deleted, but the items of that collection are not indexed anymore.
+	 *
+	 * @return int[] Metadata IDs
+	 */
+	public function get_indexable_metadata_ids() {
 		$metadata_repository = \Tainacan\Repositories\Metadata::get_instance();
-		$all_metadata = $metadata_repository->fetch(
-			[
-				'posts_per_page' => -1,
-				'post_status' => 'publish',
-			],
-			'OBJECT'
-		);
 		
-		if (is_array($all_metadata)) {
-			foreach ($all_metadata as $meta) {
-				if ($meta instanceof \Tainacan\Entities\Metadatum) {
-					$tainacan_keys[] = $meta->get_id();
-				}
+		// Queried directly, as it must not depend on what the current user can read
+		$collections = get_posts([
+			'post_type' => \Tainacan\Entities\Collection::get_post_type(),
+			'post_status' => array_values(array_diff(get_post_stati(), ['trash'])),
+			'posts_per_page' => -1,
+		]);
+		
+		// A collection inherits the metadata of its ancestors, even of a trashed one
+		$collection_ids = [];
+		foreach ($collections as $collection) {
+			$collection_ids[] = $collection->ID;
+			
+			if ($collection->post_parent) {
+				$collection_ids = array_merge($collection_ids, get_post_ancestors($collection));
 			}
 		}
 		
-		return array_merge($allowed_keys, $tainacan_keys);
+		return $metadata_repository->fetch_ids([
+			'post_status' => 'publish',
+			'meta_query' => [
+				[
+					'key' => 'collection_id',
+					'value' => array_merge(
+						[$metadata_repository->get_default_metadata_attribute()],
+						array_unique($collection_ids)
+					),
+					'compare' => 'IN',
+				],
+			],
+		]);
 	}
 
 	/**
