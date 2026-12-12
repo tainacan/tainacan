@@ -42,13 +42,120 @@ export const setAdvancedSearchQuery = (state, advancedSearchQuery) => {
 };
 
 /**
+ * Returns a meta/tax query group as an array of clauses.
+ * qs parses `metaquery[0][key]=...&metaquery[relation]=OR` as a plain object keyed by index,
+ * so a group may arrive either as an array or as such an object. The group `relation`, when
+ * present, is kept as a non-index property of the returned array.
+ * @param {Array|Object} group - Query group as stored in postquery.
+ * @returns {Array} Array of clauses.
+ */
+const normalizeQueryGroup = ( group ) => {
+    if ( Array.isArray( group ) )
+        return group;
+
+    if ( ! group || typeof group !== 'object' )
+        return [];
+
+    const normalized = Object.keys( group )
+        .filter( ( key ) => key !== 'relation' && group[ key ] && typeof group[ key ] === 'object' )
+        .map( ( key ) => group[ key ] );
+
+    if ( typeof group.relation === 'string' )
+        normalized.relation = group.relation;
+
+    return normalized;
+};
+
+/**
+ * Converts a group back to a shape that survives JSON serialization: an array loses extra
+ * properties on JSON.stringify, so a group with a `relation` is stored as an object keyed by index.
+ * @param {Array} group - Normalized query group.
+ * @returns {Array|Object} Group ready to be stored in postquery.
+ */
+const denormalizeQueryGroup = ( group ) => {
+    return ( typeof group.relation === 'string' ) ? Object.assign( {}, group ) : group;
+};
+
+/**
+ * Facet filters narrow the results. When the current clauses are joined by OR (an OR advanced
+ * search), they are wrapped into a nested OR group so the new clause is ANDed to the whole group.
+ * AND is WP_Query's default relation, so no outer `relation` is written and the outer group
+ * stays a plain array, which is the shape the filter components read.
+ * @param {Array} group - Normalized query group.
+ * @returns {Array} Group whose top level is joined by AND.
+ */
+const nestOrGroup = ( group ) => {
+    if ( typeof group.relation !== 'string' || group.relation.toUpperCase() !== 'OR' )
+        return group;
+
+    // Already nested once: never wrap a group inside another group
+    if ( group.some( ( clause ) => isQueryGroup( clause ) ) )
+        return group;
+
+    return [ Object.assign( {}, group, { relation: 'OR' } ) ];
+};
+
+/**
+ * A nested group is an entry without its own key/taxonomy whose entries are clauses,
+ * e.g. { relation: 'OR', 0: { key, compare, value }, 1: { ... } }.
+ * @param {*} clause - Query group entry.
+ * @returns {boolean} Whether the entry is a nested group.
+ */
+const isQueryGroup = ( clause ) => {
+    return !!(
+        clause &&
+        typeof clause === 'object' &&
+        clause.key === undefined &&
+        clause.taxonomy === undefined &&
+        Object.keys( clause ).some( ( key ) => key !== 'relation' && clause[ key ] && typeof clause[ key ] === 'object' )
+    );
+};
+
+/**
+ * Finds the first clause that matches `predicate` and lets `change` edit the group that holds it.
+ * The top level is searched first, then the nested groups (an OR advanced search under a facet),
+ * whose clauses the items API also lists as filter tags. A nested group left without clauses is
+ * removed from its parent.
+ * @param {Array} group - Normalized query group, changed in place.
+ * @param {Function} predicate - Receives a clause and tells whether it is the one to change.
+ * @param {Function} change - Receives the group (an array) and the index of the clause.
+ * @returns {boolean} Whether a clause was found.
+ */
+const changeQueryClause = ( group, predicate, change ) => {
+    const index = group.findIndex( ( clause ) => clause && typeof clause === 'object' && ! isQueryGroup( clause ) && predicate( clause ) );
+
+    if ( index >= 0 ) {
+        change( group, index );
+        return true;
+    }
+
+    for ( let groupIndex = 0; groupIndex < group.length; groupIndex++ ) {
+        if ( ! isQueryGroup( group[ groupIndex ] ) )
+            continue;
+
+        const nestedGroup = normalizeQueryGroup( group[ groupIndex ] );
+
+        if ( changeQueryClause( nestedGroup, predicate, change ) ) {
+            if ( nestedGroup.length )
+                group[ groupIndex ] = denormalizeQueryGroup( nestedGroup );
+            else
+                group.splice( groupIndex, 1 );
+
+            return true;
+        }
+    }
+
+    return false;
+};
+
+/**
  * Commits `search/addMetaQuery` state changes.
  * @param {Object} state - Module state.
  * @param {*} filter - Mutation payload.
  * @returns {void} No return value.
  */
 export const addMetaQuery = ( state, filter ) => {
-    state.postquery.metaquery = ( ! state.postquery.metaquery  || state.postquery.metaquery.length == undefined ) ? [] : state.postquery.metaquery;
+    state.postquery.metaquery = nestOrGroup( normalizeQueryGroup( state.postquery.metaquery ) );
 
     let metaquery = {
         key: filter.metadatum_id,
@@ -66,6 +173,8 @@ export const addMetaQuery = ( state, filter ) => {
         Object.assign( state.postquery.metaquery, { [index]: metaquery } );
     else
         state.postquery.metaquery.push(metaquery);
+
+    state.postquery.metaquery = denormalizeQueryGroup( state.postquery.metaquery );
 };
 
 /**
@@ -75,7 +184,7 @@ export const addMetaQuery = ( state, filter ) => {
  * @returns {void} No return value.
  */
 export const addTaxQuery = ( state, filter ) => {
-    state.postquery.taxquery = ( ! state.postquery.taxquery || state.postquery.taxquery.length == undefined ) ? [] : state.postquery.taxquery;
+    state.postquery.taxquery = nestOrGroup( normalizeQueryGroup( state.postquery.taxquery ) );
 
     let taxquery = {
         taxonomy: filter.taxonomy,
@@ -89,6 +198,8 @@ export const addTaxQuery = ( state, filter ) => {
         Object.assign( state.postquery.taxquery, { [index]: taxquery } );
     else
         state.postquery.taxquery.push(taxquery);
+
+    state.postquery.taxquery = denormalizeQueryGroup( state.postquery.taxquery );
 };
 
 /**
@@ -152,32 +263,26 @@ export const removeFetchOnlyMeta = ( state, metadatum ) => {
  * @returns {void} No return value.
  */
 export const removeMetaQuery = ( state, filter ) => {
-    state.postquery.metaquery = ( ! state.postquery.metaquery ) ? [] : state.postquery.metaquery;
+    // The clause may sit inside a nested group (an OR advanced search under a facet)
+    state.postquery.metaquery = normalizeQueryGroup( state.postquery.metaquery );
 
-    let index = state.postquery.metaquery.findIndex( item => item.key == filter.metadatum_id);
-
-    if ( index >= 0 ) {
-        if (!filter.isMultiValue && Array.isArray(state.postquery.metaquery[index].value) && state.postquery.metaquery[index].value.length > 1) {
-            let otherIndex = state.postquery.metaquery[index].value.findIndex(item => item == filter.value);
+    // Removes the tag value from a multi-value clause, or else the whole clause
+    const removeValueOrClause = ( group, index ) => {
+        if (!filter.isMultiValue && Array.isArray(group[index].value) && group[index].value.length > 1) {
+            let otherIndex = group[index].value.findIndex(item => item == filter.value);
             if ( otherIndex >= 0 )
-                state.postquery.metaquery[index].value.splice(otherIndex, 1)
+                group[index].value.splice(otherIndex, 1)
         } else
-            state.postquery.metaquery.splice(index, 1);
-        
-        // Handles removing metaqueries from secondary filter metadata
-        if ( filter.secondaryMetadatumId ) {
-            let secondaryIndex = state.postquery.metaquery.findIndex( item => item.key == filter.secondaryMetadatumId);
+            group.splice(index, 1);
+    };
 
-            if ( secondaryIndex >= 0 ) {
-                if ( !filter.isMultiValue && Array.isArray(state.postquery.metaquery[secondaryIndex].value) && state.postquery.metaquery[secondaryIndex].value.length > 1 ) {
-                    let otherSecondaryIndex = state.postquery.metaquery[secondaryIndex].value.findIndex(item => item == filter.value);
-                    if ( otherSecondaryIndex >= 0 )
-                        state.postquery.metaquery[secondaryIndex].value.splice(otherSecondaryIndex, 1)
-                } else
-                    state.postquery.metaquery.splice(secondaryIndex, 1);
-            }
-        }
-    }
+    const removed = changeQueryClause( state.postquery.metaquery, item => item.key == filter.metadatum_id, removeValueOrClause );
+
+    // Handles removing metaqueries from secondary filter metadata
+    if ( removed && filter.secondaryMetadatumId )
+        changeQueryClause( state.postquery.metaquery, item => item.key == filter.secondaryMetadatumId, removeValueOrClause );
+
+    state.postquery.metaquery = denormalizeQueryGroup( state.postquery.metaquery );
 };
 
 /**
@@ -187,19 +292,20 @@ export const removeMetaQuery = ( state, filter ) => {
  * @returns {void} No return value.
  */
 export const removeTaxQuery = ( state, filter ) => {
-    state.postquery.taxquery = ( ! state.postquery.taxquery ) ? [] : state.postquery.taxquery;
+    // The clause may sit inside a nested group (an OR advanced search under a facet)
+    state.postquery.taxquery = normalizeQueryGroup( state.postquery.taxquery );
 
-    let index = state.postquery.taxquery.findIndex( item => item.taxonomy == filter.taxonomy);
-    
-    if (index >= 0) {
-        if (Array.isArray(state.postquery.taxquery[index].terms) && state.postquery.taxquery[index].terms.length > 1) {
-            let otherIndex = state.postquery.taxquery[index].terms.findIndex(item => item == filter.value);
+    changeQueryClause( state.postquery.taxquery, item => item.taxonomy == filter.taxonomy, ( group, index ) => {
+        if (Array.isArray(group[index].terms) && group[index].terms.length > 1) {
+            let otherIndex = group[index].terms.findIndex(item => item == filter.value);
 
             if (otherIndex >= 0)
-                state.postquery.taxquery[index].terms.splice(otherIndex, 1)
+                group[index].terms.splice(otherIndex, 1)
         } else
-            state.postquery.taxquery.splice(index, 1);
-    }
+            group.splice(index, 1);
+    });
+
+    state.postquery.taxquery = denormalizeQueryGroup( state.postquery.taxquery );
 };
 
 /**

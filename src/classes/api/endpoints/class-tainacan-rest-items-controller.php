@@ -495,6 +495,11 @@ class REST_Items_Controller extends REST_Controller {
 		if(isset($meta_query['value'])) $meta_query =  [$meta_query];
 		$tax_query = isset($args['tax_query']) ? $args['tax_query'] : [];
 
+		// The clauses inside nested groups (an OR advanced search under a facet) count as well,
+		// listed flat, each with the relation of the group that holds it.
+		$meta_query = $this->get_query_clauses($meta_query);
+		$tax_query = $this->get_query_clauses($tax_query);
+
 		foreach($tax_query as $tax) {
 
 			if ( !isset($tax['taxonomy']) || !isset($tax['terms']) )
@@ -528,6 +533,7 @@ class REST_Items_Controller extends REST_Controller {
 					'key' => $metas[0]->get_id(),
 					'value' => $terms_id,
 					'label' => $terms_name,
+					'relation' => $tax['relation'],
 				);
 			}
 		}
@@ -636,6 +642,7 @@ class REST_Items_Controller extends REST_Controller {
 				'label' => $meta_label,
 				'compare' => isset($meta['compare']) ? $meta['compare'] : '=',
 				'type' => $meta_type,
+				'relation' => $meta['relation'],
 			));
 		}
 
@@ -651,6 +658,64 @@ class REST_Items_Controller extends REST_Controller {
 		}
 
 		return $filters_arguments;
+	}
+
+	/**
+	 * Lists the clauses of a meta_query or tax_query, the ones inside nested groups included,
+	 * each with a `relation` entry: the relation of the group that holds it, 'AND' unless the
+	 * group says 'OR', as WP_Meta_Query and WP_Tax_Query read it.
+	 *
+	 * @param array $query meta_query, tax_query or one of their nested groups.
+	 *
+	 * @return array[] The clauses, in order.
+	 */
+	private function get_query_clauses( $query ) {
+		if ( ! is_array( $query ) ) {
+			return [];
+		}
+
+		$relation = isset( $query['relation'] ) && is_string( $query['relation'] ) && 'OR' === strtoupper( $query['relation'] ) ? 'OR' : 'AND';
+		$clauses = [];
+
+		foreach ( $query as $index => $clause ) {
+			if ( 'relation' === $index || ! is_array( $clause ) ) {
+				continue;
+			}
+
+			if ( Repositories\Repository::is_query_group( $clause ) ) {
+				$clauses = array_merge( $clauses, $this->get_query_clauses( $clause ) );
+			} else {
+				$clause['relation'] = $relation;
+				$clauses[] = $clause;
+			}
+		}
+
+		return $clauses;
+	}
+
+	/**
+	 * Writes the type of each metadatum (DATE, NUMERIC...) on the meta_query clauses that
+	 * query it, the ones inside nested groups included, so they are not compared as text.
+	 *
+	 * @param array $meta_query meta_query or one of its nested groups.
+	 * @param array $types      Type by metadatum id.
+	 *
+	 * @return array The meta_query with the types set.
+	 */
+	private function set_meta_query_types( $meta_query, $types ) {
+		foreach ( $meta_query as $index => $clause ) {
+			if ( 'relation' === $index || ! is_array( $clause ) ) {
+				continue;
+			}
+
+			if ( Repositories\Repository::is_query_group( $clause ) ) {
+				$meta_query[ $index ] = $this->set_meta_query_types( $clause, $types );
+			} elseif ( isset( $clause['key'] ) && is_scalar( $clause['key'] ) && isset( $types[ $clause['key'] ] ) ) {
+				$meta_query[ $index ]['type'] = $types[ $clause['key'] ];
+			}
+		}
+
+		return $meta_query;
 	}
 
 	/**
@@ -695,16 +760,14 @@ class REST_Items_Controller extends REST_Controller {
 			)
 		);
 		$filters_args = $this->prepare_filters_arguments($args, $collection_id, $ignore_filter_arguments);
-		if(isset($args['meta_query']) && !empty($args['meta_query']) && is_array($filters_args) && !empty($filters_args)) {
+		if(isset($args['meta_query']) && !empty($args['meta_query']) && is_array($args['meta_query']) && is_array($filters_args) && !empty($filters_args)) {
+			$types = [];
 			foreach($filters_args as $filters_arg) {
-				if($filters_arg['filter'] !== false) {
-					for($idx = 0; $idx < count($args['meta_query']); $idx++) {
-						if( isset($args['meta_query'][$idx]['key']) && $args['meta_query'][$idx]['key'] == $filters_arg['metadatum']['metadatum_id']) {
-							$args['meta_query'][$idx]['type'] = $filters_arg['type'];
-						}
-					}
+				if($filters_arg['filter'] !== false && isset($filters_arg['type'])) {
+					$types[ $filters_arg['metadatum']['metadatum_id'] ] = $filters_arg['type'];
 				}
 			}
+			$args['meta_query'] = $this->set_meta_query_types($args['meta_query'], $types);
 		}
 
 		$max_items_per_page = $TAINACAN_API_MAX_ITEMS_PER_PAGE;

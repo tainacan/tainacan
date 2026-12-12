@@ -1334,6 +1334,405 @@ class TAINACAN_REST_Items_Controller extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 200, $response->get_status() );
 		$this->assertCount( 1, $response->get_data()['items'] );
 	}
+
+	/**
+	 * Creates a published collection with three text metadata and four items whose values are:
+	 *
+	 *  item | color | shape  | size
+	 *  -----|-------|--------|------
+	 *  1    | red   | -      | big
+	 *  2    | -     | square | big
+	 *  3    | red   | square | small
+	 *  4    | -     | -      | big
+	 *
+	 * @return array{collection: \Tainacan\Entities\Collection, metadata: array<string, \Tainacan\Entities\Metadatum>, items: array<int, \Tainacan\Entities\Item>}
+	 */
+	private function create_relation_fixtures() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Relation fixtures',
+				'status' => 'publish'
+			),
+			true
+		);
+
+		$metadata = [];
+		foreach ( [ 'color', 'shape', 'size' ] as $name ) {
+			$metadata[ $name ] = $this->tainacan_entity_factory->create_entity(
+				'metadatum',
+				array(
+					'name'          => $name,
+					'status'        => 'publish',
+					'collection'    => $collection,
+					'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				),
+				true
+			);
+		}
+
+		$values = [
+			1 => [ 'color' => 'red', 'size' => 'big' ],
+			2 => [ 'shape' => 'square', 'size' => 'big' ],
+			3 => [ 'color' => 'red', 'shape' => 'square', 'size' => 'small' ],
+			4 => [ 'size' => 'big' ],
+		];
+
+		$item_metadata_repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$items = [];
+
+		foreach ( $values as $number => $item_values ) {
+			$item = $this->tainacan_entity_factory->create_entity(
+				'item',
+				array(
+					'title'      => 'Item ' . $number,
+					'collection' => $collection,
+					'status'     => 'publish'
+				),
+				true
+			);
+
+			foreach ( $item_values as $name => $value ) {
+				$item_metadata = new \Tainacan\Entities\Item_Metadata_Entity( $item, $metadata[ $name ] );
+				$item_metadata->set_value( $value );
+				$item_metadata->validate();
+				$item_metadata_repository->insert( $item_metadata );
+			}
+
+			$items[ $number ] = $item;
+		}
+
+		return [ 'collection' => $collection, 'metadata' => $metadata, 'items' => $items ];
+	}
+
+	/**
+	 * Fetches the items of a collection with the given query params and returns their ids.
+	 *
+	 * @param \Tainacan\Entities\Collection $collection
+	 * @param array $attributes Query params (metaquery, taxquery...), as the JS client sends them.
+	 * @return int[]
+	 */
+	private function fetch_item_ids( $collection, array $attributes ) {
+		// Round-trip through JSON so the params have the same shape the REST client sends
+		$attributes = json_decode( wp_json_encode( $attributes ), true );
+
+		$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $collection->get_id() . '/items' );
+		$request->set_query_params( $attributes );
+
+		$response = $this->server->dispatch( $request );
+
+		$this->assertEquals( 200, $response->get_status() );
+
+		return array_map( function ( $item ) { return $item['id']; }, $response->get_data()['items'] );
+	}
+
+	public function test_items_metaquery_relation_or() {
+		$fixtures = $this->create_relation_fixtures();
+		$collection = $fixtures['collection'];
+		$metadata = $fixtures['metadata'];
+		$items = $fixtures['items'];
+
+		$clauses = [
+			[
+				'key'     => $metadata['color']->get_id(),
+				'compare' => 'LIKE',
+				'value'   => 'red'
+			],
+			[
+				'key'     => $metadata['shape']->get_id(),
+				'compare' => 'LIKE',
+				'value'   => 'square'
+			],
+		];
+
+		// OR: union of items 1, 2 and 3
+		$ids = $this->fetch_item_ids( $collection, [
+			'metaquery' => array_merge( $clauses, [ 'relation' => 'OR' ] )
+		] );
+
+		$this->assertCount( 3, $ids );
+		$this->assertContains( $items[1]->get_id(), $ids );
+		$this->assertContains( $items[2]->get_id(), $ids );
+		$this->assertContains( $items[3]->get_id(), $ids );
+
+		// AND: intersection, only item 3
+		$ids = $this->fetch_item_ids( $collection, [
+			'metaquery' => array_merge( $clauses, [ 'relation' => 'AND' ] )
+		] );
+
+		$this->assertEquals( [ $items[3]->get_id() ], $ids );
+
+		// No relation: WP_Query defaults to AND
+		$ids = $this->fetch_item_ids( $collection, [ 'metaquery' => $clauses ] );
+
+		$this->assertEquals( [ $items[3]->get_id() ], $ids );
+	}
+
+	public function test_items_nested_meta_query_group() {
+		$fixtures = $this->create_relation_fixtures();
+		$collection = $fixtures['collection'];
+		$metadata = $fixtures['metadata'];
+		$items = $fixtures['items'];
+
+		// (color LIKE red OR shape LIKE square) AND size = big: items 1 and 2
+		$ids = $this->fetch_item_ids( $collection, [
+			'metaquery' => [
+				[
+					'relation' => 'OR',
+					[
+						'key'     => $metadata['color']->get_id(),
+						'compare' => 'LIKE',
+						'value'   => 'red'
+					],
+					[
+						'key'     => $metadata['shape']->get_id(),
+						'compare' => 'LIKE',
+						'value'   => 'square'
+					],
+				],
+				[
+					'key'     => $metadata['size']->get_id(),
+					'compare' => '=',
+					'value'   => 'big'
+				],
+			]
+		] );
+
+		$this->assertCount( 2, $ids );
+		$this->assertContains( $items[1]->get_id(), $ids );
+		$this->assertContains( $items[2]->get_id(), $ids );
+	}
+
+	/**
+	 * A numeric metadatum with an enabled filter, inside an OR group nested under a facet:
+	 * (year >= 10 OR color LIKE red) AND kind = coin.
+	 *
+	 *  item | year | color | kind
+	 *  -----|------|-------|-----
+	 *  1    | 9    | blue  | coin
+	 *  2    | 12   | blue  | coin
+	 *  3    | 100  | green | coin
+	 *  4    | 5    | red   | coin
+	 *
+	 * Compared as text, '9' >= '10' is true and item 1 would come back. The response also lists
+	 * every clause in filters_arguments, the inner ones too, each with its group's relation.
+	 */
+	public function test_items_nested_meta_query_group_numeric_filter() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Nested numeric fixtures',
+				'status' => 'publish'
+			),
+			true
+		);
+
+		$metadata = [];
+		foreach ( [ 'year' => 'Tainacan\Metadata_Types\Numeric', 'color' => 'Tainacan\Metadata_Types\Text', 'kind' => 'Tainacan\Metadata_Types\Text' ] as $name => $type ) {
+			$metadata[ $name ] = $this->tainacan_entity_factory->create_entity(
+				'metadatum',
+				array(
+					'name'          => $name,
+					'status'        => 'publish',
+					'collection'    => $collection,
+					'metadata_type' => $type,
+				),
+				true
+			);
+		}
+
+		$filter = $this->tainacan_entity_factory->create_entity(
+			'filter',
+			array(
+				'name'        => 'year',
+				'status'      => 'publish',
+				'collection'  => $collection,
+				'metadatum'   => $metadata['year'],
+				'filter_type' => 'Tainacan\Filter_Types\Numeric',
+			),
+			true
+		);
+		$collection->set_filters_order( [ [ 'id' => $filter->get_id(), 'enabled' => true ] ] );
+		$this->assertTrue( $collection->validate(), wp_json_encode( $collection->get_errors() ) );
+		\Tainacan\Repositories\Collections::get_instance()->insert( $collection );
+
+		$values = [
+			1 => [ 'year' => 9, 'color' => 'blue' ],
+			2 => [ 'year' => 12, 'color' => 'blue' ],
+			3 => [ 'year' => 100, 'color' => 'green' ],
+			4 => [ 'year' => 5, 'color' => 'red' ],
+		];
+		$item_metadata_repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$items = [];
+		foreach ( $values as $number => $item_values ) {
+			$items[ $number ] = $this->tainacan_entity_factory->create_entity(
+				'item',
+				array(
+					'title'      => 'Coin ' . $number,
+					'collection' => $collection,
+					'status'     => 'publish'
+				),
+				true
+			);
+			foreach ( $item_values + [ 'kind' => 'coin' ] as $name => $value ) {
+				$item_metadata = new \Tainacan\Entities\Item_Metadata_Entity( $items[ $number ], $metadata[ $name ] );
+				$item_metadata->set_value( $value );
+				$this->assertTrue( $item_metadata->validate(), wp_json_encode( $item_metadata->get_errors() ) );
+				$item_metadata_repository->insert( $item_metadata );
+			}
+		}
+
+		$or_criteria = [
+			[
+				'key'     => $metadata['year']->get_id(),
+				'compare' => '>=',
+				'value'   => '10'
+			],
+			[
+				'key'     => $metadata['color']->get_id(),
+				'compare' => 'LIKE',
+				'value'   => 'red'
+			],
+		];
+		$facet = [
+			'key'     => $metadata['kind']->get_id(),
+			'compare' => 'IN',
+			'value'   => [ 'coin' ]
+		];
+		$expected = [ $items[2]->get_id(), $items[3]->get_id(), $items[4]->get_id() ];
+
+		// The OR search alone, and the same search with a facet applied on top of it
+		$queries = [
+			'flat OR'      => [ 'relation' => 'OR' ] + $or_criteria,
+			'nested group' => [ [ 'relation' => 'OR' ] + $or_criteria, $facet ],
+		];
+		$expected_arguments = [
+			'flat OR'      => [
+				$metadata['year']->get_id()  => [ 'compare' => '>=', 'type' => 'NUMERIC', 'relation' => 'OR' ],
+				$metadata['color']->get_id() => [ 'compare' => 'LIKE', 'type' => 'CHAR', 'relation' => 'OR' ],
+			],
+			'nested group' => [
+				$metadata['year']->get_id()  => [ 'compare' => '>=', 'type' => 'NUMERIC', 'relation' => 'OR' ],
+				$metadata['color']->get_id() => [ 'compare' => 'LIKE', 'type' => 'CHAR', 'relation' => 'OR' ],
+				$metadata['kind']->get_id()  => [ 'compare' => 'IN', 'type' => 'CHAR', 'relation' => 'AND' ],
+			],
+		];
+
+		foreach ( $queries as $label => $metaquery ) {
+			$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $collection->get_id() . '/items' );
+			$request->set_query_params( json_decode( wp_json_encode( [ 'metaquery' => $metaquery ] ), true ) );
+			$response = $this->server->dispatch( $request );
+			$this->assertEquals( 200, $response->get_status() );
+			$data = $response->get_data();
+
+			$ids = array_map( function ( $item ) { return $item['id']; }, $data['items'] );
+			$this->assertEqualSets( $expected, $ids, "Items of the $label query" );
+
+			$arguments = [];
+			foreach ( $data['filters_arguments'] as $argument ) {
+				$id = isset( $argument['metadatum']['metadatum_id'] ) ? $argument['metadatum']['metadatum_id'] : $argument['metadatum']['id'];
+				$arguments[ $id ] = [
+					'compare'  => $argument['compare'],
+					'type'     => $argument['type'],
+					'relation' => isset( $argument['relation'] ) ? $argument['relation'] : null,
+				];
+			}
+			$this->assertEquals( $expected_arguments[ $label ], $arguments, "filters_arguments of the $label query" );
+			$this->assertSame( $filter->get_id(), $data['filters_arguments'][0]['filter']['id'], "The year clause of the $label query is the one of the enabled filter" );
+		}
+	}
+
+	/**
+	 * Taxonomy terms per item: 1 => blue; 2 => red; 3 => red, green; 4 => green.
+	 * Query: (terms LIKE "blu" OR terms LIKE "red") AND terms LIKE "green" => only item 3.
+	 * The LIKE operators inside the nested group must be converted to IN, otherwise
+	 * WP_Tax_Query would treat "blu"/"red" as term ids and match nothing.
+	 */
+	public function test_items_taxquery_relation_or_nested_with_facet() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Tax relation fixtures',
+				'status' => 'publish'
+			),
+			true
+		);
+
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'   => 'colors',
+				'status' => 'publish'
+			),
+			true
+		);
+
+		$tax_metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'color',
+				'status'                => 'publish',
+				'collection'            => $collection,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+				'metadata_type_options' => [
+					'allow_new_terms' => 'yes',
+					'taxonomy_id'     => $taxonomy->get_id()
+				],
+				'multiple'              => 'yes'
+			),
+			true
+		);
+
+		$item_metadata_repository = \Tainacan\Repositories\Item_Metadata::get_instance();
+		$items = [];
+
+		foreach ( [ 1 => [ 'blue' ], 2 => [ 'red' ], 3 => [ 'red', 'green' ], 4 => [ 'green' ] ] as $number => $terms ) {
+			$items[ $number ] = $this->tainacan_entity_factory->create_entity(
+				'item',
+				array(
+					'title'      => 'Item ' . $number,
+					'collection' => $collection,
+					'status'     => 'publish'
+				),
+				true
+			);
+
+			$item_metadata = new \Tainacan\Entities\Item_Metadata_Entity( $items[ $number ], $tax_metadatum );
+			$item_metadata->set_value( $terms );
+			$item_metadata->validate();
+			$item_metadata_repository->insert( $item_metadata );
+		}
+
+		$db_identifier = $taxonomy->get_db_identifier();
+
+		// Sanity check: the OR group alone lists items 1, 2 and 3
+		$ids = $this->fetch_item_ids( $collection, [
+			'taxquery' => [
+				[ 'taxonomy' => $db_identifier, 'operator' => 'LIKE', 'terms' => 'blu' ],
+				[ 'taxonomy' => $db_identifier, 'operator' => 'LIKE', 'terms' => 'red' ],
+				'relation' => 'OR'
+			]
+		] );
+
+		$this->assertCount( 3, $ids );
+		$this->assertContains( $items[1]->get_id(), $ids );
+		$this->assertContains( $items[2]->get_id(), $ids );
+		$this->assertContains( $items[3]->get_id(), $ids );
+
+		// Nested OR group ANDed with a facet clause
+		$ids = $this->fetch_item_ids( $collection, [
+			'taxquery' => [
+				[
+					'relation' => 'OR',
+					[ 'taxonomy' => $db_identifier, 'operator' => 'LIKE', 'terms' => 'blu' ],
+					[ 'taxonomy' => $db_identifier, 'operator' => 'LIKE', 'terms' => 'red' ],
+				],
+				[ 'taxonomy' => $db_identifier, 'operator' => 'LIKE', 'terms' => 'green' ],
+			]
+		] );
+
+		$this->assertEquals( [ $items[3]->get_id() ], $ids );
+	}
 }
 
 ?>
