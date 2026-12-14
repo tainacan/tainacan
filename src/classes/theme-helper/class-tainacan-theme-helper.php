@@ -765,6 +765,98 @@ class Theme_Helper {
 		return $image;
 	}
 
+	/**
+	 * Decode character references until the string stops changing.
+	 *
+	 * `esc_attr()` does not encode an ampersand that is already an entity.
+	 * A shortcode value of `&lt;img onerror&gt;` is therefore still `&lt;img&gt;`
+	 * in the HTML source. The browser decodes that into a real tag when it
+	 * builds the attribute, and the form then inserts the attribute as HTML.
+	 * One pass is not enough: `&amp;lt;` becomes `&lt;` and would survive.
+	 *
+	 * @param string $value Raw attribute value.
+	 * @return string
+	 */
+	private function decode_html_entities( $value ) {
+		$decoded = (string) $value;
+
+		for ( $i = 0; $i < 50; $i++ ) {
+			$next = html_entity_decode( $decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			if ( $next === $decoded ) {
+				break;
+			}
+			$decoded = $next;
+		}
+
+		return $decoded;
+	}
+
+	/**
+	 * Sanitize one item-submission shortcode or data attribute.
+	 *
+	 * The terms message is the only value inserted as HTML. Every other
+	 * attribute is plain text: labels, flags, the collection id, and the
+	 * enabled-metadata JSON.
+	 *
+	 * @param string          $key   Attribute name, with or without a `data-` prefix.
+	 * @param mixed           $value Attribute value.
+	 * @return string
+	 */
+	public function sanitize_item_submission_attribute( $key, $value ) {
+		if ( is_bool( $value ) ) {
+			$value = $value ? 'true' : 'false';
+		}
+		if ( is_array( $value ) || is_object( $value ) || $value === null ) {
+			return '';
+		}
+
+		$value      = (string) $value;
+		$normalized = strtolower( str_replace( '-', '_', (string) $key ) );
+		if ( strpos( $normalized, 'data_' ) === 0 ) {
+			$normalized = substr( $normalized, 5 );
+		}
+
+		$decoded = $this->decode_html_entities( $value );
+		if ( 'terms_agreement_message' === $normalized ) {
+			// wp_kses_post() does not see a tag still written as &lt;img&gt;.
+			return wp_kses_post( $decoded );
+		}
+
+		return sanitize_text_field( $decoded );
+	}
+
+	/**
+	 * Sanitize author-supplied data attributes on an item submission mount node.
+	 *
+	 * The shortcode has already escaped the values into the div. Parsing that
+	 * HTML applies the same cleanup to the string the browser will decode.
+	 *
+	 * @param string $html Fragment that contains the mount element.
+	 * @return string
+	 */
+	public function sanitize_item_submission_mount_html( $html ) {
+		if ( ! is_string( $html ) || $html === '' || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return $html;
+		}
+
+		$processor = new \WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag() ) {
+			if ( 'item-submission-form' !== $processor->get_attribute( 'data-module' ) ) {
+				continue;
+			}
+			$attributes = $processor->get_attribute_names_with_prefix( '' );
+			foreach ( $attributes as $attribute ) {
+				$current = $processor->get_attribute( $attribute );
+				if ( ! is_string( $current ) ) {
+					continue;
+				}
+				$processor->set_attribute( $attribute, $this->sanitize_item_submission_attribute( $attribute, $current ) );
+			}
+		}
+
+		return $processor->get_updated_html();
+	}
+
 	public function item_submission_shortcode($args) {
 		global $TAINACAN_BASE_URL;
 
@@ -775,8 +867,10 @@ class Theme_Helper {
 		// Passes arguments to custom props
 		if ($args) {
 			foreach ($args as $key => $value) {
-				if (is_bool($value))
-					$value = $value ? 'true' : 'false';
+				if ( ! is_string( $key ) || ! preg_match( '/^[A-Za-z0-9_-]+$/', $key ) ) {
+					continue;
+				}
+				$value = $this->sanitize_item_submission_attribute( $key, $value );
 				// Changes from PHP '_' notation to HTML '-' notation
 				$key_attr = str_replace('_', '-', $key);
 				if ( $key !== 'class' && $key !== 'style' && $key !== 'id' && strpos($key, 'data-') === false )
@@ -817,7 +911,10 @@ class Theme_Helper {
 			]
 		];
 
-		return wp_kses("<div data-module='item-submission-form' id='tainacan-item-submission-form' $props ></div>", $allowed_html);
+		$html = "<div data-module='item-submission-form' id='tainacan-item-submission-form' $props ></div>";
+		$html = $this->sanitize_item_submission_mount_html( $html );
+
+		return wp_kses( $html, $allowed_html );
 	}
 
 	/** 
