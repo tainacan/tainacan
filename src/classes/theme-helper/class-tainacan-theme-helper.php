@@ -794,9 +794,11 @@ class Theme_Helper {
 	/**
 	 * Sanitize one item-submission shortcode or data attribute.
 	 *
-	 * The terms message is the only value inserted as HTML. Every other
-	 * attribute is plain text: labels, flags, the collection id, and the
-	 * enabled-metadata JSON.
+	 * The terms message is the only value inserted as HTML. Labels, the
+	 * sent-form text, flags, the collection id, and the enabled-metadata
+	 * JSON are shown as text or parsed as data. esc_attr() keeps them
+	 * inside the attribute; stripping tags here would also remove a
+	 * literal "<" from a label.
 	 *
 	 * @param string          $key   Attribute name, with or without a `data-` prefix.
 	 * @param mixed           $value Attribute value.
@@ -816,13 +818,12 @@ class Theme_Helper {
 			$normalized = substr( $normalized, 5 );
 		}
 
-		$decoded = $this->decode_html_entities( $value );
 		if ( 'terms_agreement_message' === $normalized ) {
 			// wp_kses_post() does not see a tag still written as &lt;img&gt;.
-			return wp_kses_post( $decoded );
+			return wp_kses_post( $this->decode_html_entities( $value ) );
 		}
 
-		return sanitize_text_field( $decoded );
+		return $value;
 	}
 
 	/**

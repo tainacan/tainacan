@@ -116,26 +116,24 @@ class Test_Item_Submission_Shortcode_Xss extends TAINACAN_UnitTestCase {
 		$this->assertStringContainsString( 'x', $script );
 	}
 
-	public function test_plain_text_attributes_drop_decoded_tags() {
-		$sent = $this->attribute_from_shortcode(
-			array( 'sent_form_message' => '&lt;img src=x onerror=alert(1)&gt;' ),
-			'data-sent-form-message'
-		);
-		$this->assertStringNotContainsString( '<', $sent );
-		$this->assertStringNotContainsString( 'onerror', $sent );
-
+	public function test_plain_text_attributes_keep_literal_characters() {
 		$label = $this->attribute_from_shortcode(
-			array( 'document_section_label' => 'Document &amp; files' ),
+			array( 'document_section_label' => 'Thanks. Use the format A <id>.' ),
 			'data-document-section-label'
 		);
-		$this->assertSame( 'Document & files', $label );
+		$this->assertSame( 'Thanks. Use the format A <id>.', $label );
 
-		$flag = $this->attribute_from_shortcode(
-			array( 'hide_file_modal_button' => '&lt;img src=x onerror=alert(1)&gt;' ),
-			'data-hide-file-modal-button'
+		$amp = $this->attribute_from_shortcode(
+			array( 'sent_form_message' => 'Document &amp; files' ),
+			'data-sent-form-message'
 		);
-		$this->assertStringNotContainsString( '<', $flag );
-		$this->assertStringNotContainsString( 'onerror', $flag );
+		$this->assertSame( 'Document & files', $amp );
+
+		$multiline = $this->attribute_from_shortcode(
+			array( 'sent_form_heading' => "Line one\n100%20 off" ),
+			'data-sent-form-heading'
+		);
+		$this->assertSame( "Line one\n100%20 off", $multiline );
 	}
 
 	public function test_enabled_metadata_json_survives_plain_text_sanitizing() {

@@ -1,3 +1,5 @@
+const MAX_INLINE_HTML_DEPTH = 32;
+
 /**
  * Keep the links, emphasis and images used by the terms checkbox and drop the rest.
  *
@@ -5,6 +7,9 @@
  * entities, and the form used to assign that string to innerHTML, so a value
  * such as "<img onerror>" ran as script. Rebuild the tree with an allow-list
  * instead of reinserting the original string.
+ *
+ * A failure, including a message nested deeper than the walker allows,
+ * returns an empty string so the form still renders.
  *
  * @param {string} input
  * @return {string}
@@ -33,16 +38,14 @@ export function sanitizeInlineHtml( input ) {
         IMG: true
     };
 
-    let doc;
     try {
-        doc = new DOMParser().parseFromString( decodeHtmlEntities( String( input ) ), 'text/html' );
-    } catch ( error ) {
+        const doc = new DOMParser().parseFromString( decodeHtmlEntities( String( input ) ), 'text/html' );
+        const clean = doc.createElement( 'div' );
+        appendSanitized( doc.body, clean, allowedTags, 0 );
+        return clean.innerHTML;
+    } catch {
         return '';
     }
-
-    const clean = doc.createElement( 'div' );
-    appendSanitized( doc.body, clean, allowedTags );
-    return clean.innerHTML;
 }
 
 /**
@@ -84,8 +87,13 @@ function decodeHtmlEntities( value ) {
  * @param {Node} source
  * @param {HTMLElement} target
  * @param {Record<string, boolean>} allowedTags
+ * @param {number} depth
  */
-function appendSanitized( source, target, allowedTags ) {
+function appendSanitized( source, target, allowedTags, depth ) {
+    if ( depth > MAX_INLINE_HTML_DEPTH ) {
+        throw new Error( 'Item submission HTML is nested too deeply.' );
+    }
+
     const children = source.childNodes;
     for ( let index = 0; index < children.length; index++ ) {
         const node = children[ index ];
@@ -100,7 +108,7 @@ function appendSanitized( source, target, allowedTags ) {
         }
 
         if ( ! allowedTags[ node.tagName ] ) {
-            appendSanitized( node, target, allowedTags );
+            appendSanitized( node, target, allowedTags, depth + 1 );
             continue;
         }
 
@@ -114,7 +122,7 @@ function appendSanitized( source, target, allowedTags ) {
         if ( node.tagName === 'IMG' ) {
             const src = safeResourceUrl( node.getAttribute( 'src' ) );
             if ( ! src ) {
-                appendSanitized( node, target, allowedTags );
+                appendSanitized( node, target, allowedTags, depth + 1 );
                 continue;
             }
             element.setAttribute( 'src', src );
@@ -123,7 +131,7 @@ function appendSanitized( source, target, allowedTags ) {
                 element.setAttribute( 'alt', alt.replace( /[<>"']/g, '' ) );
             }
         }
-        appendSanitized( node, element, allowedTags );
+        appendSanitized( node, element, allowedTags, depth + 1 );
         target.appendChild( element );
     }
 }
