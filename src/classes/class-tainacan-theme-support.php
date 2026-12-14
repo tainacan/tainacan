@@ -94,7 +94,10 @@ class Theme_Support {
 	 * @return bool
 	 */
 	private function detect(): bool {
-		if ( current_theme_supports( 'tainacan' ) ) {
+		// A theme declares add_theme_support( 'tainacan-template' ) to say it offers
+		// basic integration: the Tainacan templates are in place. It does not mean
+		// the theme uses every filter, CSS variable or customization the plugin offers.
+		if ( current_theme_supports( 'tainacan-template' ) ) {
 			return true;
 		}
 

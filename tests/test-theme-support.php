@@ -18,7 +18,7 @@ class Test_Theme_Support extends TAINACAN_UnitTestCase {
 	}
 
 	private function reset_state() {
-		remove_theme_support( 'tainacan' );
+		remove_theme_support( 'tainacan-template' );
 		remove_all_filters( 'tainacan-theme-support' );
 		delete_option( 'tainacan_option_override_collection_items_archive_template' );
 		\Tainacan\Theme_Support::get_instance()->flush_cache();
@@ -32,11 +32,11 @@ class Test_Theme_Support extends TAINACAN_UnitTestCase {
 		$theme_support = \Tainacan\Theme_Support::get_instance();
 		$this->assertFalse( $theme_support->is_supported() );
 
-		add_theme_support( 'tainacan' );
+		add_theme_support( 'tainacan-template' );
 		$theme_support->flush_cache();
 		$this->assertTrue( $theme_support->is_supported() );
 
-		remove_theme_support( 'tainacan' );
+		remove_theme_support( 'tainacan-template' );
 		$theme_support->flush_cache();
 		$this->assertFalse( $theme_support->is_supported() );
 	}
@@ -45,7 +45,7 @@ class Test_Theme_Support extends TAINACAN_UnitTestCase {
 		$theme_support = \Tainacan\Theme_Support::get_instance();
 		$this->assertFalse( $theme_support->is_supported() );
 
-		add_theme_support( 'tainacan' );
+		add_theme_support( 'tainacan-template' );
 		$this->assertFalse( $theme_support->is_supported(), 'Cached value should be returned until the cache is flushed' );
 
 		$theme_support->flush_cache();
@@ -83,7 +83,7 @@ class Test_Theme_Support extends TAINACAN_UnitTestCase {
 		$notice = \Tainacan\Dashboard_Theme_Notice::get_instance();
 		$this->assertTrue( $notice->should_display() );
 
-		add_theme_support( 'tainacan' );
+		add_theme_support( 'tainacan-template' );
 		\Tainacan\Theme_Support::get_instance()->flush_cache();
 		$this->assertFalse( $notice->should_display() );
 	}
