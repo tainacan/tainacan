@@ -667,7 +667,7 @@
                     <b-checkbox
                             v-model="userHasAgreedToTerms"
                             size="is-medium">
-                        <span v-html="termsAgreementMessage" />
+                        <span v-html="safeTermsAgreementMessage" />
                     </b-checkbox>
                 </b-field>
             </div>
@@ -830,6 +830,7 @@ import { mapActions, mapGetters } from 'vuex';
 import { formHooks } from '../../../admin/js/mixins';
 import { itemMetadataMixin } from '../../../admin/js/item-metadata-mixin';
 import { conditionalSectionsFrom } from '../../../admin/js/conditional-sections';
+import { sanitizeInlineHtml } from './js/sanitize-inline-html';
 
 export default {
     name: 'ItemSubmissionForm',
@@ -905,6 +906,9 @@ export default {
             'itemSubmission': 'getItemSubmission',
             'itemSubmissionMetadata': 'getItemSubmissionMetadata',
         }),
+        safeTermsAgreementMessage() {
+            return sanitizeInlineHtml( this.termsAgreementMessage );
+        },
         showSteppedLayout() {
             return this.isLayoutSteps;
         },
