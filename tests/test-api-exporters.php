@@ -27,6 +27,19 @@ class TAINACAN_REST_Exporters_Controller extends TAINACAN_UnitApiTestCase {
 		return $this->server->dispatch( $request );
 	}
 
+	public function test_run_rejects_logs_exporter_with_invalid_format() {
+		$before = $this->count_bg_processes();
+
+		$response = $this->run_exporter( 'logscsv', [ 'format' => 'xml' ] );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame(
+			'Select CSV or JSON as the export format.',
+			$response->get_data()['error_message']
+		);
+		$this->assertSame( $before, $this->count_bg_processes() );
+	}
+
 	private function create_collection_entry() {
 		$collection = $this->tainacan_entity_factory->create_entity(
 			'collection',
