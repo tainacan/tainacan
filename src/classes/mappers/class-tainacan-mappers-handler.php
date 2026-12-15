@@ -46,6 +46,7 @@ class Mappers_Handler {
 	
 	function init() {
 		$this->register_mapper('Tainacan\Mappers\Dublin_Core');
+		$this->register_mapper('Tainacan\Mappers\Wiki_Data');
 			$this->register_mapper('Tainacan\Mappers\Inbcm_Archive');
 			$this->register_mapper('Tainacan\Mappers\Inbcm_Bibliographic');
 			$this->register_mapper('Tainacan\Mappers\Inbcm_Museological');
@@ -273,9 +274,23 @@ class Mappers_Handler {
 		}
 		return apply_filters('tainacan-get-mapper-from-request', $return_mapper, $request);
 	}
+
+	/**
+		* Get a mapper object by its slug.
+		*
+		* @param string $mapper_slug Mapper slug.
+		* @return Mappers\Mapper|false
+		*/
+	public static function get_mapper_by_slug( $mapper_slug ) {
+		$handler = self::get_instance();
+		if ( $handler->mapper_exists( $mapper_slug ) ) {
+			return $handler->get_mapper( $mapper_slug );
+		}
+		return false;
+	}
 	
 	/**
-	 * Return array of mapped metadatum 
+		* Return array of mapped metadatum
 	 * @param array $item_arr
 	 * @param Mappers\Mapper $mapper
 	 * @return array

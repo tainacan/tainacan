@@ -79,4 +79,62 @@ class Test_Mappers_Handler extends TAINACAN_UnitTestCase {
 		$this->assertSame( 'dublin-core', $mapper->slug );
 		$this->assertSame( 'http://purl.org/dc/elements/1.1/title', $mapper->get_url( 'dc:title' ) );
 	}
+
+	public function test_wiki_data_mapper_is_registered() {
+		$mapper = \Tainacan\Mappers_Handler::get_instance()->get_mapper( 'wiki-data' );
+
+		$this->assertNotFalse( $mapper );
+		$this->assertInstanceOf( \Tainacan\Mappers\Wiki_Data::class, $mapper );
+		$this->assertSame( 'http://www.wikidata.org/prop/direct/P31', $mapper->get_url( 'wd:P31' ) );
+	}
+
+	public function test_get_mapper_by_slug_resolves_and_misses_cleanly() {
+		$mapper = \Tainacan\Mappers_Handler::get_mapper_by_slug( 'dublin-core' );
+
+		$this->assertNotFalse( $mapper );
+		$this->assertSame( 'dublin-core', $mapper->slug );
+
+		$this->assertFalse( \Tainacan\Mappers_Handler::get_mapper_by_slug( 'no-such-mapper' ) );
+	}
+
+	public function test_get_metadata_folds_in_collection_custom_mappings() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			[ 'name' => 'Mapper custom collection' ],
+			true,
+			true
+		);
+
+		$this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			[
+				'name'            => 'Wikidata property',
+				'collection'      => $collection,
+				'metadata_type'   => 'Tainacan\Metadata_Types\Text',
+				'exposer_mapping' => [
+					'wiki-data' => [
+						'slug'  => 'wd:P31',
+						'uri'   => 'http://www.wikidata.org/prop/direct/P31',
+						'label' => 'Instance of',
+					],
+				],
+			],
+			true,
+			true
+		);
+
+		$mapper   = \Tainacan\Mappers_Handler::get_instance()->get_mapper( 'wiki-data' );
+		$metadata = $mapper->get_metadata( $collection->get_id() );
+
+		$this->assertArrayHasKey( 'wd:P31', $metadata );
+		$this->assertSame( 'Instance of', $metadata['wd:P31']['label'] );
+	}
+
+	public function test_collection_disabled_mappers_round_trip() {
+		$collection = new \Tainacan\Entities\Collection();
+
+		$collection->set_disabled_mappers( [ 'dublin-core', 'wiki-data' ] );
+
+		$this->assertSame( [ 'dublin-core', 'wiki-data' ], $collection->get_disabled_mappers() );
+	}
 }
