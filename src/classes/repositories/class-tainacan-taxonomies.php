@@ -293,46 +293,29 @@ class Taxonomies extends Repository {
 			$tax = $this->fetch( (int) $id );
 
 			if ( $tax instanceof Entities\Taxonomy ) {
-				$tax->add_collection_id( $collection_id );
+				// issue #1346: avoid duplicate collection IDs when multiple taxonomy
+				// metadata in the same collection use the same taxonomy.
+				if ( ! in_array( $collection_id, $tax->get_collections_ids() ) ) {
+					$tax->add_collection_id( $collection_id );
+				}
 
 				if ( $tax->validate() ) {
 					$this->insert( $tax );
 
 					// issue #1346: inserting the taxonomy re-registers it and clears
-					// previous collection object-type associations. Restore all
-					// collections currently related to this taxonomy.
-					foreach ( $tax->get_collections_ids() as $related_collection_id ) {
-						$this->update_taxonomy_registry_for_collection(
-							$taxonomy_id,
-							$related_collection_id,
-							false
-						);
-					}
+					// its current collection object-type associations. Rebuild all
+					// active taxonomy registrations, including repository-level metadata.
+					$this->register_taxonomies_for_all_collections();
 				}
 			}
 
 			return;
 		}
 
-		// issue #1346: repository-level metadata must still update
-		// the taxonomy registry for all collections.
-		$this->update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, false );
+		// issue #1346: repository-level metadata uses collection_id = 'default'
+		// and is not stored in collections_ids, so rebuild registrations from metadata.
+		$this->register_taxonomies_for_all_collections();
 	}
-
-	/*public function removed_collection( $taxonomy_id, $collection_id ) {
-		$id = $taxonomy_id;
-		if ( ! empty( $id ) && is_numeric( $id ) && is_numeric($collection_id) ) {
-			$tax = $this->fetch( (int) $id );
-			
-			if ( $tax instanceof Entities\Taxonomy ) {
-				$tax->remove_collection_id( $collection_id );
-
-				if ( $tax->validate() )
-					$this->insert( $tax );
-			}
-		}
-		$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
-	}*/
 
 	public function removed_collection( $taxonomy_id, $collection_id ) {
 		$id = $taxonomy_id;
@@ -375,41 +358,13 @@ class Taxonomies extends Repository {
 
 						// issue #1346: unregister the taxonomy only when this collection
 						// no longer has any active metadatum using it.
-						$this->update_taxonomy_registry_for_collection(
-							$taxonomy_id,
-							$collection_id,
-							true
-						);
+						$this->register_taxonomies_for_all_collections();
 					}
 				}
 			}
 		}
 	}
 	
-	/*public function update_taxonomy_registry_for_collection($taxonomy_id, $collection_id) {
-		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
-		// if repository level metadatum, update all collections
-		
-		// issue 1346: compare the collection ID instead of assigning the default metadata value.
-		//if ( $collection_id = $Tainacan_Metadata->get_default_metadata_attribute() ) {
-		if ( $collection_id === $Tainacan_Metadata->get_default_metadata_attribute() ) {
-			$this->register_taxonomies_for_all_collections();
-		} else {
-			// get all children, grand children, etc.
-			$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
-			$children_ids = $Tainacan_Collections->get_descendants_ids($collection_id);
-			// register taxonomy for collection
-			$tax_slug = Entities\Taxonomy::$db_identifier_prefix . $taxonomy_id;
-			foreach ($children_ids as $child_id) {
-				$collection_slug = Entities\Collection::$db_identifier_prefix . $child_id . Entities\Collection::$db_identifier_sufix;
-				register_taxonomy_for_object_type( $tax_slug, $collection_slug );
-			}
-		}
-		
-		
-		
-	}*/
-
 	public function update_taxonomy_registry_for_collection( $taxonomy_id, $collection_id, $remove = false ) {
 		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
 
@@ -454,17 +409,6 @@ class Taxonomies extends Repository {
 			return;
 		}
 
-		/*$taxonomies_res = $wpdb->get_results("
-			SELECT 
-				meta.post_id as meta_id, meta.meta_value as tax_id, col.meta_value as collection_id 
-			FROM 
-				$wpdb->postmeta meta INNER JOIN (
-					SELECT post_id, meta_value FROM $wpdb->postmeta WHERE meta_key='collection_id'
-				) as col ON meta.post_id = col.post_id
-			WHERE 
-				meta.meta_key='_option_taxonomy_id' 
-				AND meta.post_id IN (SELECT post_id FROM $wpdb->postmeta WHERE meta_key='metadata_type' and meta_value='Tainacan\\\Metadata_Types\\\Taxonomy');
-		");*/
 		// issue 1346: ignore taxonomy metadata that has already been moved to trash.
 		// WordPress keeps postmeta when a post is trashed, so querying postmeta alone
 		// may incorrectly register a taxonomy as still being used by a collection.

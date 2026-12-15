@@ -1763,17 +1763,27 @@ class Metadata extends Repository {
 	/**
 	 * @inheritDoc
 	 */
-	/*public function delete( Entities\Entity $entity, $permanent = true ) {
-		$this->delete_taxonomy_metadatum($entity);
-		return parent::delete($entity, $permanent);
-	}*/
 	public function delete( Entities\Entity $entity, $permanent = true ) {
-		// issue 1346: delete the metadatum first so taxonomy/collection relations
-		// are recalculated only after the metadatum is effectively removed or trashed.
-		$result = parent::delete($entity, $permanent);
+		// issue #1346: capture the taxonomy relation before deleting the metadatum,
+		// because a permanent deletion removes the post meta needed to identify it.
+		$metadata_type = $entity->get_metadata_type_object();
+		$removed_tax = '';
+		$collection = $entity->get_collection_id();
 
-		if ( $result ) {
-			$this->delete_taxonomy_metadatum($entity);
+		if ( $metadata_type->get_primitive_type() == 'term' ) {
+			$removed_tax = $metadata_type->get_option( 'taxonomy_id' );
+		}
+
+		$result = parent::delete( $entity, $permanent );
+
+		// issue #1346: update the taxonomy relation only after the metadatum
+		// has been successfully trashed or permanently deleted.
+		if ( $result && ! empty( $removed_tax ) && $collection ) {
+			do_action(
+				'tainacan-taxonomy-removed-from-collection',
+				$removed_tax,
+				$collection
+			);
 		}
 
 		return $result;

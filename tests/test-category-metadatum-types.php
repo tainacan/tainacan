@@ -368,6 +368,183 @@ class TaxonomyMetadatumTypes extends TAINACAN_UnitTestCase {
 		$this->assertEquals(2, sizeof( get_object_taxonomies($collection->get_db_identifier()) ));
     }
 
+	// issue #1346: taxonomy registrations must be rebuilt correctly after
+	// a taxonomy metadatum is moved to trash.
+	function test_taxonomy_registration_after_metadata_trash() {
+		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
+		$Tainacan_Taxonomies = \Tainacan\Repositories\Taxonomies::get_instance();
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'issue_1346_collection_1',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$collection2 = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'issue_1346_collection_2',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$tax = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'   => 'issue_1346_taxonomy',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'issue_1346_metadata_1',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'        => 'publish',
+				'metadata_type_options' => [
+					'taxonomy_id'     => $tax->get_id(),
+					'allow_new_terms' => 'no'
+				]
+			),
+			true
+		);
+
+		$metadatum2 = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'issue_1346_metadata_2',
+				'collection'    => $collection2,
+				'metadata_type' => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'        => 'publish',
+				'metadata_type_options' => [
+					'taxonomy_id'     => $tax->get_id(),
+					'allow_new_terms' => 'no'
+				]
+			),
+			true
+		);
+
+		$taxonomy_identifier = $tax->get_db_identifier();
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection->get_db_identifier() )
+		);
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection2->get_db_identifier() )
+		);
+
+		$Tainacan_Metadata->trash( $metadatum );
+
+		// issue #1346: simulate taxonomy registration on a new request.
+		$tax = $Tainacan_Taxonomies->fetch( $tax->get_id() );
+		$tax->tainacan_register_taxonomy();
+		$Tainacan_Taxonomies->register_taxonomies_for_all_collections();
+
+		$this->assertNotContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection->get_db_identifier() ),
+			'Trashed taxonomy metadatum must not register the taxonomy for its collection'
+		);
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection2->get_db_identifier() ),
+			'Taxonomy must remain registered for another collection that still uses it'
+		);
+	}
+
+
+	// issue #1346: repository-level taxonomy metadata must restore the taxonomy
+	// registration for every collection after the taxonomy is re-registered.
+	function test_repository_level_taxonomy_registration_after_rebuild() {
+		$Tainacan_Taxonomies = \Tainacan\Repositories\Taxonomies::get_instance();
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'issue_1346_repository_collection_1',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$collection2 = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'issue_1346_repository_collection_2',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$tax = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'   => 'issue_1346_repository_taxonomy',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$metadatum_repo = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'issue_1346_repository_metadata',
+				'description'   => 'repository level taxonomy metadata',
+				'collection_id' => 'default',
+				'metadata_type' => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'        => 'publish',
+				'metadata_type_options' => [
+					'taxonomy_id'     => $tax->get_id(),
+					'allow_new_terms' => 'no'
+				]
+			),
+			true
+		);
+
+		$taxonomy_identifier = $tax->get_db_identifier();
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection->get_db_identifier() )
+		);
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection2->get_db_identifier() )
+		);
+
+		// issue #1346: simulate taxonomy registration on a new request.
+		$tax = $Tainacan_Taxonomies->fetch( $tax->get_id() );
+		$tax->tainacan_register_taxonomy();
+
+		// issue #1346: repository-level metadata must restore the taxonomy
+		// for all collections even though it is not stored in collections_ids.
+		$Tainacan_Taxonomies->register_taxonomies_for_all_collections();
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection->get_db_identifier() ),
+			'Repository-level taxonomy must be registered for the first collection'
+		);
+
+		$this->assertContains(
+			$taxonomy_identifier,
+			get_object_taxonomies( $collection2->get_db_identifier() ),
+			'Repository-level taxonomy must be registered for the second collection'
+		);
+	}
+
 	/**
 	 * @group fetch_by_collection
 	 */
