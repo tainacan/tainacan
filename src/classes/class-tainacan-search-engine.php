@@ -178,6 +178,7 @@ class Search_Engine {
 		//add_filter( 'posts_where', array( &$this, 'search_attachments' ) );
 
 		add_filter( 'posts_search', array( &$this, 'search_where' ), 10, 2 );
+		add_filter( 'posts_search_orderby', array( &$this, 'guard_exclusion_only_orderby' ), 10, 2 );
 		add_filter( 'posts_request', array( &$this, 'distinct' ) );
 		//add_filter( 'posts_request', array( &$this, 'log_query' ), 10, 2 );
 	}
@@ -236,6 +237,10 @@ class Search_Engine {
 	function get_search_terms() {
 		$query_vars = $this->query_instance->query_vars;
 		if ( isset( $query_vars['search_terms'] ) && is_array( $query_vars['search_terms'] ) ) {
+			// parse_search() keeps a sentence as the raw string, spaces and quotes included.
+			if ( ! empty( $query_vars['sentence'] ) ) {
+				return array_map( array( $this, 'trim_search_term' ), $query_vars['search_terms'] );
+			}
 			return $query_vars['search_terms'];
 		}
 
@@ -249,13 +254,11 @@ class Search_Engine {
 		if ( ! empty( $s ) ) {
 			$s = stripslashes( $s );
 			if ( $sentence ) {
-				$search_terms = array( trim( $s, " '\"\n\r\t\v\0" ) );
+				$search_terms = array( $this->trim_search_term( $s ) );
 			} else {
 				preg_match_all( '/".*?("|$)|((?<=[\\s",+])|^)[^\\s",+]+/', $s, $matches );
 				$search_terms = array_filter( array_map(
-					function( $term ) {
-						return trim( $term, " '\"\n\r\t\v\0" );
-					},
+					array( $this, 'trim_search_term' ),
 					$matches[0]
 				) );
 			}
@@ -559,6 +562,47 @@ class Search_Engine {
 	}
 
 	/**
+	 * Trim the characters the previous tokenizer removed from a search word.
+	 *
+	 * @param string $term Search word.
+	 * @return string
+	 */
+	private function trim_search_term( $term ) {
+		return trim( (string) $term, " '\"\n\r\t\v\0" );
+	}
+
+	/**
+	 * Drop WordPress's relevance ORDER BY when every surviving word is excluded.
+	 *
+	 * parse_search_order() still runs for orderby=relevance when search_orderby_title
+	 * is empty. A lone -word becomes " DESC", and a stopword plus -word becomes
+	 * "WHEN  THEN 2". There is no positive term to rank, so the date order stands.
+	 *
+	 * @param string    $search_orderby ORDER BY fragment from parse_search_order().
+	 * @param \WP_Query $wp_query       Query being ordered.
+	 * @return string
+	 */
+	public function guard_exclusion_only_orderby( $search_orderby, $wp_query ) {
+		if ( ! $wp_query instanceof \WP_Query || ! $this->query_has_only_item_post_types( $wp_query ) ) {
+			return $search_orderby;
+		}
+		$terms = isset( $wp_query->query_vars['search_terms'] ) ? $wp_query->query_vars['search_terms'] : array();
+		if ( ! is_array( $terms ) ) {
+			return $search_orderby;
+		}
+		foreach ( $terms as $term ) {
+			if ( ! is_string( $term ) || '' === $term ) {
+				continue;
+			}
+			list( $excluded, $word ) = $this->strip_exclusion_prefix( $term );
+			if ( ! $excluded && '' !== $word ) {
+				return $search_orderby;
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Split a WordPress exclusion prefix off a search word.
 	 *
 	 * @param string $term Search word, possibly starting with the exclusion prefix.
@@ -611,42 +655,78 @@ class Search_Engine {
 	/**
 	 * Statuses of a related item the current user is allowed to match.
 	 *
-	 * Public statuses always match. Private, pending and draft match for a
-	 * user who can read private items of that collection, and for the author.
+	 * A public item of the target collection always matches. Private and pending
+	 * match for a user who can read private items of that collection, and for the
+	 * author. A draft matches on those same terms only when the query asked for
+	 * drafts, which is how Items::_filter_where() treats the items list.
 	 *
 	 * @return string SQL boolean expression.
 	 */
 	private function related_item_status_sql() {
 		$public = array_values( get_post_stati( array( 'public' => true ) ) );
 		$restricted = array_values( get_post_stati( array( 'private' => true ) ) );
-		$restricted = array_merge( $restricted, array_values( get_post_stati( array( 'pending' => true ) ) ), array( 'draft' ) );
+		$restricted = array_merge( $restricted, array_values( get_post_stati( array( 'pending' => true ) ) ) );
+		if ( $this->related_query_includes_status( 'draft' ) ) {
+			$restricted[] = 'draft';
+		}
 		$restricted = array_values( array_unique( $restricted ) );
 
-		$parts = array( 'p2.post_status IN (' . $this->sql_string_list( $public ) . ')' );
-		$restricted_sql = $this->sql_string_list( $restricted );
+		$target_types = array();
 		$readable_types = array();
 		$hidden_types = array();
 		foreach ( $this->relationship_targets as $collection ) {
 			$post_type = $collection->get_db_identifier();
+			$target_types[] = $post_type;
 			if ( current_user_can( $collection->get_items_capabilities()->read_private_posts ) ) {
 				$readable_types[] = $post_type;
 			} else {
 				$hidden_types[] = $post_type;
 			}
 		}
+		$target_types = array_values( array_unique( $target_types ) );
 		$readable_types = array_values( array_unique( $readable_types ) );
 		$hidden_types = array_values( array_unique( $hidden_types ) );
+
+		$parts = array();
+		if ( ! empty( $target_types ) ) {
+			$parts[] = '(p2.post_type IN (' . $this->sql_string_list( $target_types ) . ') AND p2.post_status IN (' . $this->sql_string_list( $public ) . '))';
+		}
+		if ( empty( $restricted ) ) {
+			return empty( $parts ) ? '(1=0)' : '(' . implode( ' OR ', $parts ) . ')';
+		}
+		$restricted_sql = $this->sql_string_list( $restricted );
 		if ( ! empty( $readable_types ) ) {
 			$parts[] = '(p2.post_type IN (' . $this->sql_string_list( $readable_types ) . ") AND p2.post_status IN ($restricted_sql))";
 		}
 		$user_id = (int) get_current_user_id();
 		if ( $user_id && ! empty( $hidden_types ) ) {
 			$parts[] = "(p2.post_author = $user_id AND p2.post_type IN (" . $this->sql_string_list( $hidden_types ) . ") AND p2.post_status IN ($restricted_sql))";
-		} elseif ( $user_id && empty( $this->relationship_targets ) ) {
-			$parts[] = "(p2.post_author = $user_id AND p2.post_status IN ($restricted_sql))";
 		}
 
-		return '(' . implode( ' OR ', $parts ) . ')';
+		return empty( $parts ) ? '(1=0)' : '(' . implode( ' OR ', $parts ) . ')';
+	}
+
+	/**
+	 * Whether the items query explicitly asked for one post status.
+	 *
+	 * An omitted post_status does not include draft. Items::_filter_where()
+	 * uses the same rule.
+	 *
+	 * @param string $status Post status.
+	 * @return bool
+	 */
+	private function related_query_includes_status( $status ) {
+		if ( ! $this->query_instance instanceof \WP_Query ) {
+			return false;
+		}
+		$post_status = $this->query_instance->get( 'post_status' );
+		if ( empty( $post_status ) ) {
+			return false;
+		}
+		if ( ! is_array( $post_status ) ) {
+			$post_status = explode( ',', (string) $post_status );
+		}
+		return in_array( $status, $post_status, true );
 	}
 
 	/**

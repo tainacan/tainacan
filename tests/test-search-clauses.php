@@ -95,6 +95,17 @@ class Test_Search_Clauses extends TAINACAN_UnitTestCase {
 		$this->assertContains( $beta->get_id(), $ids );
 	}
 
+	public function test_phrase_search_trims_spaces_and_quotes() {
+		$collection = $this->collection();
+		$item = $this->item( $collection, 'cerrado' );
+
+		$spaced = $this->item_ids( $collection, 'cerrado ', true );
+		$this->assertContains( $item->get_id(), $spaced );
+
+		$quoted = $this->item_ids( $collection, '"cerrado"', true );
+		$this->assertContains( $item->get_id(), $quoted );
+	}
+
 	public function test_phrase_search_keeps_the_whole_string() {
 		$collection = $this->collection();
 		$phrase = $this->item( $collection, 'zelda maracatu' );
@@ -125,6 +136,49 @@ class Test_Search_Clauses extends TAINACAN_UnitTestCase {
 
 		$this->assertContains( $alpha->get_id(), $ids );
 		$this->assertNotContains( $only_stopword->get_id(), $ids );
+	}
+
+	public function test_exclusion_only_search_keeps_a_valid_relevance_order() {
+		$collection = $this->collection();
+		$keep = $this->item( $collection, 'zelda only' );
+		$drop = $this->item( $collection, 'maracatu only' );
+		$items = \Tainacan\Repositories\Items::get_instance();
+
+		$excluded = $items->fetch(
+			array(
+				's'              => '-maracatu',
+				'sentence'       => false,
+				'orderby'        => 'relevance',
+				'posts_per_page' => -1,
+				'post_status'    => 'publish',
+			),
+			$collection
+		);
+		global $wpdb;
+		$this->assertSame( '', $wpdb->last_error );
+		$this->assertDoesNotMatchRegularExpression( '/ORDER BY\s+DESC/i', $excluded->request );
+		$this->assertStringNotContainsString( 'WHEN  THEN', $excluded->request );
+		$ids = array_map( 'intval', wp_list_pluck( $excluded->posts, 'ID' ) );
+		$this->assertContains( $keep->get_id(), $ids );
+		$this->assertNotContains( $drop->get_id(), $ids );
+
+		$stopword = $this->stopword();
+		$wpdb->last_error = '';
+		$after_stopword = $items->fetch(
+			array(
+				's'              => $stopword . ' -maracatu',
+				'sentence'       => false,
+				'orderby'        => 'relevance',
+				'posts_per_page' => -1,
+				'post_status'    => 'publish',
+			),
+			$collection
+		);
+		$this->assertSame( '', $wpdb->last_error );
+		$this->assertStringNotContainsString( 'WHEN  THEN', $after_stopword->request );
+		$ids = array_map( 'intval', wp_list_pluck( $after_stopword->posts, 'ID' ) );
+		$this->assertContains( $keep->get_id(), $ids );
+		$this->assertNotContains( $drop->get_id(), $ids );
 	}
 
 	public function test_exclusion_prefix_removes_matches() {
@@ -206,6 +260,78 @@ class Test_Search_Clauses extends TAINACAN_UnitTestCase {
 		$visible = $this->item_ids( $collection, 'xarope', false );
 		$this->assertContains( $host->get_id(), $visible );
 		$this->assertContains( $secret->get_id(), $visible );
+	}
+
+	public function test_related_draft_is_hidden_until_drafts_are_requested() {
+		$collection = $this->collection();
+		$author_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		$draft = $this->item( $collection, 'donor agreement', array(
+			'status'    => 'draft',
+			'author_id' => $author_id,
+		) );
+		$host = $this->item( $collection, 'published host' );
+		$relationship = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Links',
+				'status'                => 'publish',
+				'collection'            => $collection,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Relationship',
+				'metadata_type_options' => array(
+					'collection_id' => $collection->get_id(),
+					'search'        => $collection->get_core_title_metadatum()->get_id(),
+				),
+			),
+			true
+		);
+		$this->tainacan_item_metadata_factory->create_item_metadata( $host, $relationship, (int) $draft->get_id() );
+
+		$reader_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		$reader = get_user_by( 'id', $reader_id );
+		$reader->add_cap( 'tnc_col_' . $collection->get_id() . '_read_private_items' );
+
+		wp_set_current_user( $reader_id );
+		$publish_only = $this->item_ids( $collection, 'donor', false, array( 'publish' ) );
+		$this->assertNotContains( $host->get_id(), $publish_only );
+		$with_drafts = $this->item_ids( $collection, 'donor', false, array( 'publish', 'draft' ) );
+		$this->assertContains( $host->get_id(), $with_drafts );
+
+		wp_set_current_user( $author_id );
+		$author_publish = $this->item_ids( $collection, 'donor', false, array( 'publish' ) );
+		$this->assertNotContains( $host->get_id(), $author_publish );
+		$author_drafts = $this->item_ids( $collection, 'donor', false, array( 'publish', 'draft' ) );
+		$this->assertContains( $host->get_id(), $author_drafts );
+
+		wp_set_current_user( $this->user_id );
+	}
+
+	public function test_related_value_does_not_match_a_published_non_item() {
+		$collection = $this->collection();
+		$host = $this->item( $collection, 'published host' );
+		$relationship = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Links',
+				'status'                => 'publish',
+				'collection'            => $collection,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Relationship',
+				'metadata_type_options' => array(
+					'collection_id' => $collection->get_id(),
+					'search'        => $collection->get_core_title_metadatum()->get_id(),
+				),
+			),
+			true
+		);
+		$page_id = wp_insert_post( array(
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'paginaorquidea',
+		) );
+		$this->assertGreaterThan( 0, $page_id );
+		add_post_meta( $host->get_id(), (string) $relationship->get_id(), (string) $page_id );
+
+		$hits = $this->item_ids( $collection, 'paginaorquidea', false, array( 'publish' ) );
+		$this->assertNotContains( $host->get_id(), $hits );
 	}
 
 	public function test_compound_parent_id_is_not_searched() {
