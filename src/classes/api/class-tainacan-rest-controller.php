@@ -379,6 +379,17 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	}
 
 	/**
+	 * Post columns WP_Date_Query may be queried against. Mirrors the default allowlist in
+	 * WP_Date_Query::validate_column() for post date queries, so the client cannot pick the identifier.
+	 */
+	const DATE_QUERY_COLUMNS = ['post_date', 'post_date_gmt', 'post_modified', 'post_modified_gmt'];
+
+	/**
+	 * Comparison operators accepted for a date_query clause (same set as the REST schema enum).
+	 */
+	const DATE_QUERY_COMPARE_OPERATORS = ['=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'BETWEEN', 'NOT BETWEEN', 'EXISTS', 'NOT EXISTS'];
+
+	/**
 	 * Restrict a date query clause value to the types WP_Date_Query expects, so no key
 	 * can carry a nested sub-query (and its unsanitized 'relation') into the SQL.
 	 *
@@ -402,8 +413,18 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			return empty( $date ) ? null : $date;
 		}
 
-		// 'compare', 'column', 'inclusive': scalars only
-		if ( in_array( $key, ['compare', 'column', 'inclusive'], true ) ) {
+		// 'column': only real date columns, so the client can never choose the identifier
+		if ( $key === 'column' ) {
+			return ( is_string( $value ) && in_array( $value, self::DATE_QUERY_COLUMNS, true ) ) ? $value : null;
+		}
+
+		// 'compare': only the operators WP_Date_Query understands
+		if ( $key === 'compare' ) {
+			return ( is_string( $value ) && in_array( $value, self::DATE_QUERY_COMPARE_OPERATORS, true ) ) ? $value : null;
+		}
+
+		// 'inclusive': scalar only
+		if ( $key === 'inclusive' ) {
 			return is_scalar( $value ) ? $value : null;
 		}
 
@@ -628,22 +649,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'compare'   => array(
 				'type'        => 'string',
 				'description' => __('Operator to test.', 'tainacan'),
-				'enum'        => array(
-					'=',
-					'!=',
-					'>',
-					'>=',
-					'<',
-					'<=',
-					'LIKE',
-					'NOT LIKE',
-					'IN',
-					'NOT IN',
-					'BETWEEN',
-					'NOT BETWEEN',
-					'EXISTS',
-					'NOT EXISTS'
-				)
+				'enum'        => self::DATE_QUERY_COMPARE_OPERATORS,
 			),
 			'inclusive' => array(
 				'type'        => 'boolean',
@@ -658,6 +664,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'column'    => array(
 				'type'        => 'string',
 				'description' => __('Posts column to query against, possible values: post_date, post_date_gmt, post_modified, post_modified_gmt. Default: ‘post_date’.', 'tainacan'),
+				'enum'        => self::DATE_QUERY_COLUMNS,
 			),
 		);
 
@@ -763,7 +770,8 @@ abstract class REST_Controller extends \WP_REST_Controller {
 				'properties'           => array_merge( $datequery_clause_properties, array(
 					'relation' => array(
 						'type' => 'string',
-						'enum' => array( 'AND', 'OR' ),
+						// Lowercase accepted too; prepare_meta() normalises it to AND/OR before it reaches WP_Query.
+						'enum' => array( 'AND', 'OR', 'and', 'or' ),
 					),
 				) ),
 				'patternProperties'    => array(

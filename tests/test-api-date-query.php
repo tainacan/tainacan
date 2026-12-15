@@ -93,6 +93,13 @@ class TAINACAN_REST_Date_Query_Security extends TAINACAN_UnitApiTestCase {
 			'compare as array'                  => [ [ [ 'compare' => $nested ] ] ],
 			'column as array'                   => [ [ [ 'column' => $nested ] ] ],
 			'root relation'                     => [ [ 'relation' => self::SQL_MARKER, 0 => [ 'year' => 2000 ] ] ],
+			// Inputs that fatal (HTTP 500) on an unpatched install: a non-numeric year reaches
+			// mktime() and a relation array reaches strtoupper() inside WP_Date_Query.
+			'non numeric year'                  => [ [ [ 'year' => self::SQL_MARKER ] ] ],
+			'relation as array'                 => [ [ 'relation' => [ self::SQL_MARKER ], 0 => [ 'year' => 2000 ] ] ],
+			// A client-chosen column/compare identifier must not reach WP_Date_Query.
+			'column outside allowlist'          => [ [ [ 'year' => 2000, 'column' => 'wp_posts.post_password' ] ] ],
+			'compare outside allowlist'         => [ [ [ 'year' => 2000, 'compare' => self::SQL_MARKER ] ] ],
 		];
 	}
 
@@ -119,20 +126,65 @@ class TAINACAN_REST_Date_Query_Security extends TAINACAN_UnitApiTestCase {
 		$args = $this->prepare_filters( [ 'datequery' => $datequery ] );
 
 		$date_query = isset( $args['date_query'] ) ? $args['date_query'] : [];
+
+		// The attacker-controlled marker must not survive anywhere in the sanitized query.
 		$this->assertStringNotContainsString( self::SQL_MARKER, wp_json_encode( $date_query ) );
 
+		// Assert the shape of the sanitized date_query, not only the absence of the marker:
+		// a root relation is only ever AND/OR, every date part is an integer, and no clause key
+		// carries a nested sub-query (the 'relation' injection vector).
+		$this->assert_sanitized_date_query( $date_query );
+
+		$this->assertStringNotContainsString( self::SQL_MARKER, $this->sql_for_date_query( $date_query ) );
+	}
+
+	/**
+	 * Asserts that a sanitized date_query only holds the shapes WP_Date_Query expects:
+	 * relation restricted to AND/OR, integer date parts, scalar compare/column/inclusive,
+	 * and no nested 'relation' key under any clause or before/after value.
+	 *
+	 * @param array $date_query
+	 */
+	private function assert_sanitized_date_query( $date_query ) {
 		if ( isset( $date_query['relation'] ) ) {
 			$this->assertContains( $date_query['relation'], [ 'AND', 'OR' ] );
 		}
 
-		foreach ( [ 'compare', 'column', 'inclusive' ] as $key ) {
-			$this->assertFalse( isset( $date_query[ $key ] ) && is_array( $date_query[ $key ] ) );
-			foreach ( $date_query as $clause ) {
-				$this->assertFalse( is_array( $clause ) && isset( $clause[ $key ] ) && is_array( $clause[ $key ] ) );
+		$date_parts = [ 'year', 'month', 'day', 'week', 'hour', 'minute', 'second', 'dayofweek' ];
+
+		foreach ( $date_query as $key => $clause ) {
+			if ( 'relation' === $key || ! is_array( $clause ) ) {
+				continue;
+			}
+
+			// A clause must never carry a relation of its own.
+			$this->assertArrayNotHasKey( 'relation', $clause );
+
+			foreach ( $date_parts as $part ) {
+				if ( ! isset( $clause[ $part ] ) ) {
+					continue;
+				}
+				$values = is_array( $clause[ $part ] ) ? $clause[ $part ] : [ $clause[ $part ] ];
+				foreach ( $values as $value ) {
+					$this->assertTrue( is_int( $value ), "date part '$part' must be an integer" );
+				}
+			}
+
+			foreach ( [ 'compare', 'column', 'inclusive' ] as $scalar_key ) {
+				if ( isset( $clause[ $scalar_key ] ) ) {
+					$this->assertFalse( is_array( $clause[ $scalar_key ] ), "'$scalar_key' must be a scalar" );
+				}
+			}
+
+			foreach ( [ 'before', 'after' ] as $date_key ) {
+				if ( isset( $clause[ $date_key ] ) && is_array( $clause[ $date_key ] ) ) {
+					$this->assertArrayNotHasKey( 'relation', $clause[ $date_key ] );
+					foreach ( $clause[ $date_key ] as $value ) {
+						$this->assertTrue( is_int( $value ), "'$date_key' date parts must be integers" );
+					}
+				}
 			}
 		}
-
-		$this->assertStringNotContainsString( self::SQL_MARKER, $this->sql_for_date_query( $date_query ) );
 	}
 
 	public function test_valid_datequery_formats_still_work() {
@@ -145,6 +197,7 @@ class TAINACAN_REST_Date_Query_Security extends TAINACAN_UnitApiTestCase {
 			'before as date parts' => [ [ 'before' => [ 'year' => $today['year'] + 1, 'month' => 1, 'day' => 1 ] ] ],
 			'year list with IN'    => [ [ 'year' => [ $today['year'], 1995 ], 'compare' => 'IN' ] ],
 			'root relation OR'     => [ 'relation' => 'OR', 0 => [ 'year' => 1995 ], 1 => [ 'year' => $today['year'] ] ],
+			'root relation or'     => [ 'relation' => 'or', 0 => [ 'year' => 1995 ], 1 => [ 'year' => $today['year'] ] ],
 		];
 
 		foreach ( $valid as $label => $datequery ) {
