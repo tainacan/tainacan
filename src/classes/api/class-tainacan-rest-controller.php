@@ -174,6 +174,12 @@ abstract class REST_Controller extends \WP_REST_Controller {
 				else {
 					if ( $mapped === 'perpage' && (int) $request[ $mapped ] < 1 ) {
 						$args[ $mapped_v ] = $this->get_minimum_safe_perpage();
+					} elseif ( $mapped === 'metatype' ) {
+						// meta_type is not a registered REST argument and reaches strtoupper() in
+						// WP_Meta_Query; a non-scalar value would fatal. Only forward a string.
+						if ( is_scalar( $request[ $mapped ] ) ) {
+							$args[ $mapped_v ] = (string) $request[ $mapped ];
+						}
 					} else {
 						$args[ $mapped_v ] = in_array( $mapped, [ 'title', 'name' ], true )
 							? $this->sanitize_value( $request[ $mapped ] )
@@ -325,7 +331,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 
 		// if the meta/date/taxquery has a root relation
         if( isset( $request_meta_query['relation']) && is_string( $request_meta_query['relation'] )
-			&& in_array( strtoupper( $request_meta_query['relation'] ), ['AND', 'OR'], true ) )
+			&& in_array( strtoupper( $request_meta_query['relation'] ), self::QUERY_RELATIONS, true ) )
             $args[ $mapped_v ]['relation'] = strtoupper( $request_meta_query['relation'] );
 
 		// If is a multidimensional array (array of array)
@@ -345,6 +351,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 							$date_value = $this->sanitize_date_query_value( $mapped_meta, $a[ $mapped_meta ] );
 							if ( $date_value !== null ) {
 								$args[ $mapped_v ][ $index1 ][ $meta_v ] = $date_value;
+							}
+						} elseif ( $mapped === 'taxquery' && in_array( $mapped_meta, ['operator', 'relation'], true ) ) {
+							$tax_value = $this->sanitize_tax_query_value( $mapped_meta, $a[ $mapped_meta ] );
+							if ( $tax_value !== null ) {
+								$args[ $mapped_v ][ $index1 ][ $meta_v ] = $tax_value;
 							}
 						} else {
 							$args[ $mapped_v ][ $index1 ][ $meta_v ] = $request[ $mapped ][ $index1 ][ $mapped_meta ];
@@ -368,6 +379,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 						if ( $date_value !== null ) {
 							$args[ $mapped_v ][ $meta_v ] = $date_value;
 						}
+					} elseif ( $mapped === 'taxquery' && in_array( $mapped_meta, ['operator', 'relation'], true ) ) {
+						$tax_value = $this->sanitize_tax_query_value( $mapped_meta, $request[ $mapped ][ $mapped_meta ] );
+						if ( $tax_value !== null ) {
+							$args[ $mapped_v ][ $meta_v ] = $tax_value;
+						}
 					} else {
 						$args[ $mapped_v ][ $meta_v ] = $request[ $mapped ][ $mapped_meta ];
 					}
@@ -388,6 +404,17 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 * Comparison operators accepted for a date_query clause (same set as the REST schema enum).
 	 */
 	const DATE_QUERY_COMPARE_OPERATORS = ['=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'BETWEEN', 'NOT BETWEEN', 'EXISTS', 'NOT EXISTS'];
+
+	/**
+	 * Operators accepted for a tax_query clause. Besides the ones WP_Tax_Query interpolates,
+	 * LIKE/NOT LIKE are kept because add_support_to_tax_query_like() turns them into term queries.
+	 */
+	const TAX_QUERY_OPERATORS = ['IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS', 'LIKE', 'NOT LIKE'];
+
+	/**
+	 * Logical relations accepted for a meta/date/tax query (clause level or root).
+	 */
+	const QUERY_RELATIONS = ['AND', 'OR'];
 
 	/**
 	 * Restrict a date query clause value to the types WP_Date_Query expects, so no key
@@ -433,6 +460,27 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			return array_values( array_map( 'intval', array_filter( $value, 'is_scalar' ) ) );
 		}
 		return is_scalar( $value ) ? (int) $value : null;
+	}
+
+	/**
+	 * Restrict a tax_query clause 'operator'/'relation' to a known allowlist, so an array value
+	 * (which would fatal in WP_Tax_Query's strtoupper()) never reaches the query.
+	 *
+	 * @param string $key   Tax query key ('operator' or 'relation').
+	 * @param mixed  $value Value sent in the request.
+	 *
+	 * @return string|null The uppercased value if allowed, or null to drop the key.
+	 */
+	private function sanitize_tax_query_value( $key, $value ) {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$value = strtoupper( $value );
+		if ( $key === 'operator' ) {
+			return in_array( $value, self::TAX_QUERY_OPERATORS, true ) ? $value : null;
+		}
+		// 'relation'
+		return in_array( $value, self::QUERY_RELATIONS, true ) ? $value : null;
 	}
 
 	/**
@@ -717,6 +765,38 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			),
 		);
 
+		// Typed properties so a nested array under 'operator'/'relation' (which would fatal in
+		// WP_Tax_Query's strtoupper()) is rejected with HTTP 400 before reaching WP_Query.
+		$taxquery_clause_properties = array(
+			'taxonomy'  => array(
+				'type'        => 'string',
+				'description' => __('The taxonomy data base identifier.', 'tainacan'),
+			),
+			'metadatum' => array(
+				'type'        => 'string',
+				'description' => __('Select taxonomy term by', 'tainacan'),
+				'enum'        => array( 'term_id', 'name', 'slug', 'term_taxonomy_id' ),
+			),
+			'terms'     => array(
+				'type'              => ['integer', 'string', 'array'],
+				'sanitize_callback' => 'sanitize_text_field',
+				'description'       => __('Taxonomy term(s).', 'tainacan'),
+			),
+			'operator'  => array(
+				'type'        => 'string',
+				'description' => __('Operator to test.', 'tainacan'),
+			),
+			'relation'  => array(
+				'type'        => 'string',
+				'description' => __('The logical relationship between each inner taxonomy array when there is more than one. Do not use with a single inner taxonomy array.', 'tainacan'),
+			),
+		);
+
+		$taxquery_clause_schema = array(
+			'type'       => 'object',
+			'properties' => $taxquery_clause_properties,
+		);
+
 		return array(
 			'metakey'      => array(
 				'type'        => ['integer', 'string'],
@@ -784,52 +864,19 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'taxquery'     => array(
 				'description' => __('Show items associated with certain taxonomy.', 'tainacan'),
 				'type'        => ['array', 'object'],
-				'items'       => array(
-					'keys' => array(
-						'taxonomy' => array(
-							'type'        => 'string',
-							'description' => __('The taxonomy data base identifier.', 'tainacan')
-						),
-						'metadatum'    => array(
-							'type'        => 'string',
-							'default'	  => 'term_id',
-							'description' => __('Select taxonomy term by', 'tainacan'),
-							'enum'		  => array(
-								'term_id',
-								'name',
-								'slug',
-								'term_taxonomy_id'
-							)
-						),
-						'terms'    => array(
-							'type'        => ['integer', 'string', 'array'],
-							'sanitize_callback'  => 'sanitize_text_field',
-							'description' => __('Taxonomy term(s).', 'tainacan'),
-						),
-						'operator' => array(
-							'type'        => 'string',
-							'description' => __('Operator to test.', 'tainacan'),
-							'default'     => 'IN',
-							'enum'        => array(
-								'IN',
-								'NOT IN',
-								'AND',
-								'EXISTS',
-								'NOT EXISTS'
-							)
-						),
-						'relation' => array(
-							'type'        => 'string',
-							'description' => __('The logical relationship between each inner taxonomy array when there is more than one. Do not use with a single inner taxonomy array.', 'tainacan'),
-							'default'     => 'AND',
-							'enum'		  => array(
-								'AND',
-								'OR'
-							)
-						),
+				// Single clause (taxquery[taxonomy]=...) or clauses with a root relation (taxquery[relation]=OR&taxquery[0][taxonomy]=...)
+				'properties'           => array_merge( $taxquery_clause_properties, array(
+					'relation' => array(
+						'type' => 'string',
+						// Lowercase accepted too; prepare_meta() normalises it to AND/OR before it reaches WP_Query.
+						'enum' => array( 'AND', 'OR', 'and', 'or' ),
 					),
-					'type'     => ['array', 'object']
+				) ),
+				'patternProperties'    => array(
+					'^\d+$' => $taxquery_clause_schema,
 				),
+				// List of clauses (taxquery[0][taxonomy]=...)
+				'items'       => $taxquery_clause_schema,
 			),
 		);
 	}
