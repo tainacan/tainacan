@@ -11,6 +11,8 @@ classDiagram
         #sanitize_value(value, remove_links)
         -get_query_value_sanitizer(mapped, clause)
         -prepare_meta(mapped, request, query, mapped_v, args)
+        -sanitize_date_query_value(key, value)
+        -sanitize_tax_query_value(key, value)
         #contains_array(array, query)
         +get_fetch_only_param()
         +get_wp_query_params()
