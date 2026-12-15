@@ -174,6 +174,12 @@ abstract class REST_Controller extends \WP_REST_Controller {
 				else {
 					if ( $mapped === 'perpage' && (int) $request[ $mapped ] < 1 ) {
 						$args[ $mapped_v ] = $this->get_minimum_safe_perpage();
+					} elseif ( $mapped === 'metatype' ) {
+						// meta_type is not a registered REST argument and reaches strtoupper() in
+						// WP_Meta_Query; a non-scalar value would fatal. Only forward a string.
+						if ( is_scalar( $request[ $mapped ] ) ) {
+							$args[ $mapped_v ] = (string) $request[ $mapped ];
+						}
 					} else {
 						$args[ $mapped_v ] = in_array( $mapped, [ 'title', 'name' ], true )
 							? $this->sanitize_value( $request[ $mapped ] )
@@ -324,8 +330,9 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		$query_field_scaped = ["value", "terms"];
 
 		// if the meta/date/taxquery has a root relation
-        if( isset( $request_meta_query['relation']) )
-            $args[ $mapped_v ]['relation'] = $request_meta_query['relation'];
+        if( isset( $request_meta_query['relation']) && is_string( $request_meta_query['relation'] )
+			&& in_array( strtoupper( $request_meta_query['relation'] ), self::QUERY_RELATIONS, true ) )
+            $args[ $mapped_v ]['relation'] = strtoupper( $request_meta_query['relation'] );
 
 		// If is a multidimensional array (array of array)
 		if($this->contains_array($request_meta_query, $query)) {
@@ -340,6 +347,16 @@ abstract class REST_Controller extends \WP_REST_Controller {
 								? array_map( $sanitize, $request[ $mapped ][ $index1 ][ $mapped_meta ] )
 								: $sanitize( $request[ $mapped ][ $index1 ][ $mapped_meta ] );
 							$args[ $mapped_v ][ $index1 ][ $meta_v ] = $valeu;
+						} elseif ( $mapped === 'datequery' ) {
+							$date_value = $this->sanitize_date_query_value( $mapped_meta, $a[ $mapped_meta ] );
+							if ( $date_value !== null ) {
+								$args[ $mapped_v ][ $index1 ][ $meta_v ] = $date_value;
+							}
+						} elseif ( $mapped === 'taxquery' && in_array( $mapped_meta, ['operator', 'relation'], true ) ) {
+							$tax_value = $this->sanitize_tax_query_value( $mapped_meta, $a[ $mapped_meta ] );
+							if ( $tax_value !== null ) {
+								$args[ $mapped_v ][ $index1 ][ $meta_v ] = $tax_value;
+							}
 						} else {
 							$args[ $mapped_v ][ $index1 ][ $meta_v ] = $request[ $mapped ][ $index1 ][ $mapped_meta ];
 
@@ -357,6 +374,16 @@ abstract class REST_Controller extends \WP_REST_Controller {
 						$args[ $mapped_v ][ $meta_v ] =  is_array($request[ $mapped ][ $mapped_meta ])
 							? array_map( $sanitize, $request[ $mapped ][ $mapped_meta ] )
 							: $sanitize( $request[ $mapped ][ $mapped_meta ] );
+					} elseif ( $mapped === 'datequery' ) {
+						$date_value = $this->sanitize_date_query_value( $mapped_meta, $request[ $mapped ][ $mapped_meta ] );
+						if ( $date_value !== null ) {
+							$args[ $mapped_v ][ $meta_v ] = $date_value;
+						}
+					} elseif ( $mapped === 'taxquery' && in_array( $mapped_meta, ['operator', 'relation'], true ) ) {
+						$tax_value = $this->sanitize_tax_query_value( $mapped_meta, $request[ $mapped ][ $mapped_meta ] );
+						if ( $tax_value !== null ) {
+							$args[ $mapped_v ][ $meta_v ] = $tax_value;
+						}
 					} else {
 						$args[ $mapped_v ][ $meta_v ] = $request[ $mapped ][ $mapped_meta ];
 					}
@@ -365,6 +392,95 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Post columns WP_Date_Query may be queried against. Mirrors the default allowlist in
+	 * WP_Date_Query::validate_column() for post date queries, so the client cannot pick the identifier.
+	 */
+	const DATE_QUERY_COLUMNS = ['post_date', 'post_date_gmt', 'post_modified', 'post_modified_gmt'];
+
+	/**
+	 * Comparison operators accepted for a date_query clause (same set as the REST schema enum).
+	 */
+	const DATE_QUERY_COMPARE_OPERATORS = ['=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'BETWEEN', 'NOT BETWEEN', 'EXISTS', 'NOT EXISTS'];
+
+	/**
+	 * Operators accepted for a tax_query clause. Besides the ones WP_Tax_Query interpolates,
+	 * LIKE/NOT LIKE are kept because add_support_to_tax_query_like() turns them into term queries.
+	 */
+	const TAX_QUERY_OPERATORS = ['IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS', 'LIKE', 'NOT LIKE'];
+
+	/**
+	 * Logical relations accepted for a meta/date/tax query (clause level or root).
+	 */
+	const QUERY_RELATIONS = ['AND', 'OR'];
+
+	/**
+	 * Restrict a date query clause value to the types WP_Date_Query expects, so no key
+	 * can carry a nested sub-query (and its unsanitized 'relation') into the SQL.
+	 *
+	 * @param string $key   Date query key (year, before, compare, ...).
+	 * @param mixed  $value Value sent in the request.
+	 *
+	 * @return mixed|null The sanitized value, or null to drop the key.
+	 */
+	private function sanitize_date_query_value( $key, $value ) {
+		// 'before'/'after': a date string or an array of date parts
+		if ( in_array( $key, ['before', 'after'], true ) ) {
+			if ( ! is_array( $value ) ) {
+				return is_scalar( $value ) ? (string) $value : null;
+			}
+			$date = [];
+			foreach ( ['year', 'month', 'day', 'hour', 'minute', 'second'] as $part ) {
+				if ( isset( $value[ $part ] ) && is_scalar( $value[ $part ] ) ) {
+					$date[ $part ] = (int) $value[ $part ];
+				}
+			}
+			return empty( $date ) ? null : $date;
+		}
+
+		// 'column': only real date columns, so the client can never choose the identifier
+		if ( $key === 'column' ) {
+			return ( is_string( $value ) && in_array( $value, self::DATE_QUERY_COLUMNS, true ) ) ? $value : null;
+		}
+
+		// 'compare': only the operators WP_Date_Query understands
+		if ( $key === 'compare' ) {
+			return ( is_string( $value ) && in_array( $value, self::DATE_QUERY_COMPARE_OPERATORS, true ) ) ? $value : null;
+		}
+
+		// 'inclusive': scalar only
+		if ( $key === 'inclusive' ) {
+			return is_scalar( $value ) ? $value : null;
+		}
+
+		// year, month, day, week, hour, minute, second, dayofweek: a number or a list of numbers
+		if ( is_array( $value ) ) {
+			return array_values( array_map( 'intval', array_filter( $value, 'is_scalar' ) ) );
+		}
+		return is_scalar( $value ) ? (int) $value : null;
+	}
+
+	/**
+	 * Restrict a tax_query clause 'operator'/'relation' to a known allowlist, so an array value
+	 * (which would fatal in WP_Tax_Query's strtoupper()) never reaches the query.
+	 *
+	 * @param string $key   Tax query key ('operator' or 'relation').
+	 * @param mixed  $value Value sent in the request.
+	 *
+	 * @return string|null The uppercased value if allowed, or null to drop the key.
+	 */
+	private function sanitize_tax_query_value( $key, $value ) {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$value = strtoupper( $value );
+		if ( $key === 'operator' ) {
+			return in_array( $value, self::TAX_QUERY_OPERATORS, true ) ? $value : null;
+		}
+		// 'relation'
+		return in_array( $value, self::QUERY_RELATIONS, true ) ? $value : null;
 	}
 
 	/**
@@ -537,6 +653,75 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 */
 	protected function get_meta_queries_params(){
 
+		$datequery_date_schema = array(
+			'type'                 => ['string', 'object'],
+			'properties'           => array(
+				'year'   => array( 'type' => 'integer' ),
+				'month'  => array( 'type' => 'integer' ),
+				'day'    => array( 'type' => 'integer' ),
+				'hour'   => array( 'type' => 'integer' ),
+				'minute' => array( 'type' => 'integer' ),
+				'second' => array( 'type' => 'integer' ),
+			),
+			'additionalProperties' => false,
+		);
+
+		$datequery_number_schema = array(
+			'type'  => ['integer', 'array'],
+			'items' => array( 'type' => 'integer' ),
+		);
+
+		$datequery_clause_properties = array(
+			'year'      => array_merge( $datequery_number_schema, array(
+				'description' => __('4 digit year (e.g. 2018).', 'tainacan'),
+			) ),
+			'month'     => array_merge( $datequery_number_schema, array(
+				'description' => __('Month number (from 1 to 12).', 'tainacan'),
+			) ),
+			'day'       => array_merge( $datequery_number_schema, array(
+				'description' => __('Day of the month (from 1 to 31).', 'tainacan'),
+			) ),
+			'week'      => array_merge( $datequery_number_schema, array(
+				'description' => __('Week of the year (from 0 to 53).', 'tainacan'),
+			) ),
+			'hour'      => array_merge( $datequery_number_schema, array(
+				'description' => __('Hour (from 0 to 23).', 'tainacan'),
+			) ),
+			'minute'    => array_merge( $datequery_number_schema, array(
+				'description' => __('Minute (from 0 to 59).', 'tainacan'),
+			) ),
+			'second'    => array_merge( $datequery_number_schema, array(
+				'description' => __('Second (from 0 to 59).', 'tainacan'),
+			) ),
+			'dayofweek' => $datequery_number_schema,
+			'compare'   => array(
+				'type'        => 'string',
+				'description' => __('Operator to test.', 'tainacan'),
+				'enum'        => self::DATE_QUERY_COMPARE_OPERATORS,
+			),
+			'inclusive' => array(
+				'type'        => 'boolean',
+				'description' => __('For after/before, whether exact value should be matched or not.', 'tainacan'),
+			),
+			'before'    => array_merge( $datequery_date_schema, array(
+				'description' => __('Date to retrieve posts before. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
+			) ),
+			'after'     => array_merge( $datequery_date_schema, array(
+				'description' => __('Date to retrieve posts after. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
+			) ),
+			'column'    => array(
+				'type'        => 'string',
+				'description' => __('Posts column to query against, possible values: post_date, post_date_gmt, post_modified, post_modified_gmt. Default: ‘post_date’.', 'tainacan'),
+				'enum'        => self::DATE_QUERY_COLUMNS,
+			),
+		);
+
+		$datequery_clause_schema = array(
+			'type'                 => 'object',
+			'properties'           => $datequery_clause_properties,
+			'additionalProperties' => false,
+		);
+
 		$metaquery_properties = array(
 			'key'      => array(
 				'type'        => ['integer', 'string'],
@@ -578,6 +763,38 @@ abstract class REST_Controller extends \WP_REST_Controller {
 				'type'        => 'string',
 				'description' => __('Custom metadata type. Possible values are NUMERIC, BINARY, CHAR, DATE, DATETIME, DECIMAL, SIGNED, TIME, UNSIGNED. Default value is CHAR. You can also specify precision and scale for the DECIMAL and NUMERIC types (for example, DECIMAL(10,5) or NUMERIC(10) are valid). The type DATE works with the compare value BETWEEN only if the date is stored at the format YYYY-MM-DD and tested with this format.', 'tainacan'),
 			),
+		);
+
+		// Typed properties so a nested array under 'operator'/'relation' (which would fatal in
+		// WP_Tax_Query's strtoupper()) is rejected with HTTP 400 before reaching WP_Query.
+		$taxquery_clause_properties = array(
+			'taxonomy'  => array(
+				'type'        => 'string',
+				'description' => __('The taxonomy data base identifier.', 'tainacan'),
+			),
+			'metadatum' => array(
+				'type'        => 'string',
+				'description' => __('Select taxonomy term by', 'tainacan'),
+				'enum'        => array( 'term_id', 'name', 'slug', 'term_taxonomy_id' ),
+			),
+			'terms'     => array(
+				'type'              => ['integer', 'string', 'array'],
+				'sanitize_callback' => 'sanitize_text_field',
+				'description'       => __('Taxonomy term(s).', 'tainacan'),
+			),
+			'operator'  => array(
+				'type'        => 'string',
+				'description' => __('Operator to test.', 'tainacan'),
+			),
+			'relation'  => array(
+				'type'        => 'string',
+				'description' => __('The logical relationship between each inner taxonomy array when there is more than one. Do not use with a single inner taxonomy array.', 'tainacan'),
+			),
+		);
+
+		$taxquery_clause_schema = array(
+			'type'       => 'object',
+			'properties' => $taxquery_clause_properties,
 		);
 
 		return array(
@@ -629,127 +846,37 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'datequery'    => array(
 				'description' => __('Limits the result set to items that were created or modified in some specific date', 'tainacan'),
 				'type'        => ['array', 'object'],
-				'items'       => array(
-					'keys' => array(
-						'year'      => array(
-							'type'        => 'integer',
-							'description' => __('4 digit year (e.g. 2018).', 'tainacan'),
-						),
-						'month'     => array(
-							'type'        => 'integer',
-							'description' => __('Month number (from 1 to 12).', 'tainacan'),
-						),
-						'day'       => array(
-							'type'        => 'integer',
-							'description' => __('Day of the month (from 1 to 31).', 'tainacan'),
-						),
-						'week'      => array(
-							'type'        => 'integer',
-							'description' => __('Week of the year (from 0 to 53).', 'tainacan'),
-						),
-						'hour'      => array(
-							'type'        => 'integer',
-							'description' => __('Hour (from 0 to 23).', 'tainacan'),
-						),
-						'minute'    => array(
-							'type'        => 'integer',
-							'description' => __('Minute (from 0 to 59).', 'tainacan'),
-						),
-						'second'    => array(
-							'type'        => 'integer',
-							'description' => __('Second (from 0 to 59).', 'tainacan'),
-						),
-						'compare'   => array(
-							'type'        => 'string',
-							'description' => __('Operator to test.', 'tainacan'),
-							'default'     => '=',
-							'enum'        => array(
-								'=',
-								'!=',
-								'>',
-								'>=',
-								'<',
-								'<=',
-								'LIKE',
-								'NOT LIKE',
-								'IN',
-								'NOT IN',
-								'BETWEEN',
-								'NOT BETWEEN',
-								'EXISTS',
-								'NOT EXISTS'
-							)
-						),
-						'dayofweek' => array('type' => 'array'),
-						'inclusive' => array(
-							'type'        => 'boolean',
-							'description' => __('For after/before, whether exact value should be matched or not.', 'tainacan'),
-						),
-						'before'    => array(
-							'type'        => ['string', 'array'],
-							'description' => __('Date to retrieve posts before. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
-						),
-						'after'     => array(
-							'type'        => ['string', 'array'],
-							'description' => __('Date to retrieve posts after. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
-						),
-						'column'     => array(
-							'type'        => 'string',
-							'description' => __('Posts column to query against, possible values: post_date, post_date_gmt, post_modified, post_modified_gmt. Default: ‘post_date’.', 'tainacan'),
-						),
+				// Single clause (datequery[after]=...) or clauses with a root relation (datequery[relation]=OR&datequery[0][after]=...)
+				'properties'           => array_merge( $datequery_clause_properties, array(
+					'relation' => array(
+						'type' => 'string',
+						// Lowercase accepted too; prepare_meta() normalises it to AND/OR before it reaches WP_Query.
+						'enum' => array( 'AND', 'OR', 'and', 'or' ),
 					),
-					'type'      => ['array', 'object']
+				) ),
+				'patternProperties'    => array(
+					'^\d+$' => $datequery_clause_schema,
 				),
+				'additionalProperties' => false,
+				// List of clauses (datequery[0][after]=...)
+				'items'       => $datequery_clause_schema,
 			),
 			'taxquery'     => array(
 				'description' => __('Show items associated with certain taxonomy.', 'tainacan'),
 				'type'        => ['array', 'object'],
-				'items'       => array(
-					'keys' => array(
-						'taxonomy' => array(
-							'type'        => 'string',
-							'description' => __('The taxonomy data base identifier.', 'tainacan')
-						),
-						'metadatum'    => array(
-							'type'        => 'string',
-							'default'	  => 'term_id',
-							'description' => __('Select taxonomy term by', 'tainacan'),
-							'enum'		  => array(
-								'term_id',
-								'name',
-								'slug',
-								'term_taxonomy_id'
-							)
-						),
-						'terms'    => array(
-							'type'        => ['integer', 'string', 'array'],
-							'sanitize_callback'  => 'sanitize_text_field',
-							'description' => __('Taxonomy term(s).', 'tainacan'),
-						),
-						'operator' => array(
-							'type'        => 'string',
-							'description' => __('Operator to test.', 'tainacan'),
-							'default'     => 'IN',
-							'enum'        => array(
-								'IN',
-								'NOT IN',
-								'AND',
-								'EXISTS',
-								'NOT EXISTS'
-							)
-						),
-						'relation' => array(
-							'type'        => 'string',
-							'description' => __('The logical relationship between each inner taxonomy array when there is more than one. Do not use with a single inner taxonomy array.', 'tainacan'),
-							'default'     => 'AND',
-							'enum'		  => array(
-								'AND',
-								'OR'
-							)
-						),
+				// Single clause (taxquery[taxonomy]=...) or clauses with a root relation (taxquery[relation]=OR&taxquery[0][taxonomy]=...)
+				'properties'           => array_merge( $taxquery_clause_properties, array(
+					'relation' => array(
+						'type' => 'string',
+						// Lowercase accepted too; prepare_meta() normalises it to AND/OR before it reaches WP_Query.
+						'enum' => array( 'AND', 'OR', 'and', 'or' ),
 					),
-					'type'     => ['array', 'object']
+				) ),
+				'patternProperties'    => array(
+					'^\d+$' => $taxquery_clause_schema,
 				),
+				// List of clauses (taxquery[0][taxonomy]=...)
+				'items'       => $taxquery_clause_schema,
 			),
 		);
 	}
