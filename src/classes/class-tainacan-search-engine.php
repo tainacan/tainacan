@@ -68,9 +68,23 @@ class Search_Engine {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @var array
+	 * @var int[]
 	 */
 	private $relationships = [];
+
+	/**
+	 * Collections the current user can read that those relationships point at.
+	 *
+	 * @var \Tainacan\Entities\Collection[]
+	 */
+	private $relationship_targets = [];
+
+	/**
+	 * Compound metadata. Their rows store child meta ids, not text.
+	 *
+	 * @var int[]
+	 */
+	private $compound_ids = [];
 
 	/**
 	 * Ids of the metadata the current user can read in the collections being searched, control
@@ -79,6 +93,37 @@ class Search_Engine {
 	 * @var int[]
 	 */
 	private $metadata_ids = [];
+
+	/**
+	 * Item post types of the current search.
+	 *
+	 * @var string[]
+	 */
+	private $searched_post_types = [];
+
+	/**
+	 * Metadata id => item post types where that value may be matched.
+	 *
+	 * A repository-level metadatum can sit in a private section of one collection
+	 * and stay readable in another, so the same id is not always allowed everywhere.
+	 *
+	 * @var array<int, string[]>
+	 */
+	private $metadata_post_types = [];
+
+	/**
+	 * Relationship metadatum id => item post types where the related item may be matched.
+	 *
+	 * @var array<int, string[]>
+	 */
+	private $relationship_post_types = [];
+
+	/**
+	 * Taxonomy db identifier => item post types where its terms may be matched.
+	 *
+	 * @var array<string, string[]>
+	 */
+	private $taxonomy_post_types = [];
 
 	/**
 	 * Whether this is a Tainacan-specific search.
@@ -127,9 +172,8 @@ class Search_Engine {
 	 */
 	function search_hooks() {
 
-		// add_filter( 'posts_join', array( &$this, 'terms_join' ) );
-		// add_filter( 'posts_join', array( &$this, 'search_metadata_join' ) );
-		add_filter( 'posts_join', array( &$this, 'relationships_join' ) );
+		// Sentence must be a real boolean before WP_Query::parse_search() fills search_terms.
+		add_action( 'pre_get_posts', array( &$this, 'normalize_search_sentence' ) );
 
 		//add_filter( 'posts_where', array( &$this, 'search_attachments' ) );
 
@@ -138,32 +182,82 @@ class Search_Engine {
 		//add_filter( 'posts_request', array( &$this, 'log_query' ), 10, 2 );
 	}
 
-	// creates the list of search keywords from the 's' parameters.
+	/**
+	 * Cast the sentence query var before WordPress tokenizes the search.
+	 *
+	 * The query string delivers sentence=false as the string "false", which is
+	 * truthy and would make parse_search() keep the whole phrase. An omitted
+	 * sentence is stored as an empty string by fill_query_vars(); that stays
+	 * per-word here, because the items route applies the repository default
+	 * before the query is built.
+	 *
+	 * @param \WP_Query $wp_query Query about to run.
+	 * @return void
+	 */
+	public function normalize_search_sentence( $wp_query ) {
+		if ( ! $wp_query instanceof \WP_Query || ! strlen( (string) $wp_query->get( 's' ) ) ) {
+			return;
+		}
+		if ( ! $this->query_has_only_item_post_types( $wp_query ) ) {
+			return;
+		}
+		$wp_query->set( 'sentence', rest_sanitize_boolean( $wp_query->get( 'sentence' ) ) );
+	}
+
+	/**
+	 * Whether every requested post type is a collection item type.
+	 *
+	 * @param \WP_Query $wp_query Query to inspect.
+	 * @return bool
+	 */
+	private function query_has_only_item_post_types( $wp_query ) {
+		$post_types = $wp_query->get( 'post_type' );
+		if ( empty( $post_types ) || ! is_array( $post_types ) ) {
+			return false;
+		}
+		$pattern = '/^' . \Tainacan\Entities\Collection::$db_identifier_prefix . '\d+' . \Tainacan\Entities\Collection::$db_identifier_sufix . '$/';
+		foreach ( $post_types as $post_type ) {
+			if ( ! is_string( $post_type ) || ! preg_match( $pattern, $post_type ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Search words for the query in progress.
+	 *
+	 * Uses the list WordPress built in parse_search(): stopwords removed,
+	 * quoted phrases kept, and a leading exclusion prefix left in place.
+	 * The previous tokenizer remains only when that list has not been built yet.
+	 *
+	 * @return string[]
+	 */
 	function get_search_terms() {
-		$s = isset( $this->query_instance->query_vars['s'] ) ? $this->query_instance->query_vars['s'] : '';
-		$sentence = isset( $this->query_instance->query_vars['sentence'] )
-			? $this->query_instance->query_vars['sentence']
+		$query_vars = $this->query_instance->query_vars;
+		if ( isset( $query_vars['search_terms'] ) && is_array( $query_vars['search_terms'] ) ) {
+			return $query_vars['search_terms'];
+		}
+
+		$s = isset( $query_vars['s'] ) ? $query_vars['s'] : '';
+		$sentence = isset( $query_vars['sentence'] )
+			? $query_vars['sentence']
 			: $this->get_default_sentence();
-		// The query string delivers sentence=false as the string "false", which is truthy
-		// in PHP and would force a phrase search. rest_sanitize_boolean() maps "false" and "0" to false.
 		$sentence = rest_sanitize_boolean( $sentence );
 		$search_terms = array();
 
-		if ( !empty( $s ) ) {
-			// added slashes screw with quote grouping when done early, so done later
+		if ( ! empty( $s ) ) {
 			$s = stripslashes( $s );
 			if ( $sentence ) {
-				$search_terms = array( trim($s, " '\"\n\r\t\v\0")  );
+				$search_terms = array( trim( $s, " '\"\n\r\t\v\0" ) );
 			} else {
 				preg_match_all( '/".*?("|$)|((?<=[\\s",+])|^)[^\\s",+]+/', $s, $matches );
-
-				// The method create_function is deprecated in PHP 7.2, then it was changed to anonymous functions
-				$search_terms = array_filter(array_map(
-					function($a) {
-						return trim($a, " '\"\n\r\t\v\0");
+				$search_terms = array_filter( array_map(
+					function( $term ) {
+						return trim( $term, " '\"\n\r\t\v\0" );
 					},
 					$matches[0]
-				));
+				) );
 			}
 		}
 
@@ -171,51 +265,205 @@ class Search_Engine {
 	}
 
 	function init_tainacan_search_vars() {
+		$this->taxonomies = [];
+		$this->relationships = [];
+		$this->relationship_targets = [];
+		$this->compound_ids = [];
+		$this->metadata_ids = [];
+		$this->searched_post_types = [];
+		$this->metadata_post_types = [];
+		$this->relationship_post_types = [];
+		$this->taxonomy_post_types = [];
+		$this->is_tainacan_search = false;
 
 		if (!$this->query_instance->is_search() || empty($this->query_instance->query_vars['s']) ) {
-			$this->is_tainacan_search = false;
 			return;
 		}
 
 		$post_types = $this->query_instance->get('post_type');
 
-		$taxonomies = [];
-		$relationships = [];
-		$metadata_ids = [];
+		$targets = [];
+		$compounds = [];
 
 		if (!$post_types || empty($post_types) || !is_array($post_types)) {
-			$this->is_tainacan_search = false;
-		} else {
-			foreach ($post_types as $pt) {
-				$pattern = '/^' . \Tainacan\Entities\Collection::$db_identifier_prefix . '(\d+)' . \Tainacan\Entities\Collection::$db_identifier_sufix . '$/';
-				if ( preg_match_all($pattern, $pt, $matches) ) {
-					if (isset($matches[1][0])) {
-						$this->is_inner_query = true;
-						$metadata = $this->get_searchable_metadata( (int) $matches[1][0] );
-						$taxonomies = array_merge( $taxonomies, $this->get_searchable_taxonomies( $metadata ) );
-						$readable_ids = [];
-						foreach ( $metadata as $metadatum ) {
-							$readable_ids[] = (int) $metadatum->get_id();
-						}
-						$metadata_ids = array_merge( $metadata_ids, $readable_ids );
-						// fetch_ids_by_collection() does not look at the section of the metadatum.
-						$relationships = array_merge( $relationships, array_intersect( \Tainacan\Repositories\Metadata::get_instance()->fetch_ids_by_collection( (int) $matches[1][0], ['metadata_type' => 'Tainacan\Metadata_Types\Relationship'] ), $readable_ids ) );
-						$this->is_inner_query = false;
+			return;
+		}
+
+		foreach ($post_types as $pt) {
+			$pattern = '/^' . \Tainacan\Entities\Collection::$db_identifier_prefix . '(\d+)' . \Tainacan\Entities\Collection::$db_identifier_sufix . '$/';
+			if ( ! preg_match( $pattern, $pt, $matches ) ) {
+				return;
+			}
+			if ( ! isset( $matches[1] ) ) {
+				continue;
+			}
+			$this->searched_post_types[] = $pt;
+			$this->is_inner_query = true;
+			$metadata = $this->omit_repository_metadata_in_private_sections(
+				$this->get_searchable_metadata( (int) $matches[1] ),
+				(int) $matches[1]
+			);
+			foreach ( $this->get_searchable_taxonomies( $metadata ) as $taxonomy ) {
+				$this->allow_for_post_type( $this->taxonomy_post_types, $taxonomy, $pt );
+			}
+			foreach ( $metadata as $metadatum ) {
+				$metadatum_id = (int) $metadatum->get_id();
+				$this->allow_for_post_type( $this->metadata_post_types, $metadatum_id, $pt );
+				if ( 'Tainacan\Metadata_Types\Compound' === $metadatum->get_metadata_type() ) {
+					$compounds[] = $metadatum_id;
+					continue;
+				}
+				if ( 'Tainacan\Metadata_Types\Relationship' !== $metadatum->get_metadata_type() ) {
+					continue;
+				}
+				$target = $this->relationship_target_collection( $metadatum );
+				if ( $target instanceof \Tainacan\Entities\Collection ) {
+					if ( ! $this->user_can_read_collection( $target ) ) {
+						continue;
 					}
-					$this->is_tainacan_search = true;
-				} else {
-					$this->is_tainacan_search = false;
-					break;
+					$targets[ $target->get_id() ] = $target;
+				}
+				$this->allow_for_post_type( $this->relationship_post_types, $metadatum_id, $pt );
+			}
+			$this->is_inner_query = false;
+		}
+
+		$this->searched_post_types = array_values( array_unique( $this->searched_post_types ) );
+		sort( $this->searched_post_types );
+		$this->is_tainacan_search = true;
+		$this->taxonomies = array_keys( $this->taxonomy_post_types );
+		$this->relationships = array_map( 'intval', array_keys( $this->relationship_post_types ) );
+		$this->relationship_targets = array_values( $targets );
+		$this->compound_ids = array_values( array_unique( $compounds ) );
+		$this->metadata_ids = array_map( 'intval', array_keys( $this->metadata_post_types ) );
+	}
+
+	/**
+	 * Record that a metadata key may be matched on items of one post type.
+	 *
+	 * @param array  $scopes    Key => post type list, updated in place.
+	 * @param int|string $key   Metadata id or taxonomy identifier.
+	 * @param string $post_type Item post type being searched.
+	 */
+	private function allow_for_post_type( &$scopes, $key, $post_type ) {
+		if ( ! isset( $scopes[ $key ] ) ) {
+			$scopes[ $key ] = array();
+		}
+		$scopes[ $key ][] = $post_type;
+	}
+
+	/**
+	 * Drop repository-level metadata placed in a private section of this collection.
+	 *
+	 * fetch_by_collection() skips that check for repository-level metadata, because one
+	 * metadatum stores a different section id per collection. Children of a dropped
+	 * compound are dropped with it.
+	 *
+	 * @param \Tainacan\Entities\Metadatum[] $metadata     Metadata returned for the collection.
+	 * @param int                             $collection_id Collection being searched.
+	 * @return \Tainacan\Entities\Metadatum[]
+	 */
+	private function omit_repository_metadata_in_private_sections( $metadata, $collection_id ) {
+		if ( current_user_can( 'tnc_col_' . $collection_id . '_read_private_metasection' ) ) {
+			return $metadata;
+		}
+
+		$hidden = array();
+		foreach ( $metadata as $metadatum ) {
+			if ( $this->repository_section_is_private( $metadatum, $collection_id ) ) {
+				$hidden[ (int) $metadatum->get_id() ] = true;
+			}
+		}
+		if ( empty( $hidden ) ) {
+			return $metadata;
+		}
+
+		$changed = true;
+		while ( $changed ) {
+			$changed = false;
+			foreach ( $metadata as $metadatum ) {
+				$id = (int) $metadatum->get_id();
+				$parent = (int) $metadatum->get_parent();
+				if ( $parent && isset( $hidden[ $parent ] ) && ! isset( $hidden[ $id ] ) ) {
+					$hidden[ $id ] = true;
+					$changed = true;
 				}
 			}
 		}
-		if ( $this->is_tainacan_search ) {
-			$taxonomies = array_unique($taxonomies);
-			$relationships = array_unique($relationships);
-			$this->taxonomies = $taxonomies;
-			$this->relationships = $relationships;
-			$this->metadata_ids = array_unique($metadata_ids);
+
+		$visible = array();
+		foreach ( $metadata as $metadatum ) {
+			if ( ! isset( $hidden[ (int) $metadatum->get_id() ] ) ) {
+				$visible[] = $metadatum;
+			}
 		}
+		return $visible;
+	}
+
+	/**
+	 * Whether a repository-level metadatum is assigned to a private section of this collection.
+	 *
+	 * Other collections' section ids on the same metadatum are ignored. A metadatum with
+	 * no section in this collection stays searchable.
+	 *
+	 * @param \Tainacan\Entities\Metadatum $metadatum     Metadatum to test.
+	 * @param int                           $collection_id Collection being searched.
+	 * @return bool
+	 */
+	private function repository_section_is_private( $metadatum, $collection_id ) {
+		if ( ! $metadatum->is_repository_level() ) {
+			return false;
+		}
+		$section_ids = get_post_meta( $metadatum->get_id(), 'metadata_section_id', false );
+		if ( ! is_array( $section_ids ) ) {
+			return false;
+		}
+		$private_statuses = get_post_stati( array( 'private' => true ) );
+		foreach ( $section_ids as $section_id ) {
+			if ( ! is_numeric( $section_id ) ) {
+				continue;
+			}
+			$section_id = (int) $section_id;
+			if ( (string) get_post_meta( $section_id, 'collection_id', true ) !== (string) $collection_id ) {
+				continue;
+			}
+			if ( isset( $private_statuses[ get_post_status( $section_id ) ] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Collection a relationship metadatum points at.
+	 *
+	 * @param \Tainacan\Entities\Metadatum $metadatum Relationship metadatum.
+	 * @return \Tainacan\Entities\Collection|null
+	 */
+	private function relationship_target_collection( $metadatum ) {
+		$options = $metadatum->get_metadata_type_options();
+		if ( ! is_array( $options ) || empty( $options['collection_id'] ) ) {
+			return null;
+		}
+		$target = \Tainacan\Repositories\Collections::get_instance()->fetch( (int) $options['collection_id'] );
+		return $target instanceof \Tainacan\Entities\Collection ? $target : null;
+	}
+
+	/**
+	 * Whether the current user may read items of a collection through search.
+	 *
+	 * @param \Tainacan\Entities\Collection $collection Target collection.
+	 * @return bool
+	 */
+	private function user_can_read_collection( $collection ) {
+		$status = get_post_status_object( $collection->get_status() );
+		if ( ! $status ) {
+			return false;
+		}
+		if ( $status->public ) {
+			return true;
+		}
+		return current_user_can( $collection->get_capabilities()->read_private_posts );
 	}
 
 	/**
@@ -224,6 +472,8 @@ class Search_Engine {
 	 * Metadata::fetch_by_collection() already restricts them by capability: a private metadatum
 	 * and a metadatum in a private section are only returned to users who can read them, and
 	 * the children of a compound are only reached through a compound the user can read.
+	 * Repository-level metadata are the exception: their section is one value per collection,
+	 * so omit_repository_metadata_in_private_sections() applies that check afterwards.
 	 * Disabled metadata are included, as their values were always searchable, and so are the
 	 * control metadata (document type, thumbnail and collection), which fetch_by_collection()
 	 * leaves out unless asked.
@@ -296,97 +546,298 @@ class Search_Engine {
 		return $taxonomies;
 	}
 
-	function get_where_to_title_and_content() {
+	/**
+	 * LIKE pattern for one search word, matching the previous unescaped wildcards.
+	 *
+	 * @param string $term Search word.
+	 * @return string Quoted SQL string.
+	 */
+	private function like_pattern( $term ) {
 		global $wpdb;
-		$searchQuery = '';
-		$seperator = '';
-		$not_exact = empty($this->query_instance->query_vars['exact']);
-		$terms = $this->get_search_terms();
-		foreach ( $terms as $term ) {
-			$esc_term = $wpdb->prepare("%s", $not_exact ? "%".$term."%" : $term);
-			if ( !empty( $this->relationships ) ) {
-				$relation_content =  (defined('TAINACAN_DISABLE_CONTENT_RELATIONSHIP_SEARCH') && TAINACAN_DISABLE_CONTENT_RELATIONSHIP_SEARCH === true) ? "" : "OR p2.post_content LIKE {$esc_term}";
-				$searchQuery .= "{$seperator}($wpdb->posts.post_title LIKE {$esc_term} OR $wpdb->posts.post_content LIKE {$esc_term} OR p2.post_title LIKE {$esc_term} $relation_content)";
+		$not_exact = empty( $this->query_instance->query_vars['exact'] );
+		return $wpdb->prepare( '%s', $not_exact ? '%' . $term . '%' : $term );
+	}
+
+	/**
+	 * Split a WordPress exclusion prefix off a search word.
+	 *
+	 * @param string $term Search word, possibly starting with the exclusion prefix.
+	 * @return array{0: bool, 1: string} Whether the word is excluded, and the word without the prefix.
+	 */
+	private function strip_exclusion_prefix( $term ) {
+		$prefix = apply_filters( 'wp_query_search_exclusion_prefix', '-' );
+		if ( ! is_string( $prefix ) || '' === $prefix ) {
+			return array( false, $term );
+		}
+		if ( substr( $term, 0, strlen( $prefix ) ) !== $prefix ) {
+			return array( false, $term );
+		}
+		return array( true, substr( $term, strlen( $prefix ) ) );
+	}
+
+	/**
+	 * One word matched in the title, the description, a related item, a term, or a metadata value.
+	 *
+	 * @param string $term Search word, without an exclusion prefix.
+	 * @return string SQL boolean expression, or an empty string when the word is empty.
+	 */
+	private function build_term_clause( $term ) {
+		global $wpdb;
+		if ( '' === $term ) {
+			return '';
+		}
+
+		$esc_term = $this->like_pattern( $term );
+		$parts = array(
+			"($wpdb->posts.post_title LIKE {$esc_term} OR $wpdb->posts.post_content LIKE {$esc_term})",
+		);
+
+		$related = $this->related_item_exists_sql( $esc_term );
+		if ( '' !== $related ) {
+			$parts[] = $related;
+		}
+		$terms = $this->taxonomy_exists_sql( $esc_term );
+		if ( '' !== $terms ) {
+			$parts[] = $terms;
+		}
+		$meta = $this->meta_exists_sql( $esc_term );
+		if ( '' !== $meta ) {
+			$parts[] = $meta;
+		}
+
+		return '(' . implode( ' OR ', $parts ) . ')';
+	}
+
+	/**
+	 * Statuses of a related item the current user is allowed to match.
+	 *
+	 * Public statuses always match. Private, pending and draft match for a
+	 * user who can read private items of that collection, and for the author.
+	 *
+	 * @return string SQL boolean expression.
+	 */
+	private function related_item_status_sql() {
+		$public = array_values( get_post_stati( array( 'public' => true ) ) );
+		$restricted = array_values( get_post_stati( array( 'private' => true ) ) );
+		$restricted = array_merge( $restricted, array_values( get_post_stati( array( 'pending' => true ) ) ), array( 'draft' ) );
+		$restricted = array_values( array_unique( $restricted ) );
+
+		$parts = array( 'p2.post_status IN (' . $this->sql_string_list( $public ) . ')' );
+		$restricted_sql = $this->sql_string_list( $restricted );
+		$readable_types = array();
+		$hidden_types = array();
+		foreach ( $this->relationship_targets as $collection ) {
+			$post_type = $collection->get_db_identifier();
+			if ( current_user_can( $collection->get_items_capabilities()->read_private_posts ) ) {
+				$readable_types[] = $post_type;
 			} else {
-				$searchQuery .= "{$seperator}($wpdb->posts.post_title LIKE {$esc_term} OR $wpdb->posts.post_content LIKE {$esc_term})";
+				$hidden_types[] = $post_type;
 			}
-			$seperator = ' OR ';
 		}
-		return empty($searchQuery) ? false : "($searchQuery)";
+		$readable_types = array_values( array_unique( $readable_types ) );
+		$hidden_types = array_values( array_unique( $hidden_types ) );
+		if ( ! empty( $readable_types ) ) {
+			$parts[] = '(p2.post_type IN (' . $this->sql_string_list( $readable_types ) . ") AND p2.post_status IN ($restricted_sql))";
+		}
+		$user_id = (int) get_current_user_id();
+		if ( $user_id && ! empty( $hidden_types ) ) {
+			$parts[] = "(p2.post_author = $user_id AND p2.post_type IN (" . $this->sql_string_list( $hidden_types ) . ") AND p2.post_status IN ($restricted_sql))";
+		} elseif ( $user_id && empty( $this->relationship_targets ) ) {
+			$parts[] = "(p2.post_author = $user_id AND p2.post_status IN ($restricted_sql))";
+		}
+
+		return '(' . implode( ' OR ', $parts ) . ')';
 	}
 
-	function get_where_to_term_taxonomies() {
-		if ( $this->is_tainacan_search && !empty( $this->taxonomies ) ) {
-			global $wpdb;
-			$search_tax_query = '';
-			$seperator = '';
-			$not_exact = empty($this->query_instance->query_vars['exact']);
-			$terms = $this->get_search_terms();
-			foreach ( $terms as $term ) {
-				$esc_term = $wpdb->prepare("%s", $not_exact ? "%".$term."%" : $term);
-				$search_tax_query .= "{$seperator}(tter.name LIKE {$esc_term})";
-				$seperator = ' OR ';
-			}
-			if (empty($search_tax_query)) return '';
-
-			$tax_where = ' ttax.taxonomy IN ( \'' . implode( '\',\'', $this->taxonomies ) . '\' ) ';
-			return "EXISTS (
-				SELECT trel.object_id
-				FROM
-					$wpdb->term_relationships AS trel
-					INNER JOIN $wpdb->term_taxonomy AS ttax ON trel.term_taxonomy_id = ttax.term_taxonomy_id
-					INNER JOIN $wpdb->terms AS tter ON ttax.term_id = tter.term_id
-				WHERE
-					$wpdb->posts.ID = trel.object_id AND $tax_where AND ( $search_tax_query )
-			)";
+	/**
+	 * Quote a list of SQL string literals.
+	 *
+	 * @param string[] $values Raw values.
+	 * @return string Comma-separated quoted list.
+	 */
+	private function sql_string_list( $values ) {
+		$quoted = array();
+		foreach ( $values as $value ) {
+			$quoted[] = "'" . esc_sql( (string) $value ) . "'";
 		}
-		return '';
+		return implode( ',', $quoted );
 	}
 
-	function get_where_to_postmeta() {
-		if ( $this->is_tainacan_search ) {
-			global $wpdb;
-			$search_meta_query = '';
-			$seperator = '';
-			$not_exact = empty($this->query_instance->query_vars['exact']);
-			$terms = $this->get_search_terms();
-			foreach ( $terms as $term ) {
-				$esc_term = $wpdb->prepare("%s", $not_exact ? "%".$term."%" : $term);
-				$search_meta_query .= "{$seperator}(m.meta_value LIKE {$esc_term})";
-				$seperator = ' OR ';
-			}
-			if ( empty($search_meta_query) ) return '';
-			
-			// Only what the current user can read is matched, whoever the user is: the readable
-			// metadata, the indexed content of the document and the address of a URL document.
-			// The raw document is searched only when the item says it is a URL, the one value
-			// the index does not cover: an attachment and a text document are searched through
-			// their indexed content, and the document of an attachment is only its id.
-			$meta_keys   = array_map( 'intval', $this->metadata_ids );
-			$meta_keys[] = \Tainacan\Media::$content_index_meta;
-			$meta_keys   = "'" . implode( "','", $meta_keys ) . "'";
+	/**
+	 * One word matched in a related item the current user can read.
+	 *
+	 * @param string $esc_term Quoted LIKE pattern.
+	 * @return string EXISTS expression, or an empty string when there is no relationship.
+	 */
+	private function related_item_exists_sql( $esc_term ) {
+		if ( empty( $this->relationships ) ) {
+			return '';
+		}
+		global $wpdb;
+		$content = ( defined( 'TAINACAN_DISABLE_CONTENT_RELATIONSHIP_SEARCH' ) && TAINACAN_DISABLE_CONTENT_RELATIONSHIP_SEARCH === true )
+			? ''
+			: "OR p2.post_content LIKE {$esc_term}";
 
-			return "EXISTS (
-				SELECT m.post_id
-				FROM $wpdb->postmeta m
-				WHERE (
-					$wpdb->posts.ID = m.post_id
-					AND (
-						m.meta_key IN ($meta_keys)
-						OR (
-							m.meta_key = 'document'
-							AND EXISTS (
-								SELECT 1
-								FROM $wpdb->postmeta dt
-								WHERE dt.post_id = m.post_id AND dt.meta_key = 'document_type' AND dt.meta_value = 'url'
-							)
+		$keys = $this->scoped_in_sql( 'm_rel.meta_key', $this->relationship_post_types );
+		return "EXISTS (
+			SELECT 1
+			FROM $wpdb->postmeta m_rel
+			INNER JOIN $wpdb->posts p2 ON (m_rel.meta_value = p2.ID)
+			WHERE $wpdb->posts.ID = m_rel.post_id
+				AND $keys
+				AND " . $this->related_item_status_sql() . "
+				AND (p2.post_title LIKE {$esc_term} $content)
+		)";
+	}
+
+	/**
+	 * One word matched in a taxonomy term the current user can read.
+	 *
+	 * @param string $esc_term Quoted LIKE pattern.
+	 * @return string EXISTS expression, or an empty string when there is no taxonomy.
+	 */
+	private function taxonomy_exists_sql( $esc_term ) {
+		if ( ! $this->is_tainacan_search || empty( $this->taxonomies ) ) {
+			return '';
+		}
+		global $wpdb;
+		$tax_where = $this->scoped_in_sql( 'ttax.taxonomy', $this->taxonomy_post_types );
+		return "EXISTS (
+			SELECT trel.object_id
+			FROM
+				$wpdb->term_relationships AS trel
+				INNER JOIN $wpdb->term_taxonomy AS ttax ON trel.term_taxonomy_id = ttax.term_taxonomy_id
+				INNER JOIN $wpdb->terms AS tter ON ttax.term_id = tter.term_id
+			WHERE
+				$wpdb->posts.ID = trel.object_id AND $tax_where AND (tter.name LIKE {$esc_term})
+		)";
+	}
+
+	/**
+	 * One word matched in a metadata value the current user can read.
+	 *
+	 * Relationship rows and compound parent rows are left out: they store ids.
+	 * The related item is matched in related_item_exists_sql(), and compound
+	 * children stay in the metadata list.
+	 *
+	 * @param string $esc_term Quoted LIKE pattern.
+	 * @return string EXISTS expression, or an empty string outside a Tainacan search.
+	 */
+	private function meta_exists_sql( $esc_term ) {
+		if ( ! $this->is_tainacan_search ) {
+			return '';
+		}
+		global $wpdb;
+		$excluded = array_fill_keys( array_map( 'intval', array_merge( $this->relationships, $this->compound_ids ) ), true );
+		$scopes = $this->metadata_post_types;
+		foreach ( array_keys( $scopes ) as $metadata_id ) {
+			if ( isset( $excluded[ (int) $metadata_id ] ) ) {
+				unset( $scopes[ $metadata_id ] );
+			}
+		}
+		$scopes[ \Tainacan\Media::$content_index_meta ] = $this->searched_post_types;
+		$meta_keys_sql = $this->scoped_in_sql( 'm.meta_key', $scopes );
+
+		// The raw document is searched only when the item says it is a URL.
+		// An attachment and a text document are searched through their indexed content.
+		return "EXISTS (
+			SELECT m.post_id
+			FROM $wpdb->postmeta m
+			WHERE (
+				$wpdb->posts.ID = m.post_id
+				AND (
+					$meta_keys_sql
+					OR (
+						m.meta_key = 'document'
+						AND EXISTS (
+							SELECT 1
+							FROM $wpdb->postmeta dt
+							WHERE dt.post_id = m.post_id AND dt.meta_key = 'document_type' AND dt.meta_value = 'url'
 						)
 					)
-					AND ($search_meta_query)
 				)
-			)";
+				AND (m.meta_value LIKE {$esc_term})
+			)
+		)";
+	}
+
+	/**
+	 * SQL predicate limiting a column to the keys the current user may read.
+	 *
+	 * A key allowed on every searched collection is a plain IN. A key allowed on
+	 * only some of them is also limited to those item post types.
+	 *
+	 * @param string $column SQL column name. Caller-controlled, never request data.
+	 * @param array  $scopes Key => post types where that key may be matched.
+	 * @return string Boolean expression, or an empty string when there are no keys.
+	 */
+	private function scoped_in_sql( $column, $scopes ) {
+		global $wpdb;
+		$all = $this->searched_post_types;
+		$universal = array();
+		$groups = array();
+		foreach ( $scopes as $key => $types ) {
+			$types = array_values( array_unique( $types ) );
+			sort( $types );
+			if ( $types === $all ) {
+				$universal[] = $key;
+				continue;
+			}
+			$signature = implode( "\n", $types );
+			if ( ! isset( $groups[ $signature ] ) ) {
+				$groups[ $signature ] = array(
+					'keys'  => array(),
+					'types' => $types,
+				);
+			}
+			$groups[ $signature ]['keys'][] = $key;
 		}
-		return '';
+
+		$parts = array();
+		if ( ! empty( $universal ) ) {
+			$parts[] = $column . ' IN (' . $this->sql_string_list( $universal ) . ')';
+		}
+		foreach ( $groups as $group ) {
+			$parts[] = '(' . $column . ' IN (' . $this->sql_string_list( $group['keys'] ) . ')'
+				. " AND $wpdb->posts.post_type IN (" . $this->sql_string_list( $group['types'] ) . '))';
+		}
+		if ( empty( $parts ) ) {
+			return '';
+		}
+		return 1 === count( $parts ) ? $parts[0] : '(' . implode( ' OR ', $parts ) . ')';
+	}
+
+	/**
+	 * OR of one clause per word. Words with the exclusion prefix are required to miss.
+	 *
+	 * @return string SQL boolean expression, or an empty string when there are no words.
+	 */
+	private function search_clauses() {
+		$includes = array();
+		$excludes = array();
+		foreach ( $this->get_search_terms() as $term ) {
+			if ( ! is_string( $term ) || '' === $term ) {
+				continue;
+			}
+			list( $excluded, $word ) = $this->strip_exclusion_prefix( $term );
+			$clause = $this->build_term_clause( $word );
+			if ( '' === $clause ) {
+				continue;
+			}
+			if ( $excluded ) {
+				$excludes[] = $clause;
+			} else {
+				$includes[] = $clause;
+			}
+		}
+		if ( empty( $includes ) && empty( $excludes ) ) {
+			return '';
+		}
+		$sql = empty( $includes ) ? '1=1' : '(' . implode( ' OR ', $includes ) . ')';
+		foreach ( $excludes as $excluded ) {
+			$sql .= " AND NOT ($excluded)";
+		}
+		return $sql;
 	}
 
 	// add where clause to the search query
@@ -402,14 +853,9 @@ class Search_Engine {
 		if ( !$this->is_tainacan_search && !$this->ajax_request)
 			return $where;
 
-		$search_query = $this->get_where_to_title_and_content();
-		$search_tax_query = $this->get_where_to_term_taxonomies();
-		$search_meta_query = $this->get_where_to_postmeta();
-		$search_query = "($search_query) ";
-		if(!empty($search_tax_query)) $search_query .= " OR ($search_tax_query) "; 
-		if(!empty($search_meta_query)) $search_query .= " OR ($search_meta_query) ";
+		$search_query = $this->search_clauses();
 
-		if ( $search_query != '' && $search_query != '()' ) {
+		if ( $search_query != '' ) {
 			// lets use _OUR_ query instead of WP's, as we have posts already included in our query as well(assuming it's not empty which we check for)
 			$where = " AND ((" . $search_query . ")) ";
 		}
@@ -425,25 +871,6 @@ class Search_Engine {
 			}
 		}
 		return $query;
-	}
-
-	// join for relationship metadata
-	function relationships_join( $join ) {
-		
-		if ($this->is_inner_query) {
-			return $join;
-		}
-		
-		global $wpdb;
-
-		if ( $this->is_tainacan_search && !empty( $this->relationships ) ) {
-
-			$relationships = implode(',', $this->relationships);
-			$join .= "
-				LEFT JOIN $wpdb->postmeta m_rel ON ($wpdb->posts.ID = m_rel.post_id AND m_rel.meta_key IN ($relationships))
-				LEFT JOIN $wpdb->posts p2 ON (m_rel.meta_value = p2.ID) ";
-		}
-		return $join;
 	}
 
 // 	//search attachments
