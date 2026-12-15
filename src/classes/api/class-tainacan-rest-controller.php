@@ -793,9 +793,8 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		);
 
 		$taxquery_clause_schema = array(
-			'type'                 => 'object',
-			'properties'           => $taxquery_clause_properties,
-			'additionalProperties' => false,
+			'type'       => 'object',
+			'properties' => $taxquery_clause_properties,
 		);
 
 		return array(
@@ -876,7 +875,6 @@ abstract class REST_Controller extends \WP_REST_Controller {
 				'patternProperties'    => array(
 					'^\d+$' => $taxquery_clause_schema,
 				),
-				'additionalProperties' => false,
 				// List of clauses (taxquery[0][taxonomy]=...)
 				'items'       => $taxquery_clause_schema,
 			),
