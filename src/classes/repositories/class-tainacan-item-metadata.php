@@ -572,7 +572,7 @@ class Item_Metadata extends Repository {
 		if ( $item_id <= 0 || null === $meta_key || '' === (string) $meta_key ) {
 			_doing_it_wrong(
 				__METHOD__,
-				__( 'The item ID and the compound metadatum ID are required. A meta ID alone is not deleted.', 'tainacan' ),
+				esc_html__( 'The item ID and the compound metadatum ID are required. A meta ID alone is not deleted.', 'tainacan' ),
 				'1.5.2'
 			);
 			return [];
