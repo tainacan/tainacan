@@ -24,4 +24,27 @@ class Wiki_Data extends Mapper {
 	];
 	public $metadata = [];
 	public $add_meta_form = '';
+
+	public function __construct() {
+		parent::__construct();
+		$this->init_filters();
+	}
+
+	/**
+	 * Point the metadata type UI at the WikiData input when a metadatum carries
+	 * a wiki-data mapping.
+	 *
+	 * @return void
+	 */
+	public function init_filters() {
+		add_filter( 'tainacan-metadatum-get-metadata-type-object', function ( $object_type, $metadatum ) {
+			$exposer_mapping = $metadatum->get_exposer_mapping();
+
+			if ( isset( $exposer_mapping[ $this->slug ] ) && ! empty( $exposer_mapping[ $this->slug ] ) ) {
+				$object_type->set_component( 'tainacan-wiki-data' );
+			}
+
+			return $object_type;
+		}, 10, 2 );
+	}
 }

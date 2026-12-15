@@ -137,4 +137,38 @@ class Test_Mappers_Handler extends TAINACAN_UnitTestCase {
 
 		$this->assertSame( [ 'dublin-core', 'wiki-data' ], $collection->get_disabled_mappers() );
 	}
+
+	public function test_wiki_data_switches_metadata_type_component() {
+		// Instantiating the mapper registers init_filters().
+		\Tainacan\Mappers_Handler::get_instance()->get_mapper( 'wiki-data' );
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			[ 'name' => 'WikiData filter collection' ],
+			true,
+			true
+		);
+
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			[
+				'name'            => 'Wikidata property',
+				'collection'      => $collection,
+				'metadata_type'   => 'Tainacan\Metadata_Types\Text',
+				'exposer_mapping' => [
+					'wiki-data' => [
+						'slug'  => 'wd:P31',
+						'uri'   => 'http://www.wikidata.org/prop/direct/P31',
+						'label' => 'Instance of',
+					],
+				],
+			],
+			true,
+			true
+		);
+
+		$object_type = $metadatum->get_metadata_type_object();
+
+		$this->assertSame( 'tainacan-wiki-data', $object_type->get_component() );
+	}
 }
