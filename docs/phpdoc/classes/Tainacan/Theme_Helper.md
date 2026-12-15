@@ -43,6 +43,9 @@ classDiagram
         +taxonomy_term_items_template_hierarchy(templates)
         +taxonomy_terms_template_hierarchy(templates)
         +header_image(image)
+        -decode_html_entities(value)
+        +sanitize_item_submission_attribute(key, value)
+        +sanitize_item_submission_mount_html(html)
         +item_submission_shortcode(args)
         +get_tainacan_item_single_content()
         +search_shortcode(args)
@@ -462,6 +465,70 @@ public header_image(mixed $image): mixed
 | Parameter | Type      | Description |
 |-----------|-----------|-------------|
 | `$image`  | **mixed** |             |
+
+***
+
+### decode_html_entities
+
+Decode character references until the string stops changing.
+
+```php
+private decode_html_entities(string $value): string
+```
+
+`esc_attr()` does not encode an ampersand that is already an entity.
+A shortcode value of `&lt;img onerror&gt;` is therefore still `&lt;img&gt;`
+in the HTML source. The browser decodes that into a real tag when it
+builds the attribute, and the form then inserts the attribute as HTML.
+One pass is not enough: `&amp;lt;` becomes `&lt;` and would survive.
+
+**Parameters:**
+
+| Parameter | Type       | Description          |
+|-----------|------------|----------------------|
+| `$value`  | **string** | Raw attribute value. |
+
+***
+
+### sanitize_item_submission_attribute
+
+Sanitize one item-submission shortcode or data attribute.
+
+```php
+public sanitize_item_submission_attribute(string $key, mixed $value): string
+```
+
+The terms message is the only value inserted as HTML. Labels, the
+sent-form text, flags, the collection id, and the enabled-metadata
+JSON are shown as text or parsed as data. esc_attr() keeps them
+inside the attribute; stripping tags here would also remove a
+literal "<" from a label.
+
+**Parameters:**
+
+| Parameter | Type       | Description                                       |
+|-----------|------------|---------------------------------------------------|
+| `$key`    | **string** | Attribute name, with or without a `data-` prefix. |
+| `$value`  | **mixed**  | Attribute value.                                  |
+
+***
+
+### sanitize_item_submission_mount_html
+
+Sanitize author-supplied data attributes on an item submission mount node.
+
+```php
+public sanitize_item_submission_mount_html(string $html): string
+```
+
+The shortcode has already escaped the values into the div. Parsing that
+HTML applies the same cleanup to the string the browser will decode.
+
+**Parameters:**
+
+| Parameter | Type       | Description                               |
+|-----------|------------|-------------------------------------------|
+| `$html`   | **string** | Fragment that contains the mount element. |
 
 ***
 
