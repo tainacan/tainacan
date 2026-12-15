@@ -1,36 +1,36 @@
 classDiagram
     direction TB
-    class Cli_Control_Metadata { }
-    class Admin_Bar_Items { }
-    class Cli_Move_Attachments { }
-    class Async_Request { }
-    class Admin_Commands { }
+    class Media { }
     class Background_Process { }
-    class System_Check { }
-    class Cli_Logs { }
-    class Pdf_Extracted_Text_Quality { }
-    class Cli_Collection { }
-    class Cli_Document { }
-    class Pages { }
-    class Mobile_App { }
-    class Theme_Helper { }
+    class Settings { }
+    class Cli_Garbage_Collector { }
     class Management_Tools { }
+    class Admin_Bar_Items { }
+    class Dashboard { }
+    class Gutenberg_Blocks { }
+    class Background_Process_Heartbeat { }
+    class Async_Request { }
+    class Cli_Logs { }
+    class Cli_Control_Metadata { }
+    class Admin_Commands { }
+    class Pdf_Extracted_Text_Quality { }
+    class Cli_Move_Attachments { }
+    class Pages { }
+    class Roles_Editor { }
+    class System_Check { }
+    class Mobile_App { }
+    class Private_Files { }
+    class Mappers_Handler { }
+    class Admin { }
+    class Cli_Document { }
+    class Theme_Helper { }
+    class Embed { }
+    class Cli_Collection { }
+    class Search_Engine { }
     class __Bulk_Edit { }
     class Exposers_Handler { }
-    class Admin { }
-    class Media { }
-    class Embed { }
-    class Background_Process_Heartbeat { }
-    class Mappers_Handler { }
-    class Roles_Editor { }
-    class Gutenberg_Blocks { }
-    class Settings { }
-    class Background_Process_Base { }
-    class Private_Files { }
-    class Dashboard { }
-    class Cli_Garbage_Collector { }
     class Cli { }
-    class Search_Engine { }
+    class Background_Process_Base { }
     Async_Request <|-- Background_Process_Base
     Background_Process_Base <|-- Background_Process
     Cli_Move_Attachments ..> Private_Files
