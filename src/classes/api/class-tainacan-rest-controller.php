@@ -324,8 +324,9 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		$query_field_scaped = ["value", "terms"];
 
 		// if the meta/date/taxquery has a root relation
-        if( isset( $request_meta_query['relation']) )
-            $args[ $mapped_v ]['relation'] = $request_meta_query['relation'];
+        if( isset( $request_meta_query['relation']) && is_string( $request_meta_query['relation'] )
+			&& in_array( strtoupper( $request_meta_query['relation'] ), ['AND', 'OR'], true ) )
+            $args[ $mapped_v ]['relation'] = strtoupper( $request_meta_query['relation'] );
 
 		// If is a multidimensional array (array of array)
 		if($this->contains_array($request_meta_query, $query)) {
@@ -340,6 +341,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 								? array_map( $sanitize, $request[ $mapped ][ $index1 ][ $mapped_meta ] )
 								: $sanitize( $request[ $mapped ][ $index1 ][ $mapped_meta ] );
 							$args[ $mapped_v ][ $index1 ][ $meta_v ] = $valeu;
+						} elseif ( $mapped === 'datequery' ) {
+							$date_value = $this->sanitize_date_query_value( $mapped_meta, $a[ $mapped_meta ] );
+							if ( $date_value !== null ) {
+								$args[ $mapped_v ][ $index1 ][ $meta_v ] = $date_value;
+							}
 						} else {
 							$args[ $mapped_v ][ $index1 ][ $meta_v ] = $request[ $mapped ][ $index1 ][ $mapped_meta ];
 
@@ -357,6 +363,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 						$args[ $mapped_v ][ $meta_v ] =  is_array($request[ $mapped ][ $mapped_meta ])
 							? array_map( $sanitize, $request[ $mapped ][ $mapped_meta ] )
 							: $sanitize( $request[ $mapped ][ $mapped_meta ] );
+					} elseif ( $mapped === 'datequery' ) {
+						$date_value = $this->sanitize_date_query_value( $mapped_meta, $request[ $mapped ][ $mapped_meta ] );
+						if ( $date_value !== null ) {
+							$args[ $mapped_v ][ $meta_v ] = $date_value;
+						}
 					} else {
 						$args[ $mapped_v ][ $meta_v ] = $request[ $mapped ][ $mapped_meta ];
 					}
@@ -365,6 +376,42 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Restrict a date query clause value to the types WP_Date_Query expects, so no key
+	 * can carry a nested sub-query (and its unsanitized 'relation') into the SQL.
+	 *
+	 * @param string $key   Date query key (year, before, compare, ...).
+	 * @param mixed  $value Value sent in the request.
+	 *
+	 * @return mixed|null The sanitized value, or null to drop the key.
+	 */
+	private function sanitize_date_query_value( $key, $value ) {
+		// 'before'/'after': a date string or an array of date parts
+		if ( in_array( $key, ['before', 'after'], true ) ) {
+			if ( ! is_array( $value ) ) {
+				return is_scalar( $value ) ? (string) $value : null;
+			}
+			$date = [];
+			foreach ( ['year', 'month', 'day', 'hour', 'minute', 'second'] as $part ) {
+				if ( isset( $value[ $part ] ) && is_scalar( $value[ $part ] ) ) {
+					$date[ $part ] = (int) $value[ $part ];
+				}
+			}
+			return empty( $date ) ? null : $date;
+		}
+
+		// 'compare', 'column', 'inclusive': scalars only
+		if ( in_array( $key, ['compare', 'column', 'inclusive'], true ) ) {
+			return is_scalar( $value ) ? $value : null;
+		}
+
+		// year, month, day, week, hour, minute, second, dayofweek: a number or a list of numbers
+		if ( is_array( $value ) ) {
+			return array_values( array_map( 'intval', array_filter( $value, 'is_scalar' ) ) );
+		}
+		return is_scalar( $value ) ? (int) $value : null;
 	}
 
 	/**
@@ -537,6 +584,89 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 */
 	protected function get_meta_queries_params(){
 
+		$datequery_date_schema = array(
+			'type'                 => ['string', 'object'],
+			'properties'           => array(
+				'year'   => array( 'type' => 'integer' ),
+				'month'  => array( 'type' => 'integer' ),
+				'day'    => array( 'type' => 'integer' ),
+				'hour'   => array( 'type' => 'integer' ),
+				'minute' => array( 'type' => 'integer' ),
+				'second' => array( 'type' => 'integer' ),
+			),
+			'additionalProperties' => false,
+		);
+
+		$datequery_number_schema = array(
+			'type'  => ['integer', 'array'],
+			'items' => array( 'type' => 'integer' ),
+		);
+
+		$datequery_clause_properties = array(
+			'year'      => array_merge( $datequery_number_schema, array(
+				'description' => __('4 digit year (e.g. 2018).', 'tainacan'),
+			) ),
+			'month'     => array_merge( $datequery_number_schema, array(
+				'description' => __('Month number (from 1 to 12).', 'tainacan'),
+			) ),
+			'day'       => array_merge( $datequery_number_schema, array(
+				'description' => __('Day of the month (from 1 to 31).', 'tainacan'),
+			) ),
+			'week'      => array_merge( $datequery_number_schema, array(
+				'description' => __('Week of the year (from 0 to 53).', 'tainacan'),
+			) ),
+			'hour'      => array_merge( $datequery_number_schema, array(
+				'description' => __('Hour (from 0 to 23).', 'tainacan'),
+			) ),
+			'minute'    => array_merge( $datequery_number_schema, array(
+				'description' => __('Minute (from 0 to 59).', 'tainacan'),
+			) ),
+			'second'    => array_merge( $datequery_number_schema, array(
+				'description' => __('Second (from 0 to 59).', 'tainacan'),
+			) ),
+			'dayofweek' => $datequery_number_schema,
+			'compare'   => array(
+				'type'        => 'string',
+				'description' => __('Operator to test.', 'tainacan'),
+				'enum'        => array(
+					'=',
+					'!=',
+					'>',
+					'>=',
+					'<',
+					'<=',
+					'LIKE',
+					'NOT LIKE',
+					'IN',
+					'NOT IN',
+					'BETWEEN',
+					'NOT BETWEEN',
+					'EXISTS',
+					'NOT EXISTS'
+				)
+			),
+			'inclusive' => array(
+				'type'        => 'boolean',
+				'description' => __('For after/before, whether exact value should be matched or not.', 'tainacan'),
+			),
+			'before'    => array_merge( $datequery_date_schema, array(
+				'description' => __('Date to retrieve posts before. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
+			) ),
+			'after'     => array_merge( $datequery_date_schema, array(
+				'description' => __('Date to retrieve posts after. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
+			) ),
+			'column'    => array(
+				'type'        => 'string',
+				'description' => __('Posts column to query against, possible values: post_date, post_date_gmt, post_modified, post_modified_gmt. Default: ‘post_date’.', 'tainacan'),
+			),
+		);
+
+		$datequery_clause_schema = array(
+			'type'                 => 'object',
+			'properties'           => $datequery_clause_properties,
+			'additionalProperties' => false,
+		);
+
 		$metaquery_properties = array(
 			'key'      => array(
 				'type'        => ['integer', 'string'],
@@ -629,77 +759,19 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'datequery'    => array(
 				'description' => __('Limits the result set to items that were created or modified in some specific date', 'tainacan'),
 				'type'        => ['array', 'object'],
-				'items'       => array(
-					'keys' => array(
-						'year'      => array(
-							'type'        => 'integer',
-							'description' => __('4 digit year (e.g. 2018).', 'tainacan'),
-						),
-						'month'     => array(
-							'type'        => 'integer',
-							'description' => __('Month number (from 1 to 12).', 'tainacan'),
-						),
-						'day'       => array(
-							'type'        => 'integer',
-							'description' => __('Day of the month (from 1 to 31).', 'tainacan'),
-						),
-						'week'      => array(
-							'type'        => 'integer',
-							'description' => __('Week of the year (from 0 to 53).', 'tainacan'),
-						),
-						'hour'      => array(
-							'type'        => 'integer',
-							'description' => __('Hour (from 0 to 23).', 'tainacan'),
-						),
-						'minute'    => array(
-							'type'        => 'integer',
-							'description' => __('Minute (from 0 to 59).', 'tainacan'),
-						),
-						'second'    => array(
-							'type'        => 'integer',
-							'description' => __('Second (from 0 to 59).', 'tainacan'),
-						),
-						'compare'   => array(
-							'type'        => 'string',
-							'description' => __('Operator to test.', 'tainacan'),
-							'default'     => '=',
-							'enum'        => array(
-								'=',
-								'!=',
-								'>',
-								'>=',
-								'<',
-								'<=',
-								'LIKE',
-								'NOT LIKE',
-								'IN',
-								'NOT IN',
-								'BETWEEN',
-								'NOT BETWEEN',
-								'EXISTS',
-								'NOT EXISTS'
-							)
-						),
-						'dayofweek' => array('type' => 'array'),
-						'inclusive' => array(
-							'type'        => 'boolean',
-							'description' => __('For after/before, whether exact value should be matched or not.', 'tainacan'),
-						),
-						'before'    => array(
-							'type'        => ['string', 'array'],
-							'description' => __('Date to retrieve posts before. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
-						),
-						'after'     => array(
-							'type'        => ['string', 'array'],
-							'description' => __('Date to retrieve posts after. Accepts strtotime()-compatible string, or array of year, month, day ', 'tainacan'),
-						),
-						'column'     => array(
-							'type'        => 'string',
-							'description' => __('Posts column to query against, possible values: post_date, post_date_gmt, post_modified, post_modified_gmt. Default: ‘post_date’.', 'tainacan'),
-						),
+				// Single clause (datequery[after]=...) or clauses with a root relation (datequery[relation]=OR&datequery[0][after]=...)
+				'properties'           => array_merge( $datequery_clause_properties, array(
+					'relation' => array(
+						'type' => 'string',
+						'enum' => array( 'AND', 'OR' ),
 					),
-					'type'      => ['array', 'object']
+				) ),
+				'patternProperties'    => array(
+					'^\d+$' => $datequery_clause_schema,
 				),
+				'additionalProperties' => false,
+				// List of clauses (datequery[0][after]=...)
+				'items'       => $datequery_clause_schema,
 			),
 			'taxquery'     => array(
 				'description' => __('Show items associated with certain taxonomy.', 'tainacan'),
