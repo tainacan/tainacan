@@ -161,7 +161,15 @@ function safeLinkHref( value ) {
         return '';
     }
 
-    const trimmed = value.replace( /[\u0000-\u001F\u007F\s]+/g, '' );
+    // Control chars (U+0000–U+001F, U+007F) and whitespace are stripped on
+    // purpose: browsers ignore them in URLs, so "java\u0000script:" would
+    // otherwise slip past the scheme check below.
+    const trimmed = Array.from( value )
+        .filter( ( char ) => {
+            const code = char.charCodeAt( 0 );
+            return code > 0x1f && code !== 0x7f && ! /\s/.test( char );
+        } )
+        .join( '' );
     if ( trimmed === '' || /[<>"'`]/.test( trimmed ) ) {
         return '';
     }
@@ -173,7 +181,7 @@ function safeLinkHref( value ) {
             if ( protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:' ) {
                 return url.href;
             }
-        } catch ( error ) {
+        } catch {
             return '';
         }
         return '';
