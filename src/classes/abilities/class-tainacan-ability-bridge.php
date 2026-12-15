@@ -222,15 +222,28 @@ class Ability_Bridge {
 			return $data;
 		}
 
+		$message = sprintf(
+			/* translators: 1: HTTP method, 2: route, 3: HTTP status code */
+			__( 'The %1$s request to %2$s failed with status %3$d.', 'tainacan' ),
+			$method,
+			$route,
+			$status
+		);
+
+		/*
+		 * The controller body carries the reason (error_message, errors). Surface
+		 * error_message in the message itself: workflows keep only
+		 * get_error_message(), so without this a validation failure would be
+		 * reported as a bare status code and the actual reason would be lost.
+		 * The full response stays in the data for callers that want it.
+		 */
+		if ( is_array( $data ) && ! empty( $data['error_message'] ) ) {
+			$message .= ' ' . (string) $data['error_message'];
+		}
+
 		return new \WP_Error(
 			'tainacan_ability_request_failed',
-			sprintf(
-				/* translators: 1: HTTP method, 2: route, 3: HTTP status code */
-				__( 'The %1$s request to %2$s failed with status %3$d.', 'tainacan' ),
-				$method,
-				$route,
-				$status
-			),
+			$message,
 			[
 				'status'   => $status,
 				'route'    => $route,

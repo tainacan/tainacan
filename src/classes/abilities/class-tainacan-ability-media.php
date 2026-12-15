@@ -25,13 +25,15 @@ class Ability_Media {
 	use \Tainacan\Traits\Singleton_Instance;
 
 	/**
-	 * Maximum accepted payload, in bytes.
+	 * Fallback maximum accepted payload, in bytes, when wp_max_upload_size()
+	 * is unavailable.
 	 *
-	 * Filterable so a site with large documents can raise it deliberately.
+	 * The effective cap is computed by max_bytes(), which prefers the site's own
+	 * upload limit and stays filterable for sites that want a larger one.
 	 *
 	 * @var int
 	 */
-	const MAX_BYTES = 52428800; // 50 MB
+	const DEFAULT_MAX_BYTES = 52428800; // 50 MB
 
 	/**
 	 * Nothing to hook.
@@ -65,7 +67,7 @@ class Ability_Media {
 			return $contents;
 		}
 
-		$max_bytes = (int) apply_filters( 'tainacan_ability_upload_max_bytes', self::MAX_BYTES );
+		$max_bytes = $this->max_bytes();
 
 		if ( strlen( $contents ) > $max_bytes ) {
 			return new \WP_Error(
@@ -170,6 +172,13 @@ class Ability_Media {
 			);
 		}
 
+		if ( ! $this->can_read_attachment( $post ) ) {
+			return new \WP_Error(
+				'tainacan_media_forbidden',
+				__( 'You are not allowed to read this attachment.', 'tainacan' )
+			);
+		}
+
 		$metadata = wp_get_attachment_metadata( $id );
 		$filesize = is_array( $metadata ) && isset( $metadata['filesize'] ) ? (int) $metadata['filesize'] : 0;
 
@@ -193,6 +202,45 @@ class Ability_Media {
 			'alt_text'  => (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
 			'filesize'  => (int) $filesize,
 		];
+	}
+
+	/**
+	 * Whether the current user may read an attachment.
+	 *
+	 * Mirrors GET /wp/v2/media/{id}: an attachment with a parent is only as
+	 * readable as that parent, and an unattached attachment is readable only by
+	 * users who can manage media.
+	 *
+	 * @param \WP_Post $post Attachment post.
+	 * @return bool
+	 */
+	private function can_read_attachment( \WP_Post $post ) {
+		if ( (int) $post->post_parent > 0 ) {
+			$parent = get_post( (int) $post->post_parent );
+
+			if ( $parent ) {
+				return current_user_can( 'read_post', $parent->ID );
+			}
+		}
+
+		return current_user_can( 'upload_files' );
+	}
+
+	/**
+	 * Effective upload cap in bytes.
+	 *
+	 * Defaults to WordPress' own upload limit so the ability does not silently
+	 * diverge from what the site already allows, with a 50 MB fallback for
+	 * contexts where wp_max_upload_size() is unavailable.
+	 *
+	 * @return int
+	 */
+	private function max_bytes() {
+		$default = function_exists( 'wp_max_upload_size' )
+			? (int) wp_max_upload_size()
+			: self::DEFAULT_MAX_BYTES;
+
+		return (int) apply_filters( 'tainacan_ability_upload_max_bytes', $default );
 	}
 
 	/**
@@ -225,7 +273,20 @@ class Ability_Media {
 				);
 			}
 
-			$response = wp_safe_remote_get( $url, [ 'timeout' => 30 ] );
+			$max_bytes = $this->max_bytes();
+
+			/*
+			 * Bound the download before it is read into memory. limit_response_size
+			 * caps what wp_safe_remote_get() reads; the extra byte lets a body that
+			 * is exactly at the cap pass while anything larger is detected below.
+			 */
+			$response = wp_safe_remote_get(
+				$url,
+				[
+					'timeout'              => 30,
+					'limit_response_size' => $max_bytes + 1,
+				]
+			);
 
 			if ( is_wp_error( $response ) ) {
 				return $response;
@@ -244,12 +305,40 @@ class Ability_Media {
 				);
 			}
 
+			$content_length = (int) wp_remote_retrieve_header( $response, 'content-length' );
+
+			if ( $content_length > $max_bytes ) {
+				return new \WP_Error(
+					'tainacan_media_too_large',
+					sprintf(
+						/* translators: %s: maximum size in bytes */
+						__( 'The file exceeds the maximum accepted size of %s bytes.', 'tainacan' ),
+						number_format_i18n( $max_bytes )
+					)
+				);
+			}
+
 			$body = (string) wp_remote_retrieve_body( $response );
 
 			if ( '' === $body ) {
 				return new \WP_Error(
 					'tainacan_media_empty_body',
 					__( 'The fetched file was empty.', 'tainacan' )
+				);
+			}
+
+			/*
+			 * A body at or beyond the limit means the response was truncated by
+			 * limit_response_size: reject it instead of storing a partial file.
+			 */
+			if ( strlen( $body ) > $max_bytes ) {
+				return new \WP_Error(
+					'tainacan_media_too_large',
+					sprintf(
+						/* translators: %s: maximum size in bytes */
+						__( 'The file exceeds the maximum accepted size of %s bytes.', 'tainacan' ),
+						number_format_i18n( $max_bytes )
+					)
 				);
 			}
 

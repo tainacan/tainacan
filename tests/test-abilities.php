@@ -1119,4 +1119,136 @@ class Test_Abilities extends TAINACAN_UnitApiTestCase {
 		$this->assertNotWPError( $result );
 		$this->assertIsArray( $result );
 	}
+
+	public function test_attachment_get_refuses_a_subscriber() {
+		/*
+		 * Review follow-up: attachment-get had a read floor and no check of its
+		 * own, so a subscriber could walk sequential attachment ids and read url,
+		 * title, alt text and mime type for files they never had access to.
+		 */
+		$uploaded = $this->run_ability(
+			'tainacan/attachment-upload',
+			[
+				'filename'       => 'private-pixel.png',
+				'content_base64' => self::PIXEL_PNG,
+			]
+		);
+
+		$this->assertNotWPError( $uploaded );
+		$attachment_id = (int) $uploaded['id'];
+
+		$subscriber = $this->factory()->user->create( [ 'role' => 'subscriber' ] );
+		wp_set_current_user( $subscriber );
+
+		$fetched = $this->run_ability( 'tainacan/attachment-get', [ 'attachment_id' => $attachment_id ] );
+
+		wp_set_current_user( $this->user_id );
+
+		$this->assertWPError( $fetched );
+		$this->assertSame( 'tainacan_media_forbidden', $fetched->get_error_code() );
+	}
+
+	public function test_create_item_with_metadata_publishes_after_required_metadata() {
+		/*
+		 * Review follow-up: the composite published before writing metadata, so a
+		 * required metadatum rejected the create and the values in the same call
+		 * were never stored. The composite now creates as draft, writes values,
+		 * then applies the requested status.
+		 */
+		$collection_id = $this->create_collection_via_ability( 'Required metadata collection' );
+
+		/*
+		 * required is a Tainacan domain string ('yes' / 'no'), not a boolean, so
+		 * the metadatum is created through the entity factory rather than the
+		 * scaffold ability.
+		 */
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			[
+				'name'          => 'Required metadatum',
+				'description'   => 'Required for the publish-order regression test.',
+				'collection_id' => $collection_id,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'required'      => 'yes',
+				'status'        => 'publish',
+			],
+			true
+		);
+
+		$item = $this->run_ability(
+			'tainacan/item-create-with-metadata',
+			[
+				'collection_id' => $collection_id,
+				'title'         => 'Published with required metadata',
+				'status'        => 'publish',
+				'metadata'      => [
+					[
+						'metadatum_id' => (int) $metadatum->get_id(),
+						'values'       => 'required value present',
+					],
+				],
+			]
+		);
+
+		$this->assertNotWPError( $item );
+		$this->assertEmpty( $item['failures'] );
+
+		$fetched = $this->run_ability( 'tainacan/item-get', [ 'item_id' => (int) $item['item_id'] ] );
+		$this->assertEquals( 'publish', $fetched['status'] );
+	}
+
+	public function test_batch_items_create_reports_partial_row_failures() {
+		/*
+		 * Review follow-up: a row whose metadata or document failed was counted as
+		 * created because the batch only looked at WP_Error, while the composite
+		 * reports step failures in an array. The row must be reported (with its
+		 * item id) and must not count as clean, or a retry would duplicate it.
+		 */
+		$scaffold = $this->run_ability(
+			'tainacan/collection-scaffold',
+			[
+				'name'     => 'Batch partial collection',
+				'status'   => 'publish',
+				'metadata' => [
+					[
+						'name'          => 'Batch metadatum',
+						'metadata_type' => 'Tainacan\Metadata_Types\Text',
+						'status'        => 'publish',
+					],
+				],
+			]
+		);
+
+		$this->assertNotWPError( $scaffold );
+		$metadatum_id = (int) $scaffold['metadata'][0]['id'];
+
+		$result = $this->run_ability(
+			'tainacan/batch-items-create',
+			[
+				'collection_id' => (int) $scaffold['collection_id'],
+				'items'         => [
+					[
+						'title'    => 'Clean row',
+						'status'   => 'publish',
+						'metadata' => [
+							[ 'metadatum_id' => $metadatum_id, 'values' => 'clean value' ],
+						],
+					],
+					[
+						'title'    => 'Dirty row',
+						'status'   => 'publish',
+						'metadata' => [
+							[ 'metadatum_id' => 99999999, 'values' => 'will not land' ],
+						],
+					],
+				],
+			]
+		);
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( 1, $result['created'] );
+		$this->assertCount( 1, $result['failures'] );
+		$this->assertSame( 1, $result['failures'][0]['index'] );
+		$this->assertArrayHasKey( 'item_id', $result['failures'][0] );
+	}
 }

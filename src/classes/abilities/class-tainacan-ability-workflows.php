@@ -131,15 +131,23 @@ class Ability_Workflows {
 			);
 		}
 
+		$requested_status = isset( $input['status'] ) && '' !== $input['status'] ? (string) $input['status'] : 'draft';
+
+		/*
+		 * Create as draft first. A collection with a required metadatum (or a
+		 * required document) fails Item::validate() on publish, so publishing
+		 * before the values are stored would reject the very values this call is
+		 * about to write. Draft bypasses that validation; the requested status is
+		 * applied afterwards, once the values exist.
+		 */
 		$item_payload = [
 			'collection_id' => $collection_id,
 			'title'         => $title,
+			'status'        => 'draft',
 		];
 
-		foreach ( [ 'description', 'status' ] as $optional ) {
-			if ( isset( $input[ $optional ] ) && '' !== $input[ $optional ] ) {
-				$item_payload[ $optional ] = $input[ $optional ];
-			}
+		if ( isset( $input['description'] ) && '' !== $input['description'] ) {
+			$item_payload['description'] = $input['description'];
 		}
 
 		$item = $this->run( 'tainacan/item-create', $item_payload );
@@ -205,11 +213,31 @@ class Ability_Workflows {
 			$set++;
 		}
 
+		if ( 'draft' !== $requested_status ) {
+			$status = $this->run(
+				'tainacan/item-update',
+				[
+					'item_id' => $item_id,
+					'status'  => $requested_status,
+				]
+			);
+
+			if ( is_wp_error( $status ) ) {
+				$failures[] = [
+					'step'    => 'status',
+					'item_id' => $item_id,
+					'status'  => $requested_status,
+					'message' => $status->get_error_message(),
+				];
+			}
+		}
+
 		return [
-			'item_id'        => $item_id,
-			'item'           => $item,
-			'metadata_set'   => $set,
-			'failures'       => $failures,
+			'item_id'      => $item_id,
+			'item'         => $item,
+			'status'       => $requested_status,
+			'metadata_set' => $set,
+			'failures'     => $failures,
 		];
 	}
 
@@ -275,7 +303,24 @@ class Ability_Workflows {
 				continue;
 			}
 
-			$created[] = $result['item_id'];
+			$item_id = isset( $result['item_id'] ) ? (int) $result['item_id'] : 0;
+
+			/*
+			 * A non-empty failures list means the item was created but some of its
+			 * metadata or document values did not land. Report the row and its id
+			 * rather than treating it as clean, so a retry does not create a
+			 * duplicate item.
+			 */
+			if ( ! empty( $result['failures'] ) ) {
+				$failures[] = [
+					'index'    => $index,
+					'item_id'  => $item_id,
+					'failures' => $result['failures'],
+				];
+				continue;
+			}
+
+			$created[] = $item_id;
 		}
 
 		return [

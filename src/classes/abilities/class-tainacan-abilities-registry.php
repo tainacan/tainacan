@@ -868,7 +868,15 @@ class Abilities_Registry {
 					],
 					[ 'item_id', 'document_type' ]
 				),
-				'annotations'         => $update,
+				/*
+				 * document_type "empty" clears the document, so this is destructive
+				 * even though it is a PATCH.
+				 */
+				'annotations'         => [
+					'readonly'    => false,
+					'destructive' => true,
+					'idempotent'  => true,
+				],
 				'required_capability' => 'read',
 			],
 
@@ -1059,9 +1067,13 @@ class Abilities_Registry {
 					],
 					[ 'route' ]
 				),
+				/*
+				 * The escape hatch can reach DELETE on any tainacan/v2 route, so a
+				 * client must confirm it rather than auto-running it.
+				 */
 				'annotations'         => [
 					'readonly'    => false,
-					'destructive' => false,
+					'destructive' => true,
 					'idempotent'  => false,
 				],
 				'required_capability' => 'read',
@@ -1134,9 +1146,13 @@ class Abilities_Registry {
 					[ 'session_id' => $this->session_schema( __( 'Import session id, a hex string.', 'tainacan' ) ) ],
 					[ 'session_id' ]
 				),
+				/*
+				 * Running an import writes items, so a client must confirm it
+				 * rather than auto-running it.
+				 */
 				'annotations'         => [
 					'readonly'    => false,
-					'destructive' => false,
+					'destructive' => true,
 					'idempotent'  => false,
 				],
 				'required_capability' => 'read',
