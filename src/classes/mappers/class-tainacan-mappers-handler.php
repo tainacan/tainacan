@@ -9,6 +9,13 @@ class Mappers_Handler {
 	private static $instance = null;
 	
 	protected $mappers = [];
+
+	/**
+	 * Slugs of mappers disabled at runtime.
+	 *
+	 * @var string[]
+	 */
+	protected $disabled = [];
 	
 	const MAPPER_CLASS_PREFIX = 'Tainacan\Mappers\\';
 	const MAPPER_PARAM = 'mapper';
@@ -52,6 +59,14 @@ class Mappers_Handler {
 	 * @param $class_name string | object The class name or the object instance
 	 */
 	public function register_mapper( $class_name ){
+		if ( is_array( $class_name ) ) {
+			$slug = isset( $class_name['slug'] ) ? (string) $class_name['slug'] : '';
+			if ( '' !== $slug && ! isset( $this->mappers[ $slug ] ) ) {
+				$this->mappers[ $slug ] = $class_name;
+			}
+			return;
+		}
+
 		$obj = $class_name;
 		if( is_object( $class_name ) ){
 			$class_name = get_class( $class_name );
@@ -84,20 +99,76 @@ class Mappers_Handler {
 	
 	
 	/**
-	 * Return list of registered mappers 
+	 * Build a Mapper object from a stored definition.
+	 *
+	 * Stored entries are either a class name or a definition array; this is the
+	 * single place that turns both shapes into an instance.
+	 *
+	 * @param string|array $definition Class name or definition array.
+	 * @return Mappers\Mapper
+	 */
+	protected function instantiate( $definition ) {
+		if ( is_array( $definition ) ) {
+			return new Mappers\Generic_Mapper( $definition );
+		}
+		return new $definition;
+	}
+
+	/**
+	 * Disable a mapper by slug so it is no longer listed or resolvable.
+	 *
+	 * @param string $slug Mapper slug.
+	 */
+	public function disable_mapper( $slug ) {
+		$slug = (string) $slug;
+		if ( ! in_array( $slug, $this->disabled, true ) ) {
+			$this->disabled[] = $slug;
+		}
+	}
+
+	/**
+	 * Re-enable a previously disabled mapper.
+	 *
+	 * @param string $slug Mapper slug.
+	 */
+	public function enable_mapper( $slug ) {
+		$this->disabled = array_values( array_diff( $this->disabled, [ (string) $slug ] ) );
+	}
+
+	/**
+	 * Whether a mapper is disabled.
+	 *
+	 * @param string $slug Mapper slug.
+	 * @return bool
+	 */
+	public function is_mapper_disabled( $slug ) {
+		return in_array( (string) $slug, $this->disabled, true );
+	}
+
+	/**
+	 * Return list of registered mappers
 	 * @param string $output output format, ARRAY_N or OBJECT
 	 */
 	public function get_mappers($output = ARRAY_N) {
+		$mappers = apply_filters( 'tainacan_mappers_list', $this->mappers );
+
+		$disabled = apply_filters( 'tainacan_disabled_mappers', $this->disabled );
+		if ( is_array( $disabled ) ) {
+			foreach ( $disabled as $slug ) {
+				unset( $mappers[ $slug ] );
+			}
+		}
+
 		$ret = [];
 		switch ($output) {
 			case OBJECT:
-				foreach ($this->mappers as $mapper) {
-					$ret[] = new $mapper;
+				foreach ($mappers as $mapper) {
+					$ret[] = $this->instantiate( $mapper );
 				}
 			break;
 			case ARRAY_N:
 			default:
-				return $this->mappers;
+				return $mappers;
 			break;
 		}
 		return $ret;
@@ -113,9 +184,9 @@ class Mappers_Handler {
 
 			$mappers = $this->get_mappers();
 
-			$className = $mappers[$slug];
-
-			return new $className();
+			if ( isset( $mappers[$slug] ) ) {
+				return $this->instantiate( $mappers[$slug] );
+			}
 
 		}
 
@@ -175,7 +246,7 @@ class Mappers_Handler {
 	 */
 	public function mappers_i18n($i18n_strings) {
 		foreach ($this->mappers as $mapper) {
-			$obj = new $mapper;
+			$obj = $this->instantiate( $mapper );
 			$i18n_strings[$obj->slug] = $obj->slug; // For url breadcrumb translations
 			$i18n_strings[$obj->name] = $obj->name;
 		}
@@ -195,20 +266,12 @@ class Mappers_Handler {
 		
 		$return_mapper = false;
 
-		if( // There is a defined mapper
-			is_array($body) && array_key_exists(self::MAPPER_PARAM, $body) &&
-			$Tainacan_Mappers->mapper_exists($body[self::MAPPER_PARAM])
-		) {
-			$mapper = $Tainacan_Mappers->check_class_name($body[self::MAPPER_PARAM], true, self::MAPPER_CLASS_PREFIX);
-			$return_mapper = new $mapper;
-		} elseif(
-			is_array($query_url_params) && array_key_exists(self::MAPPER_PARAM, $query_url_params) &&
-			$Tainacan_Mappers->mapper_exists($query_url_params[self::MAPPER_PARAM])
-		) {
-			$mapper = $Tainacan_Mappers->check_class_name($query_url_params[self::MAPPER_PARAM], true, self::MAPPER_CLASS_PREFIX);
-			$return_mapper = new $mapper;
-		} 
-		return apply_filters('tainacan-get-mapper-from-request', $return_mapper, $request); 
+		if( is_array($body) && array_key_exists(self::MAPPER_PARAM, $body) ) {
+			$return_mapper = $Tainacan_Mappers->get_mapper( $body[self::MAPPER_PARAM] );
+		} elseif( is_array($query_url_params) && array_key_exists(self::MAPPER_PARAM, $query_url_params) ) {
+			$return_mapper = $Tainacan_Mappers->get_mapper( $query_url_params[self::MAPPER_PARAM] );
+		}
+		return apply_filters('tainacan-get-mapper-from-request', $return_mapper, $request);
 	}
 	
 	/**
@@ -270,6 +333,12 @@ class Mappers_Handler {
 	 * @return boolean
 	 */
 	public function mapper_exists($mapper) {
+		if ( ! is_string( $mapper ) || $this->is_mapper_disabled( $mapper ) ) {
+			return false;
+		}
+		if ( array_key_exists( $mapper, $this->mappers ) ) {
+			return true;
+		}
 		return in_array($this->check_class_name($mapper, false, self::MAPPER_CLASS_PREFIX), $this->mappers);
 	}
 	
