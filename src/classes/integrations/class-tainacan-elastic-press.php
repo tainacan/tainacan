@@ -113,7 +113,7 @@ class Elastic_Press {
 		add_filter('ep_post_sync_args', [$this, 'ep_post_sync_args'], 10, 2);
 		
 		// Modify the formatted arguments for search
-		add_filter('ep_formatted_args', [$this, 'modify_formatted_args'], 10, 1);
+		add_filter('ep_formatted_args', [$this, 'modify_formatted_args'], 10, 2);
 		
 		// Debug log for queries (uncomment for debugging)
 		// add_action('ep_add_query_log', function($query) {
@@ -173,9 +173,10 @@ class Elastic_Press {
 	 * Modify the formatted arguments for elasticsearch query
 	 *
 	 * @param array $formatted_args The arguments already formatted by ElasticPress
+	 * @param array $args The WP_Query arguments the formatted ones were built from
 	 * @return array Modified arguments
 	 */
-	public function modify_formatted_args($formatted_args) {
+	public function modify_formatted_args($formatted_args, $args = []) {
 		// Ensure we track total hits for accurate pagination
 		$formatted_args['track_total_hits'] = true;
 		
@@ -208,8 +209,10 @@ class Elastic_Press {
 			unset($formatted_args['query']['bool']['should']);
 		}
 		
-		// Handle private content visibility for logged-in users
-		if (is_user_logged_in() && !isset($formatted_args['post_status'])) {
+		// Handle private content visibility for logged-in users. Only when the
+		// query did not ask for specific statuses: when it did, ElasticPress has
+		// already put them in the filter and they must not be replaced.
+		if (is_user_logged_in() && empty($args['post_status'])) {
 			if (isset($formatted_args['post_filter']['bool']['must'])) {
 				$post_filter = $formatted_args['post_filter']['bool']['must'];
 				foreach ($post_filter as $idx => $filter) {
