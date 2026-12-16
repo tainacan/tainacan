@@ -204,9 +204,14 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 *
 	 * Applies to a private metadatum (`tnc_col_{id}_read_private_metadata`, or
 	 * `tnc_rep_read_private_metadata` for repository metadata), a metadatum in a
-	 * private section, and a child of a compound the user cannot read. A key that
-	 * is not a metadatum is left in place. Someone who can read the metadatum
-	 * still filters and sorts by it.
+	 * private section, and a child of a compound the user cannot read. A named key
+	 * that is not a metadatum, such as collection_id, is left in place. Someone who
+	 * can read the metadatum still filters and sorts by it.
+	 *
+	 * A clause or metavalue with no key matches every meta field, so it is removed
+	 * for every user. The value and the compare go with the key. A meta_value sort
+	 * is removed only when no key remains, so a sort that belongs to a clause that
+	 * was kept is still sent.
 	 *
 	 * @param array $args    Query arguments built from the request.
 	 * @param mixed $request Request or the query array passed to prepare_filters().
@@ -214,9 +219,18 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 */
 	private function omit_metadata_the_current_user_cannot_read( $args, $request ) {
 		$has_meta_query = isset( $args['meta_query'] ) && is_array( $args['meta_query'] );
-		$has_meta_key   = array_key_exists( 'meta_key', $args );
+		$has_meta_key   = isset( $args['meta_key'] ) && $this->meta_key_is_present( $args['meta_key'] );
+
+		// A value left behind after its key is removed matches every meta field.
+		if ( ! $has_meta_key ) {
+			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'], $args['meta_compare'] );
+		}
 
 		if ( ! $has_meta_query && ! $has_meta_key ) {
+			// A plain list has nothing to strip. A meta_value sort with no key has no column.
+			if ( $this->orderby_names_meta_value( $args ) ) {
+				return $this->drop_sort_by_rejected_meta_key( $args, '' );
+			}
 			return $args;
 		}
 
@@ -232,10 +246,60 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		if ( $has_meta_key && ! $this->current_user_may_query_meta_key( $args['meta_key'], $collection ) ) {
 			$rejected_key = $args['meta_key'];
 			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'], $args['meta_compare'] );
-			$args = $this->drop_sort_by_rejected_meta_key( $args, $rejected_key );
+			return $this->drop_sort_by_rejected_meta_key( $args, $rejected_key );
+		}
+
+		if ( ! $has_meta_key && ! $this->meta_query_has_keyed_clause( isset( $args['meta_query'] ) ? $args['meta_query'] : null ) ) {
+			return $this->drop_sort_by_rejected_meta_key( $args, '' );
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Whether a meta key names a field.
+	 *
+	 * An empty string matches every field, the same as a missing key. An array is
+	 * present when one of its elements is.
+	 *
+	 * @param mixed $key Meta key from the request.
+	 * @return bool
+	 */
+	private function meta_key_is_present( $key ) {
+		if ( is_array( $key ) ) {
+			foreach ( $key as $one ) {
+				if ( $this->meta_key_is_present( $one ) ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		return is_scalar( $key ) && '' !== trim( (string) $key );
+	}
+
+	/**
+	 * Whether the sort still names meta_value or meta_value_num.
+	 *
+	 * @param array $args Query arguments.
+	 * @return bool
+	 */
+	private function orderby_names_meta_value( $args ) {
+		if ( ! isset( $args['orderby'] ) ) {
+			return false;
+		}
+		if ( is_string( $args['orderby'] ) ) {
+			return in_array( $args['orderby'], array( 'meta_value', 'meta_value_num' ), true );
+		}
+		if ( ! is_array( $args['orderby'] ) ) {
+			return false;
+		}
+		foreach ( array_keys( $args['orderby'] ) as $column ) {
+			if ( in_array( (string) $column, array( 'meta_value', 'meta_value_num' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -258,7 +322,8 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 * Meta query without clauses that target metadata the current user cannot read.
 	 *
 	 * A single clause (`metaquery[key]=`) and a list of clauses (`metaquery[0][key]=`)
-	 * are both accepted, including a nested group. `relation` is kept.
+	 * are both accepted, including a nested group. `relation` is kept. A clause with
+	 * no key is dropped. A clause whose key was kept is copied unchanged.
 	 *
 	 * @param array                              $meta_query Meta query.
 	 * @param \Tainacan\Entities\Collection|null $collection Collection the list belongs to, when known.
@@ -270,7 +335,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		}
 
 		if ( $this->is_single_meta_query_clause( $meta_query ) ) {
-			if ( isset( $meta_query['key'] ) && ! $this->current_user_may_query_meta_key( $meta_query['key'], $collection ) ) {
+			if ( ! isset( $meta_query['key'] ) || ! $this->current_user_may_query_meta_key( $meta_query['key'], $collection ) ) {
 				return array();
 			}
 			return $meta_query;
@@ -329,10 +394,34 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	}
 
 	/**
+	 * Whether a meta query still contains a clause that names a field.
+	 *
+	 * @param mixed $meta_query Meta query.
+	 * @return bool
+	 */
+	private function meta_query_has_keyed_clause( $meta_query ) {
+		if ( ! is_array( $meta_query ) ) {
+			return false;
+		}
+		if ( $this->is_single_meta_query_clause( $meta_query ) ) {
+			return isset( $meta_query['key'] ) && $this->meta_key_is_present( $meta_query['key'] );
+		}
+		foreach ( $meta_query as $index => $clause ) {
+			if ( 'relation' === $index || ! is_array( $clause ) ) {
+				continue;
+			}
+			if ( $this->meta_query_has_keyed_clause( $clause ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Whether every key in this meta_key may be queried by the current user.
 	 *
-	 * A key that is not a metadatum stays queryable. An array of keys is allowed
-	 * only when each of them is.
+	 * A named key that is not a metadatum stays queryable. A blank key does not.
+	 * An array of keys is allowed only when each of them is.
 	 *
 	 * @param mixed                              $key        Meta key from the request.
 	 * @param \Tainacan\Entities\Collection|null $collection Collection the list belongs to, when known.
@@ -340,6 +429,9 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 */
 	private function current_user_may_query_meta_key( $key, $collection ) {
 		if ( is_array( $key ) ) {
+			if ( ! $key ) {
+				return false;
+			}
 			foreach ( $key as $one ) {
 				if ( ! $this->current_user_may_query_meta_key( $one, $collection ) ) {
 					return false;
@@ -348,7 +440,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			return true;
 		}
 
-		if ( ! is_scalar( $key ) || ! ctype_digit( (string) $key ) ) {
+		if ( ! is_scalar( $key ) || '' === trim( (string) $key ) ) {
+			return false;
+		}
+
+		if ( ! ctype_digit( (string) $key ) ) {
 			return true;
 		}
 

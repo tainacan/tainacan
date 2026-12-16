@@ -343,6 +343,169 @@ class TAINACAN_REST_Items_Private_Metaquery extends TAINACAN_UnitApiTestCase {
 	}
 
 	/**
+	 * A value with no key matches every meta field. Both request shapes are dropped.
+	 * A clause that names a key, in the same query or on its own, is still applied.
+	 */
+	public function test_meta_value_without_a_key_does_not_match_private_metadata() {
+		$both = array( 'Holds the secret', 'Public only' );
+
+		$this->assertEqualsCanonicalizing(
+			$both,
+			$this->titles(
+				array(
+					'metaquery' => array(
+						array(
+							'value'   => 'secret-token',
+							'compare' => 'LIKE',
+						),
+					),
+				),
+				0
+			),
+			'A metaquery clause with a value and no key leaked a private value'
+		);
+		$this->assertEqualsCanonicalizing(
+			$both,
+			$this->titles(
+				array(
+					'metaquery' => array(
+						'value'   => 'secret-token',
+						'compare' => 'LIKE',
+					),
+				),
+				0
+			),
+			'A single metaquery clause with a value and no key leaked a private value'
+		);
+		$this->assertEqualsCanonicalizing(
+			$both,
+			$this->titles(
+				array(
+					'metavalue'   => 'secret-token',
+					'metacompare' => 'LIKE',
+				),
+				0
+			),
+			'metavalue without metakey leaked a private value'
+		);
+
+		$this->assertEqualsCanonicalizing(
+			array( 'Holds the secret' ),
+			$this->titles(
+				array(
+					'metaquery' => array(
+						'relation' => 'AND',
+						array(
+							'value'   => 'secret-token',
+							'compare' => 'LIKE',
+						),
+						array(
+							'key'   => $this->marker_meta->get_id(),
+							'value' => 'marked-token',
+						),
+					),
+				),
+				0
+			),
+			'A keyed clause was dropped together with a keyless one'
+		);
+		$other = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Other shelf',
+				'status' => 'publish',
+			),
+			true
+		);
+		$this->assertEqualsCanonicalizing(
+			array(),
+			$this->titles( $this->clause( 'collection_id', '=', $other->get_id() ), 0 ),
+			'A named key that is not a metadatum must still filter'
+		);
+	}
+
+	/**
+	 * orderby[meta_value] beside another column must not stay an array after the
+	 * private key is removed: parse_fetch_args() passes orderby to array_key_exists().
+	 *
+	 * The items route rejects an associative orderby (its schema enum is a list of
+	 * strings). Facets and bulk edit pass that array straight into prepare_filters(),
+	 * which is the path that would raise the TypeError. meta_value DESC would list
+	 * Public only first, so date DESC shows that the remaining column kept its direction.
+	 */
+	public function test_array_orderby_keeps_the_date_direction_when_the_private_key_is_removed() {
+		wp_set_current_user( 0 );
+
+		$args = ( new \Tainacan\API\EndPoints\REST_Items_Controller() )->process_request_filters(
+			array(
+				'collection_id' => $this->shelf->get_id(),
+				'metakey'       => $this->sort_meta->get_id(),
+				'orderby'       => array(
+					'meta_value' => 'DESC',
+					'date'       => 'DESC',
+				),
+			)
+		);
+
+		$this->assertIsString( $args['orderby'] );
+		$this->assertSame( 'date', $args['orderby'] );
+		$this->assertSame( 'DESC', $args['order'] );
+		$this->assertArrayNotHasKey( 'meta_key', $args );
+
+		$query = \Tainacan\Repositories\Items::get_instance()->fetch( $args, $this->shelf->get_id(), 'WP_Query' );
+		$titles = array();
+		foreach ( $query->posts as $post ) {
+			if ( 'Related item' === $post->post_title ) {
+				continue;
+			}
+			$titles[] = $post->post_title;
+		}
+
+		$this->assertSame( array( 'Holds the secret', 'Public only' ), $titles );
+	}
+
+	/**
+	 * orderby=meta_value with only a metaquery has no metakey. Once that clause is
+	 * removed, the sort must not follow the private values either.
+	 */
+	public function test_orderby_meta_value_without_metakey_does_not_sort_by_a_removed_clause() {
+		$this->assertSame(
+			array( 'Public only', 'Holds the secret' ),
+			$this->titles(
+				array(
+					'orderby'   => 'meta_value',
+					'order'     => 'ASC',
+					'metaquery' => array(
+						array(
+							'key'   => $this->sort_meta->get_id(),
+							'value' => 'aaa',
+						),
+					),
+				),
+				0
+			)
+		);
+
+		$this->assertEqualsCanonicalizing(
+			array( 'Holds the secret' ),
+			$this->titles(
+				array(
+					'orderby'   => 'meta_value',
+					'order'     => 'ASC',
+					'metaquery' => array(
+						array(
+							'key'   => $this->marker_meta->get_id(),
+							'value' => 'marked-token',
+						),
+					),
+				),
+				0
+			),
+			'A clause that names a key must still filter when the sort has no metakey'
+		);
+	}
+
+	/**
 	 * The single-clause form (metaquery[key]=) is the same leak as metaquery[0][key].
 	 */
 	public function test_single_clause_metaquery_on_private_metadata_is_ignored() {
