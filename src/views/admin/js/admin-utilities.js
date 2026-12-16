@@ -275,11 +275,17 @@ RouterHelperPlugin.install = function (app) {
         getCollectionFiltersPath(collectionId) {
             return '/collections/'+ collectionId + '/filters/';
         },
+        getCollectionMappersPath(collectionId) {
+            return '/collections/'+ collectionId + '/mappers/';
+        },
         getCollectionActivitiesPath(collectionId) {
             return '/collections/'+ collectionId + '/activities/';
         },
         getCollectionCapabilitiesPath(collectionId) {
             return '/collections/'+ collectionId + '/capabilities/';
+        },
+        getCollectionMapperEditPath(collectionId, mapperSlug) {
+            return '/collections/'+ collectionId + '/mappers/' + mapperSlug;
         },
         getItemsPath(query) {
             if ( 
@@ -310,6 +316,12 @@ RouterHelperPlugin.install = function (app) {
         },
         getActivitiesPath(query) {
             return '/activities/?' + qs.stringify(query);
+        },
+        getMappersPath() {
+            return '/mappers/';
+        },
+        getMapperEditPath(mapperSlug) {
+            return '/mappers/' + mapperSlug;
         },
         getCapabilitiesPath() {
             return '/capabilities';

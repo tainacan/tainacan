@@ -11,6 +11,8 @@ const state = {
     metadata: [],
     metadatumTypes: [],
     metadatumMappers: [],
+    mappers: [],
+    mapper: {},
     metadataSections: []
 };
 

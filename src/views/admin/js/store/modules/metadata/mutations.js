@@ -359,3 +359,11 @@ export const moveMetadatumDown = (state, { index, sectionIndex }) => {
 export const moveMetadatum = (state, { newIndex, oldIndex, sectionIndex }) => {
     state.metadataSections[sectionIndex].metadata_object_list.splice(newIndex, 0, state.metadataSections[sectionIndex].metadata_object_list.splice(oldIndex, 1)[0]);
 }
+
+export const setMappers = (state, mappers) => {
+    state.mappers = mappers;
+}
+
+export const updateMapper = (state, mapper) => {
+    state.mapper = mapper;
+}
