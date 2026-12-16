@@ -147,7 +147,7 @@ class Gutenberg_Blocks {
 	 * @param array  $plugin_settings JSON array containing the plugin settings from the server.
 	 */
 	public function register_block( $block_slug, $options = [], $block_settings = [], $user_settings = [], $plugin_settings = [] ) {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 
 		// Makes sure translations that use wp.i18n work with our lazy loading strategy (handle matches build: tainacan-chunks-blocks-{slug}-theme).
 		if ( isset( $options['set_script_translations'] ) && $options['set_script_translations'] ) {
@@ -155,7 +155,7 @@ class Gutenberg_Blocks {
 				'tainacan-chunks-blocks-' . $block_slug . '-theme',
 				$TAINACAN_BASE_URL . '/assets/js/tainacan-chunks-' . $block_slug . '-theme.js',
 				[ 'wp-i18n' ],
-				$TAINACAN_VERSION,
+				TAINACAN_VERSION,
 				true
 			);
 			wp_set_script_translations( 'tainacan-chunks-blocks-' . $block_slug . '-theme', 'tainacan' );
@@ -188,7 +188,7 @@ class Gutenberg_Blocks {
 			$block_slug,
 			$TAINACAN_BASE_URL . '/assets/js/block_' . str_replace( '-', '_', $block_slug ) . '.js',
 			$editor_script_deps,
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 		wp_set_script_translations( $block_slug, 'tainacan' );
@@ -205,7 +205,7 @@ class Gutenberg_Blocks {
 			$block_slug,
 			$TAINACAN_BASE_URL . '/assets/css/tainacan-gutenberg-block-' . $style_slug . '.css',
 			[],
-			$TAINACAN_VERSION
+			TAINACAN_VERSION
 		);
 		$register_params['style'] = $block_slug;
 
@@ -219,12 +219,12 @@ class Gutenberg_Blocks {
 	 * Enqueues the global theme styles necessary for the majority of the blocks.
 	 */
 	public function get_common_theme_styles() {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 		wp_enqueue_style(
 			'tainacan-blocks-common-theme-styles',
 			$TAINACAN_BASE_URL . '/assets/css/tainacan-gutenberg-block-common-theme-styles.css',
 			[],
-			$TAINACAN_VERSION
+			TAINACAN_VERSION
 		);
 	}
 
@@ -232,12 +232,12 @@ class Gutenberg_Blocks {
 	 * Enqueues the global editor styles necessary for the majority of the blocks.
 	 */
 	public function get_common_editor_styles() {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 		wp_enqueue_style(
 			'tainacan-blocks-common-editor-styles',
 			$TAINACAN_BASE_URL . '/assets/css/tainacan-gutenberg-block-common-editor-styles.css',
 			[],
-			$TAINACAN_VERSION
+			TAINACAN_VERSION
 		);
 	}
 
@@ -326,14 +326,14 @@ class Gutenberg_Blocks {
 	 * Hooks into block rendering to detect and immediately enqueue extra assets when needed.
 	 */
 	public function add_common_theme_scripts() {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 
 		wp_enqueue_script( 'underscore' );
 		wp_enqueue_script(
 			'tainacan-blocks-common-scripts',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_blocks_common_scripts.js',
 			[ 'wp-i18n', 'underscore' ],
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 		wp_set_script_translations( 'tainacan-blocks-common-scripts', 'tainacan' );
@@ -394,12 +394,12 @@ class Gutenberg_Blocks {
 	 * Registers the script that inserts the Tainacan icon on the blocks category.
 	 */
 	public function get_category_icon_script() {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 		wp_enqueue_script(
 			'tainacan-blocks-register-category-icon',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_blocks_category_icon.js',
 			[ 'wp-blocks', 'wp-element' ],
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 	}
@@ -409,13 +409,13 @@ class Gutenberg_Blocks {
 	 * Passes block settings (including variation enable/disable flags) to the script.
 	 */
 	public function get_variations_script() {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 
 		wp_enqueue_script(
 			'tainacan-blocks-query-variations',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_blocks_query_variations.js',
 			[ 'wp-blocks', 'wp-components', 'wp-i18n' ],
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 
@@ -427,35 +427,35 @@ class Gutenberg_Blocks {
 	 * Registers Tainacan react components that may be used by either block editor scripts or plugin extenders.
 	 */
 	public function register_react_components() {
-		global $TAINACAN_BASE_URL, $TAINACAN_VERSION;
+		global $TAINACAN_BASE_URL;
 		$dependencies = [ 'wp-element', 'wp-components', 'wp-i18n' ];
 
 		wp_register_script(
 			'tainacan-multiple-item-selection-modal',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_multiple_item_selection_modal.js',
 			$dependencies,
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 		wp_register_script(
 			'tainacan-single-item-selection-modal',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_single_item_selection_modal.js',
 			$dependencies,
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 		wp_register_script(
 			'tainacan-single-item-metadatum-selection-modal',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_single_item_metadatum_selection_modal.js',
 			$dependencies,
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 		wp_register_script(
 			'tainacan-single-item-metadata-section-selection-modal',
 			$TAINACAN_BASE_URL . '/assets/js/tainacan_single_item_metadata_section_selection_modal.js',
 			$dependencies,
-			$TAINACAN_VERSION,
+			TAINACAN_VERSION,
 			true
 		);
 	}
