@@ -157,9 +157,9 @@ class Filters extends TAINACAN_UnitTestCase {
     }
 
 	/**
-     * test if parent metadatum are visible for children collection
+     * Repository filters are included. A stored post_parent does not add another collection's filters.
      */
-    function test_hierarchy_filters(){
+    function test_fetch_by_collection_ignores_post_parent(){
         $Tainacan_Filters = \Tainacan\Repositories\Filters::get_instance();
         $Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
 
@@ -174,7 +174,7 @@ class Filters extends TAINACAN_UnitTestCase {
 	        true
         );
 
-		$this->tainacan_entity_factory->create_entity(
+		$filter_repo = $this->tainacan_entity_factory->create_entity(
         	'filter',
 	        array(
 	        	'name'              => 'filter default',
@@ -186,108 +186,78 @@ class Filters extends TAINACAN_UnitTestCase {
 	        true
         );
 
-        $collection_grandfather = $this->tainacan_entity_factory->create_entity(
+        $other = $this->tainacan_entity_factory->create_entity(
 	        'collection',
 	        array(
-		        'name' => 'collection grandfather'
+		        'name' => 'other collection'
 	        ),
 	        true
         );
 
-        $meta_grand = $this->tainacan_entity_factory->create_entity(
+        $meta_other = $this->tainacan_entity_factory->create_entity(
         	'metadatum',
 	        array(
-	        	'name'              => 'metadatum grandfather',
-		        'collection_id'     => $collection_grandfather->get_id(),
+	        	'name'              => 'metadatum other',
+		        'collection_id'     => $other->get_id(),
 		        'metadata_type'  => 'Tainacan\Metadata_Types\Text',
 		        'status'            => 'publish'
 	        ),
 	        true
         );
-		$this->tainacan_entity_factory->create_entity(
+		$filter_other = $this->tainacan_entity_factory->create_entity(
         	'filter',
 	        array(
-	        	'name'              => 'filter grandfather',
-		        'collection_id'     => $collection_grandfather->get_id(),
+	        	'name'              => 'filter other',
+		        'collection_id'     => $other->get_id(),
 		        'filter_type'  => 'Tainacan\Filter_Types\Selectbox',
-				'metadatum_id'    => $meta_grand->get_id(),
+				'metadatum_id'    => $meta_other->get_id(),
 		        'status'            => 'publish'
 	        ),
 	        true
         );
 
-	    $collection_father = $this->tainacan_entity_factory->create_entity(
+	    $collection = $this->tainacan_entity_factory->create_entity(
 		    'collection',
 		    array(
-			    'name'   => 'collection father',
-			    'parent' => $collection_grandfather->get_id()
+			    'name' => 'collection'
 		    ),
 		    true
 	    );
 
-	    $meta_father = $this->tainacan_entity_factory->create_entity(
+		wp_update_post(
+			array(
+				'ID'          => $collection->get_id(),
+				'post_parent' => $other->get_id(),
+			)
+		);
+
+	    $meta_own = $this->tainacan_entity_factory->create_entity(
 		    'metadatum',
 		    array(
-			    'name'              => 'metadatum father',
-			    'collection_id'     => $collection_father->get_id(),
+			    'name'              => 'metadatum own',
+			    'collection_id'     => $collection->get_id(),
 			    'metadata_type'  => 'Tainacan\Metadata_Types\Text',
 			    'status'            => 'publish'
 		    ),
 		    true
 	    );
-		$this->tainacan_entity_factory->create_entity(
+		$filter_own = $this->tainacan_entity_factory->create_entity(
         	'filter',
 	        array(
-	        	'name'              => 'filter father',
-		        'collection_id'     => $collection_father->get_id(),
+	        	'name'              => 'filter own',
+		        'collection_id'     => $collection->get_id(),
 		        'filter_type'  => 'Tainacan\Filter_Types\Selectbox',
-				'metadatum_id'    => $meta_father->get_id(),
+				'metadatum_id'    => $meta_own->get_id(),
 		        'status'            => 'publish'
 	        ),
 	        true
         );
 
-	    $collection_son = $this->tainacan_entity_factory->create_entity(
-		    'collection',
-		    array(
-			    'name'   => 'collection son',
-			    'parent' => $collection_father->get_id()
-		    ),
-		    true
-	    );
+		$retrieve_filters_ids = array_map( 'intval', $Tainacan_Filters->fetch_ids_by_collection( $collection, array() ) );
 
-        $this->assertEquals( $collection_grandfather->get_id(), $collection_father->get_parent() );
-        $this->assertEquals( $collection_father->get_id(), $collection_son->get_parent() );
-
-	    $meta_son = $this->tainacan_entity_factory->create_entity(
-		    'metadatum',
-		    array(
-			    'name'              => 'metadatum son',
-			    'collection_id'     => $collection_son->get_id(),
-			    'metadata_type'  => 'Tainacan\Metadata_Types\Text',
-			    'status'            => 'publish'
-		    ),
-		    true
-	    );
-		$this->tainacan_entity_factory->create_entity(
-        	'filter',
-	        array(
-	        	'name'              => 'filter son',
-		        'collection_id'     => $collection_son->get_id(),
-		        'filter_type'  => 'Tainacan\Filter_Types\Selectbox',
-				'metadatum_id'    => $meta_son->get_id(),
-		        'status'            => 'publish'
-	        ),
-	        true
-        );
-
-        $retrieve_filters =  $Tainacan_Filters->fetch_by_collection( $collection_son );
-
-		$retrieve_filters_ids =  $Tainacan_Filters->fetch_ids_by_collection( $collection_son, [] );
-
-        // should return 4
-        $this->assertEquals( 4, sizeof( $retrieve_filters ) );
-		$this->assertEquals( 4, sizeof( $retrieve_filters_ids ) );
+		$this->assertContains( $filter_repo->get_id(), $retrieve_filters_ids );
+		$this->assertContains( $filter_own->get_id(), $retrieve_filters_ids );
+		$this->assertNotContains( $filter_other->get_id(), $retrieve_filters_ids );
     }
 
     function test_metadatum_getter_setter(){

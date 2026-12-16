@@ -82,15 +82,15 @@ class Metadata extends TAINACAN_UnitTestCase {
 	}
 
 	/**
-	 * test if parent metadatum are visible for children collection
+	 * Repository metadata is included. A stored post_parent does not add another collection's metadata.
 	 */
-	function test_hierarchy_metadata(){
+	function test_fetch_by_collection_ignores_post_parent(){
 		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
 
-		$this->tainacan_entity_factory->create_entity(
+		$repository = $this->tainacan_entity_factory->create_entity(
 			'metadatum',
 			array(
-				'name'              => 'metadatum default',
+				'name'              => 'metadatum repository',
 				'collection_id'     => $Tainacan_Metadata->get_default_metadata_attribute(),
 				'metadata_type'  => 'Tainacan\Metadata_Types\Text',
 				'status'            => 'publish'
@@ -98,75 +98,56 @@ class Metadata extends TAINACAN_UnitTestCase {
 			true
 		);
 
-		$collection_grandfather = $this->tainacan_entity_factory->create_entity(
+		$other = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
-				'name' => 'collection grandfather'
+				'name' => 'other collection'
 			),
 			true
 		);
 
-		$this->tainacan_entity_factory->create_entity(
+		$other_metadatum = $this->tainacan_entity_factory->create_entity(
 			'metadatum',
 			array(
-				'name'              => 'metadatum grandfather',
-				'collection_id'     => $collection_grandfather->get_id(),
+				'name'              => 'metadatum other',
+				'collection_id'     => $other->get_id(),
 				'metadata_type'  => 'Tainacan\Metadata_Types\Text',
 				'status'            => 'publish'
 			),
 			true
 		);
 
-		$collection_father = $this->tainacan_entity_factory->create_entity(
+		$collection = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
-				'name'   => 'collection father',
-				'parent' => $collection_grandfather->get_id()
+				'name' => 'collection'
 			),
 			true
 		);
 
-		$this->tainacan_entity_factory->create_entity(
+		wp_update_post(
+			array(
+				'ID'          => $collection->get_id(),
+				'post_parent' => $other->get_id(),
+			)
+		);
+
+		$own = $this->tainacan_entity_factory->create_entity(
 			'metadatum',
 			array(
-				'name'              => 'metadatum father',
-				'collection_id'     => $collection_father->get_id(),
+				'name'              => 'metadatum own',
+				'collection_id'     => $collection->get_id(),
 				'metadata_type'  => 'Tainacan\Metadata_Types\Text',
 				'status'            => 'publish'
 			),
 			true
 		);
 
-		$collection_son = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'collection son',
-				'parent' => $collection_father->get_id()
-			),
-			true
-		);
+		$ids = array_map( 'intval', $Tainacan_Metadata->fetch_ids_by_collection( $collection, array() ) );
 
-		$this->assertEquals( $collection_grandfather->get_id(), $collection_father->get_parent() );
-		$this->assertEquals( $collection_father->get_id(), $collection_son->get_parent() );
-
-		$this->tainacan_entity_factory->create_entity(
-			'metadatum',
-			array(
-				'name'              => 'metadatum son',
-				'collection_id'     => $collection_son->get_id(),
-				'metadata_type'  => 'Tainacan\Metadata_Types\Text',
-				'status'            => 'publish'
-			),
-			true
-		);
-
-		$retrieve_metadata =  $Tainacan_Metadata->fetch_by_collection( $collection_son );
-		
-		$retrieve_metadata_ids =  $Tainacan_Metadata->fetch_ids_by_collection( $collection_son, [] );
-
-		// should return 6
-		$this->assertEquals( 6, sizeof( $retrieve_metadata ) );
-		$this->assertEquals( 6, sizeof( $retrieve_metadata_ids ) );
+		$this->assertContains( $repository->get_id(), $ids );
+		$this->assertContains( $own->get_id(), $ids );
+		$this->assertNotContains( $other_metadatum->get_id(), $ids );
 	}
 
 	/**

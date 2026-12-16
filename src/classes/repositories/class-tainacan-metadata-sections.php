@@ -251,10 +251,8 @@ class Metadata_Sections extends Repository {
 	public function fetch_by_collection( Entities\Collection $collection, $args = [] ) {
 		$collection_id = $collection->get_id();
 
-		//get parent collections
-		$parents = get_post_ancestors( $collection_id );
-
-		//insert the actual collection
+		// Sections belong to this collection. There is no parent collection to inherit from.
+		$parents = [];
 		if ( is_numeric($collection_id) ) {
 			$parents[] = $collection_id;
 		}

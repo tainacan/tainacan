@@ -393,26 +393,6 @@ class TaxonomyMetadatumTypes extends TAINACAN_UnitTestCase {
 			true
 		);
 
-		$collection2_c = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'parent' => $collection2->get_id(),
-				'status'	 => 'publish',
-			),
-			true
-		);
-
-		$collection2_gc = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'parent' => $collection2_c->get_id(),
-				'status'	 => 'publish',
-			),
-			true
-		);
-
 		$tax = $this->tainacan_entity_factory->create_entity(
 			'taxonomy',
 			array(
@@ -439,16 +419,6 @@ class TaxonomyMetadatumTypes extends TAINACAN_UnitTestCase {
 			),
 			true
 		);
-
-		$tax4 = $this->tainacan_entity_factory->create_entity(
-			'taxonomy',
-			array(
-				'name'   => 'tax_test4',
-				'status'	 => 'publish',
-			),
-			true
-		);
-
 
 		// metadata 1 in repo level for every one
 		$metadatum_repo = $this->tainacan_entity_factory->create_entity(
@@ -483,7 +453,7 @@ class TaxonomyMetadatumTypes extends TAINACAN_UnitTestCase {
 	        ),
 	        true
         );
-		// meta 3 in collection 2 for it and chidlren and grand children
+		// meta 3 belongs only to collection 2
 		$metadatum3 = $this->tainacan_entity_factory->create_entity(
         	'metadatum',
 	        array(
@@ -500,34 +470,11 @@ class TaxonomyMetadatumTypes extends TAINACAN_UnitTestCase {
 	        true
         );
 
-		// meta 4 in collection 2c only for children and grand children
-		$metadatum4 = $this->tainacan_entity_factory->create_entity(
-        	'metadatum',
-	        array(
-	        	'name' => 'meta_repo',
-		        'description' => 'description',
-		        'collection' => $collection2_c,
-		        'metadata_type' => 'Tainacan\Metadata_Types\Taxonomy',
-				'status'	 => 'publish',
-				'metadata_type_options' => [
-					'taxonomy_id' => $tax4->get_id(),
-					'allow_new_terms' => 'no'
-				]
-	        ),
-	        true
-        );
-
 		$taxonomies_1 = $Tainacan_Taxonomies->fetch_by_collection($collection);
 		$this->assertEquals(2, sizeof($taxonomies_1));
 
 		$taxonomies_2 = $Tainacan_Taxonomies->fetch_by_collection($collection2);
 		$this->assertEquals(2, sizeof($taxonomies_2));
-
-		$taxonomies_3 = $Tainacan_Taxonomies->fetch_by_collection($collection2_c);
-		$this->assertEquals(3, sizeof($taxonomies_3));
-
-		$taxonomies_4 = $Tainacan_Taxonomies->fetch_by_collection($collection2_gc);
-		$this->assertEquals(3, sizeof($taxonomies_4));
 
 
 	}

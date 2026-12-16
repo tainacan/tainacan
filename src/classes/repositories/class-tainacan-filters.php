@@ -388,15 +388,11 @@ class Filters extends Repository {
 	public function fetch_by_collection( Entities\Collection $collection, $args = [] ) {
 		$collection_id = $collection->get_id();
 
-		//get parent collections
-		$parents = get_post_ancestors( $collection_id );
-		
-		//insert the actual collection
+		// The collection itself, plus repository-level filters.
+		$parents = [];
 		if ( is_numeric($collection_id) ) {
 			$parents[] = $collection_id;
 		}
-		
-		//search for default metadatum
 		$parents[] = 'default';
 		
 		$results = [];
@@ -468,7 +464,7 @@ class Filters extends Repository {
 	}
 	
 	/**
-	 * fetch filters IDs by collection, considering inheritance
+	 * fetch filters IDs by collection, including repository filters
 	 *
 	 * @param Entities\Collection|int $collection object or ID
 	 * @param array $args WP_Query args plus disabled_metadata
@@ -486,15 +482,11 @@ class Filters extends Repository {
 			throw new \InvalidArgumentException( 'fetch_ids_by_collection expects paramater 1 to be a integer or a \Tainacan\Entities\Collection object. ' . esc_html( gettype( $collection ) ) . ' given' );
 		}
 
-		//get parent collections
-		$parents = get_post_ancestors( $collection_id );
-
-		//insert the actual collection
+		// The collection itself, plus repository-level filters.
+		$parents = [];
 		if ( is_numeric($collection_id) ) {
 			$parents[] = $collection_id;
 		}
-		
-		//search for default metadatum
 		$parents[] = 'default';
 		
 		$results = [];

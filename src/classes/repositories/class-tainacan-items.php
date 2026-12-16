@@ -323,7 +323,7 @@ class Items extends Repository {
 			}
 		}
 
-		// register taxonomies to collections considering metadata inheritance
+		// register taxonomies to the collections that use them
 		$Tainacan_Taxonomies->register_taxonomies_for_all_collections($collections);
 
 	}

@@ -362,15 +362,6 @@ class Collection extends Entity {
 	}
 
 	/**
-	 * Get collection parent ID
-	 *
-	 * @return integer
-	 */
-	function get_parent() {
-		return $this->get_mapped_property( 'parent' );
-	}
-
-	/**
 	 * Get collection description
 	 *
 	 * @return string
@@ -823,17 +814,6 @@ class Collection extends Entity {
 	 */
 	function set_order( $value ) {
 		$this->set_mapped_property( 'order', $value );
-	}
-
-	/**
-	 * Set collection parent ID
-	 *
-	 * @param [integer] $value
-	 *
-	 * @return void
-	 */
-	function set_parent( $value ) {
-		$this->set_mapped_property( 'parent', $value );
 	}
 
 	/**

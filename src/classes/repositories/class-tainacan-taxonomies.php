@@ -209,7 +209,7 @@ class Taxonomies extends Repository {
 	}
 	
 	/**
-	 * fetch taxonomies by collection, considering inheritance
+	 * fetch taxonomies used by this collection, including repository metadata
 	 *
 	 * @param Entities\Collection $collection
 	 * @param array $args WP_Query args plus disabled_metadata
@@ -298,7 +298,7 @@ class Taxonomies extends Repository {
 					$this->insert( $tax );
 			}
 		}
-		$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
+		$this->register_taxonomies_for_all_collections();
 	}
 
 	public function removed_collection( $taxonomy_id, $collection_id ) {
@@ -313,28 +313,7 @@ class Taxonomies extends Repository {
 					$this->insert( $tax );
 			}
 		}
-		$this->update_taxonomy_registry_for_collection($taxonomy_id, $collection_id);
-	}
-	
-	public function update_taxonomy_registry_for_collection($taxonomy_id, $collection_id) {
-		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
-		// if repository level metadatum, update all collections
-		if ( $collection_id = $Tainacan_Metadata->get_default_metadata_attribute() ) {
-			$this->register_taxonomies_for_all_collections();
-		} else {
-			// get all children, grand children, etc.
-			$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
-			$children_ids = $Tainacan_Collections->get_descendants_ids($collection_id);
-			// register taxonomy for collection
-			$tax_slug = Entities\Taxonomy::$db_identifier_prefix . $taxonomy_id;
-			foreach ($children_ids as $child_id) {
-				$collection_slug = Entities\Collection::$db_identifier_prefix . $child_id . Entities\Collection::$db_identifier_sufix;
-				register_taxonomy_for_object_type( $tax_slug, $collection_slug );
-			}
-		}
-		
-		
-		
+		$this->register_taxonomies_for_all_collections();
 	}
 	
 	public function register_taxonomies_for_all_collections($all_collections = null) {

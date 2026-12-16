@@ -687,26 +687,6 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		);
 		add_post_meta( $dialetica->get_id(), (string) $repository_level->get_id(), 'Repository value 001' );
 
-		$child_collection = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			[
-				'name'   => 'Child of poems',
-				'status' => 'publish',
-				'parent' => $this->collection_poemas->get_id(),
-			],
-			true
-		);
-		$child_item       = $this->tainacan_entity_factory->create_entity(
-			'item',
-			[
-				'title'      => 'Item of the child collection',
-				'status'     => 'publish',
-				'collection' => $child_collection,
-			],
-			true
-		);
-		add_post_meta( $child_item->get_id(), (string) $public->get_id(), 'Inherited value 001' );
-
 		wp_set_current_user( 0 );
 		$this->assertCount( 0, $this->search_poemas( 'Section value 001' ), 'Value in a private section leaked to an anonymous search' );
 		$this->assertCount( 0, $this->search_poemas( 'Compound value 001' ), 'Value under a private compound leaked to an anonymous search' );
@@ -715,10 +695,6 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		$this->assertCount( 1, $this->search_poemas( 'Soneto de fidelidade' ) );
 		$this->assertSame( [ 'Related title 001' ], wp_list_pluck( $this->search_poemas( 'Related title 001' ), 'title' ), 'Relationship in a private section leaked to an anonymous search' );
 		$this->assertCount( 1, $this->search_poemas( 'Repository value 001' ), 'Value of a repository-level metadatum must still be searchable' );
-
-		$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $child_collection->get_id() . '/items' );
-		$request->set_query_params( [ 'search' => 'Inherited value 001', 'sentence' => true ] );
-		$this->assertCount( 1, $this->server->dispatch( $request )->get_data()['items'], 'Value of a metadatum inherited from the parent collection must still be searchable' );
 
 		// Being logged in is not enough: these users can read the items, not the private sections or metadata.
 		foreach ( [ 'subscriber', 'tainacan-author' ] as $role ) {
