@@ -209,9 +209,11 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	 * can read the metadatum still filters and sorts by it.
 	 *
 	 * A clause or metavalue with no key matches every meta field, so it is removed
-	 * for every user. The value and the compare go with the key. A meta_value sort
-	 * is removed only when no key remains, so a sort that belongs to a clause that
-	 * was kept is still sent.
+	 * for every user. The value goes with the key. The default meta_compare stays
+	 * while a clause that names a field remains, because WordPress ignores a flat
+	 * clause (`metaquery[key]=`) unless that compare is there to wrap it. A
+	 * meta_value sort is removed only when no key remains, so a sort that belongs
+	 * to a clause that was kept is still sent.
 	 *
 	 * @param array $args    Query arguments built from the request.
 	 * @param mixed $request Request or the query array passed to prepare_filters().
@@ -221,12 +223,14 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		$has_meta_query = isset( $args['meta_query'] ) && is_array( $args['meta_query'] );
 		$has_meta_key   = isset( $args['meta_key'] ) && $this->meta_key_is_present( $args['meta_key'] );
 
-		// A value left behind after its key is removed matches every meta field.
+		// A value with no key matches every meta field. Compare stays for now:
+		// a flat clause is only applied when meta_compare wraps it.
 		if ( ! $has_meta_key ) {
-			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'], $args['meta_compare'] );
+			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'] );
 		}
 
 		if ( ! $has_meta_query && ! $has_meta_key ) {
+			unset( $args['meta_compare'] );
 			// A plain list has nothing to strip. A meta_value sort with no key has no column.
 			if ( $this->orderby_names_meta_value( $args ) ) {
 				return $this->drop_sort_by_rejected_meta_key( $args, '' );
@@ -250,6 +254,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		}
 
 		if ( ! $has_meta_key && ! $this->meta_query_has_keyed_clause( isset( $args['meta_query'] ) ? $args['meta_query'] : null ) ) {
+			unset( $args['meta_compare'] );
 			return $this->drop_sort_by_rejected_meta_key( $args, '' );
 		}
 
