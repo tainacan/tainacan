@@ -138,6 +138,36 @@ class Test_Mappers_Handler extends TAINACAN_UnitTestCase {
 		$this->assertSame( [ 'dublin-core', 'wiki-data' ], $collection->get_disabled_mappers() );
 	}
 
+	public function test_mappers_rest_controller_lists_and_resolves() {
+		$controller = new \Tainacan\API\EndPoints\REST_Mappers_Controller();
+		$controller->init_objects();
+
+		$request  = new \WP_REST_Request( 'GET', '/tainacan/v2/mappers' );
+		$response = $controller->get_items( $request );
+		$data     = $response->get_data();
+
+		$this->assertIsArray( $data );
+		$slugs = array_map(
+			static function ( $row ) {
+				return $row['slug'];
+			},
+			$data
+		);
+		$this->assertContains( 'dublin-core', $slugs );
+		$this->assertContains( 'wiki-data', $slugs );
+
+		$item_req = new \WP_REST_Request( 'GET', '/tainacan/v2/mappers/dublin-core' );
+		$item_req->set_param( 'slug', 'dublin-core' );
+		$item = $controller->get_item( $item_req );
+		$this->assertSame( 200, $item->get_status() );
+		$this->assertSame( 'dublin-core', $item->get_data()['slug'] );
+
+		$missing_req = new \WP_REST_Request( 'GET', '/tainacan/v2/mappers/nope' );
+		$missing_req->set_param( 'slug', 'nope' );
+		$missing = $controller->get_item( $missing_req );
+		$this->assertSame( 404, $missing->get_status() );
+	}
+
 	public function test_wiki_data_switches_metadata_type_component() {
 		// Instantiating the mapper registers init_filters().
 		\Tainacan\Mappers_Handler::get_instance()->get_mapper( 'wiki-data' );
