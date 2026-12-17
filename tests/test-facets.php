@@ -1747,4 +1747,468 @@ class Facets extends TAINACAN_UnitApiTestCase {
 		}
 		return $data;
 	}
+
+	/**
+	 * Parent terms count items tagged only with a descendant, and an item tagged
+	 * with two of those terms counts once. Direct child totals stay one grouped read.
+	 */
+	public function test_facet_counts_roll_up_hierarchical_terms_once_per_item() {
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+		) ) );
+		$this->assertEquals( 10, $values['Root']['total_items'] );
+		$this->assertEquals( 30, $values['Root2']['total_items'] );
+		$this->assertEquals( '2', $values['Root']['total_children'] );
+		$this->assertEquals( '2', $values['Root2']['total_children'] );
+		$this->assertArrayHasKey( 'hierarchy_path', $values['Root'] );
+		$this->assertArrayHasKey( 'ancestors', $values['Root'] );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'parent_id'     => $this->term2_root2->get_id(),
+		) ) );
+		$this->assertEquals( 10, $values['Children']['total_items'] );
+		$this->assertEquals( '0', $values['Children']['total_children'] );
+		$this->assertEquals( 20, $values['Children2']['total_items'] );
+		$this->assertEquals( '2', $values['Children2']['total_children'] );
+
+		$taxonomy   = get_term( (int) $this->term2_root->get_id() )->taxonomy;
+		$children2  = get_terms( array(
+			'taxonomy'   => $taxonomy,
+			'parent'     => (int) $this->term2_root->get_id(),
+			'name'       => 'Children2',
+			'hide_empty' => false,
+		) );
+		$this->assertCount( 1, $children2 );
+		$grandchildren = get_terms( array(
+			'taxonomy'   => $taxonomy,
+			'parent'     => (int) $children2[0]->term_id,
+			'hide_empty' => false,
+		) );
+		$this->assertCount( 2, $grandchildren );
+
+		$item_a = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'tagged with two siblings',
+				'collection' => $this->collection1,
+				'status'     => 'publish',
+			),
+			true
+		);
+		$item_b = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'tagged with parent and child',
+				'collection' => $this->collection1,
+				'status'     => 'publish',
+			),
+			true
+		);
+		$this->tainacan_item_metadata_factory->create_item_metadata( $item_a, $this->meta_3_tax, array( (int) $grandchildren[0]->term_id, (int) $grandchildren[1]->term_id ) );
+		$this->tainacan_item_metadata_factory->create_item_metadata( $item_b, $this->meta_3_tax, array( (int) $children2[0]->term_id, (int) $grandchildren[0]->term_id ) );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'parent_id'     => (int) $children2[0]->term_id,
+		) ) );
+		$grandchild_counts = array( $values[ $grandchildren[0]->name ]['total_items'], $values[ $grandchildren[1]->name ]['total_items'] );
+		sort( $grandchild_counts );
+		// One grandchild is shared by both new items, the other only by the sibling item.
+		$this->assertEquals( array( 1, 2 ), $grandchild_counts );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'parent_id'     => (int) $this->term2_root->get_id(),
+		) ) );
+		$this->assertEquals( 10, $values['Children']['total_items'] );
+		// Two items, not three or four: each item counts once for the parent.
+		$this->assertEquals( 2, $values['Children2']['total_items'] );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+		) ) );
+		$this->assertEquals( 12, $values['Root']['total_items'] );
+		$this->assertEquals( 30, $values['Root2']['total_items'] );
+	}
+
+	/**
+	 * Descendant roll-up still applies when another facet narrows the items.
+	 * Even items are half of each block of ten.
+	 */
+	public function test_facet_counts_roll_up_with_an_active_filter() {
+		$filter = array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'items_filter'  => array(
+				'meta_query' => array(
+					array(
+						'key'   => $this->metadatum_text->get_id(),
+						'value' => 'even',
+					),
+				),
+			),
+		);
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), $filter ) );
+		$this->assertEquals( 5, $values['Root']['total_items'] );
+		$this->assertEquals( 15, $values['Root2']['total_items'] );
+
+		$filter['parent_id'] = $this->term2_root2->get_id();
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), $filter ) );
+		$this->assertEquals( 5, $values['Children']['total_items'] );
+		$this->assertEquals( 10, $values['Children2']['total_items'] );
+	}
+
+	/**
+	 * An OR group keeps the facet's own clause when another clause survives.
+	 * Dropping it would narrow the set and change these counts.
+	 */
+	public function test_facet_counts_keep_the_facet_clause_of_an_or_group() {
+		$taxonomy2 = get_term( (int) $this->term2_root->get_id() )->taxonomy;
+		$values    = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_1_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'items_filter'  => array(
+				'tax_query' => array(
+					'relation' => 'OR',
+					array(
+						'taxonomy' => $this->taxonomy->get_db_identifier(),
+						'field'    => 'name',
+						'terms'    => 'Term for collection 1 child',
+					),
+					array(
+						'taxonomy' => $taxonomy2,
+						'field'    => 'name',
+						'terms'    => 'GGChildren1',
+					),
+				),
+			),
+		) ) );
+		$this->assertEquals( 10, $values['Term for collection 1']['total_items'] );
+		$this->assertEquals( 10, $values['Term for all']['total_items'] );
+
+		$unfiltered = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_1_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+		) ) );
+		$filtered   = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->meta_1_tax->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'items_filter'  => array(
+				'tax_query' => array(
+					'relation' => 'AND',
+					array(
+						'taxonomy' => $this->taxonomy->get_db_identifier(),
+						'field'    => 'name',
+						'terms'    => 'Term for collection 1 child',
+					),
+				),
+			),
+		) ) );
+		$this->assertEquals( $unfiltered['Term for collection 1']['total_items'], $filtered['Term for collection 1']['total_items'] );
+		$this->assertEquals( $unfiltered['Term for all']['total_items'], $filtered['Term for all']['total_items'] );
+		$this->assertEquals( 20, $filtered['Term for collection 1']['total_items'] );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'items_filter'  => array(
+				'meta_query' => array(
+					'relation' => 'OR',
+					array(
+						'key'   => $this->metadatum_text->get_id(),
+						'value' => 'odd',
+					),
+					array(
+						'key'   => $this->metadatum_repo->get_id(),
+						'value' => 'Value 2',
+					),
+				),
+			),
+		) ) );
+		$this->assertEquals( 20, $values['odd']['total_items'] );
+		$this->assertEquals( 1, $values['even']['total_items'] );
+	}
+
+	/**
+	 * Counting a page of values stays one grouped query, however large the page is.
+	 */
+	public function test_facet_counts_use_one_group_by_query() {
+		$arguments = array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'items_filter'  => false,
+			'search'        => 'Children',
+		);
+		$queries = $this->queries_during( function () use ( $arguments ) {
+			$this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), $arguments );
+		} );
+		$this->assertCount( 9, $this->get_values( $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), $arguments ) ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $queries, 'GROUP BY parent' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $queries, 'COUNT(DISTINCT tr.object_id)' ) );
+		$this->assertEquals( 0, $this->count_queries_containing( $queries, 'SQL_CALC_FOUND_ROWS' ) );
+
+		$term_page = function ( $number ) {
+			return $this->queries_during( function () use ( $number ) {
+				$result = $this->repository->fetch_all_metadatum_values( $this->meta_3_tax->get_id(), array(
+					'count_items'  => true,
+					'items_filter' => false,
+					'search'       => 'Children',
+					'number'       => $number,
+					'offset'       => 0,
+				) );
+				$this->assertCount( $number, $result['values'] );
+			} );
+		};
+		$few_terms  = $term_page( 3 );
+		$many_terms = $term_page( 9 );
+		$this->assertEquals( 1, $this->count_queries_containing( $few_terms, 'GROUP BY parent' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $many_terms, 'GROUP BY parent' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $few_terms, 'COUNT(DISTINCT tr.object_id)' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $many_terms, 'COUNT(DISTINCT tr.object_id)' ) );
+		$this->assertEquals( 0, $this->count_queries_containing( $many_terms, 'SQL_CALC_FOUND_ROWS' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $many_terms, 'UNION ALL' ) );
+
+		$this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), array(
+			'count_items' => true,
+			'number'      => 2,
+			'offset'      => 0,
+		) );
+		$small = $this->queries_during( function () {
+			$values = $this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), array(
+				'count_items' => true,
+				'number'      => 2,
+				'offset'      => 0,
+			) );
+			$this->assertCount( 2, $values['values'] );
+			$this->assertEquals( 1, $values['values'][0]['total_items'] );
+		} );
+		$large = $this->queries_during( function () {
+			$values = $this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), array(
+				'count_items' => true,
+				'number'      => 10,
+				'offset'      => 0,
+			) );
+			$this->assertCount( 10, $values['values'] );
+			$this->assertEquals( 1, $values['values'][0]['total_items'] );
+		} );
+		$this->assertEquals( 1, $this->count_queries_containing( $small, 'COUNT(DISTINCT pm.post_id)' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $large, 'COUNT(DISTINCT pm.post_id)' ) );
+		$this->assertEquals( 0, $this->count_queries_containing( $large, 'SQL_CALC_FOUND_ROWS' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $large, 'UNION ALL' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $large, 'GROUP BY BINARY' ) );
+		$this->assertEquals( count( $small ), count( $large ) );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), array(
+			'count_items'  => true,
+			'items_filter' => false,
+		) ) );
+		$this->assertEquals( 20, $values['even']['total_items'] );
+		$this->assertEquals( 20, $values['odd']['total_items'] );
+	}
+
+	/**
+	 * Relationship values are item ids stored as meta. Each link is one item,
+	 * including when a taxonomy filter narrows the set.
+	 */
+	public function test_facet_counts_for_relationship_values() {
+		$page = $this->repository->fetch_all_metadatum_values( $this->meta_relationship->get_id(), array(
+			'count_items' => true,
+			'number'      => 5,
+			'offset'      => 0,
+		) );
+		$this->assertCount( 5, $page['values'] );
+		foreach ( $page['values'] as $value ) {
+			$this->assertEquals( 1, $value['total_items'] );
+		}
+
+		$filtered = $this->repository->fetch_all_metadatum_values( $this->meta_relationship->get_id(), array(
+			'count_items'  => true,
+			'items_filter' => array(
+				'tax_query' => array(
+					array(
+						'taxonomy' => $this->taxonomy->get_db_identifier(),
+						'field'    => 'name',
+						'terms'    => 'Term for all child',
+					),
+				),
+			),
+		) );
+		$this->assertCount( 10, $filtered['values'] );
+		foreach ( $filtered['values'] as $value ) {
+			$this->assertEquals( 1, $value['total_items'] );
+		}
+
+		$queries = $this->queries_during( function () {
+			$this->repository->fetch_all_metadatum_values( $this->meta_relationship->get_id(), array(
+				'count_items' => true,
+				'number'      => 8,
+				'offset'      => 0,
+			) );
+		} );
+		$this->assertEquals( 1, $this->count_queries_containing( $queries, 'COUNT(DISTINCT pm.post_id)' ) );
+		$this->assertEquals( 0, $this->count_queries_containing( $queries, 'SQL_CALC_FOUND_ROWS' ) );
+	}
+
+	/**
+	 * User values are user ids stored as meta, counted by the same grouped query.
+	 */
+	public function test_facet_counts_for_user_values() {
+		$user_id = self::factory()->user->create( array(
+			'display_name' => 'Facet Owner',
+		) );
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'owner',
+				'status'        => 'publish',
+				'collection'    => $this->collection1,
+				'metadata_type' => 'Tainacan\Metadata_Types\User',
+			),
+			true
+		);
+		$items_repository = \Tainacan\Repositories\Items::get_instance();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$item = $items_repository->fetch( $this->items_ids[ $i ] );
+			$this->tainacan_item_metadata_factory->create_item_metadata( $item, $metadatum, $user_id );
+		}
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $metadatum->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+		) ) );
+		$this->assertEquals( 10, $values['Facet Owner']['total_items'] );
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $metadatum->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'items_filter'  => array(
+				'meta_query' => array(
+					array(
+						'key'   => $this->metadatum_text->get_id(),
+						'value' => 'even',
+					),
+				),
+			),
+		) ) );
+		$this->assertEquals( 5, $values['Facet Owner']['total_items'] );
+	}
+
+	/**
+	 * Two spellings of the same value stay on one page and each receives the
+	 * case-insensitive item count. The join still matches "Even" to "even".
+	 */
+	public function test_facet_counts_keep_both_spellings_of_a_value() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'spelling',
+				'status'        => 'publish',
+				'collection'    => $this->collection1,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+			),
+			true
+		);
+		$items_repository = \Tainacan\Repositories\Items::get_instance();
+		for ( $i = 0; $i < 4; $i++ ) {
+			$item = $items_repository->fetch( $this->items_ids[ $i ] );
+			$this->tainacan_item_metadata_factory->create_item_metadata( $item, $metadatum, 'Even' );
+		}
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $metadatum->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'include'       => array( 'even', 'Even' ),
+		) ) );
+		$this->assertArrayHasKey( 'even', $values );
+		$this->assertArrayHasKey( 'Even', $values );
+		$this->assertEquals( 4, $values['even']['total_items'] );
+		$this->assertEquals( 4, $values['Even']['total_items'] );
+	}
+
+	/**
+	 * A failed count query is an error with a fixed message. The database text
+	 * stays out of the value a public facet request would return.
+	 */
+	public function test_facet_counts_return_an_error_when_the_count_query_fails() {
+		$listener = function ( $sql ) {
+			if ( false !== strpos( $sql, 'COUNT(DISTINCT pm.post_id)' ) ) {
+				return 'SELECT facet_count_should_fail';
+			}
+			return $sql;
+		};
+		global $wpdb;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $listener );
+		try {
+			$result = $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), array(
+				'collection_id' => $this->collection1->get_id(),
+				'count_items'   => true,
+			) );
+		} finally {
+			remove_filter( 'query', $listener );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'tainacan_facet_count_failed', $result->get_error_code() );
+		$this->assertSame( 'The facet count query failed.', $result->get_error_message() );
+		$this->assertStringNotContainsString( 'facet_count_should_fail', $result->get_error_message() );
+		$this->assertEmpty( $result->get_error_data() );
+	}
+
+	/**
+	 * Index a facet response by label.
+	 *
+	 * @param array $response Return value of fetch_all_metadatum_values().
+	 * @return array<string,array>
+	 */
+	private function values_by_label( $response ) {
+		$by_label = array();
+		foreach ( $response['values'] as $value ) {
+			$by_label[ $value['label'] ] = $value;
+		}
+		return $by_label;
+	}
+
+	/**
+	 * Collect the SQL run while a callback executes.
+	 *
+	 * @param callable $callback Code that queries the database.
+	 * @return string[] SQL run while the callback executes.
+	 */
+	private function queries_during( $callback ) {
+		$logged   = array();
+		$listener = function ( $sql ) use ( &$logged ) {
+			$logged[] = $sql;
+			return $sql;
+		};
+		add_filter( 'query', $listener );
+		$callback();
+		remove_filter( 'query', $listener );
+		return $logged;
+	}
+
+	/**
+	 * Count logged queries that contain a fragment.
+	 *
+	 * @param string[] $queries  SQL statements.
+	 * @param string   $fragment Text that identifies the query.
+	 * @return int
+	 */
+	private function count_queries_containing( $queries, $fragment ) {
+		$total = 0;
+		foreach ( $queries as $sql ) {
+			if ( false !== strpos( $sql, $fragment ) ) {
+				++$total;
+			}
+		}
+		return $total;
+	}
 }

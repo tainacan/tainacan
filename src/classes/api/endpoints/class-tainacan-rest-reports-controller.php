@@ -533,6 +533,9 @@ class REST_Reports_Controller extends REST_Controller {
 			'count_items'=> true,
 		];
 		$data = $this->metadatum_repository->fetch_all_metadatum_values($taxonomy_metadata_id, $args);
+		if ( is_wp_error( $data ) ) {
+			return $data;
+		}
 		$response['list'] = array_map(function($item) {
 			return [
 				'type' => $item['type'],

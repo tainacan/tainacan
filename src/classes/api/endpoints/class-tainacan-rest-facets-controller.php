@@ -177,6 +177,9 @@ class REST_Facets_Controller extends REST_Controller {
 			];
 
 			$all_values = $this->metadatum_repository->fetch_all_metadatum_values( $metadatum_id, $args );
+			if ( is_wp_error( $all_values ) ) {
+				return $all_values;
+			}
 
 			if (isset($request['context']) && $request['context'] == 'extended') {
 
