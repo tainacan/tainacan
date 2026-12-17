@@ -1260,13 +1260,51 @@ class Metadata extends Repository {
 	}
 
 	/**
+	 * Join prepared SELECT branches into one derived table.
+	 *
+	 * `UNION ALL` runs on MySQL 5.7, MySQL 8, and MariaDB. A `VALUES` list is
+	 * shorter, but MariaDB spells it `VALUES (a),(b)` and MySQL 8 spells it
+	 * `VALUES ROW(a), ROW(b)`. MySQL 5.7 accepts neither, and WordPress 6.5
+	 * still allows MySQL 5.5.5. Revisit when that support is dropped.
+	 *
+	 * @param string[] $selects Prepared SELECT statements.
+	 * @return string SELECT branches joined by UNION ALL, without the outer alias.
+	 */
+	private function union_derived_table( array $selects ) {
+		return implode( ' UNION ALL ', $selects );
+	}
+
+	/**
+	 * Run a count query and return the database error instead of an empty result.
+	 *
+	 * An empty result means every value has no items. A failed query must not
+	 * look the same, or the facet reports `total_items` 0.
+	 *
+	 * @param string $sql Prepared SQL.
+	 * @return array|\WP_Error
+	 */
+	private function get_count_rows( $sql ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Callers prepare every value. The statement may embed WP_Query::request, which can contain % and must not be prepared again.
+		$rows = $wpdb->get_results( $sql );
+		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			return new \WP_Error(
+				'tainacan_facet_count_failed',
+				'' !== $wpdb->last_error ? $wpdb->last_error : __( 'The facet count query failed.', 'tainacan' )
+			);
+		}
+		return $rows;
+	}
+
+	/**
 	 * Direct child counts for many terms, one grouped query.
 	 *
 	 * Matches the previous per-term `COUNT(term_id) WHERE parent = %d`: only the
 	 * immediate children, whether or not they have items.
 	 *
 	 * @param int[] $term_ids Term IDs being returned.
-	 * @return array<int,string> Term ID => child count, as a numeric string.
+	 * @return array<int,string>|\WP_Error Term ID => child count, as a numeric string.
 	 */
 	private function count_direct_term_children( $term_ids ) {
 		global $wpdb;
@@ -1281,12 +1319,13 @@ class Metadata extends Repository {
 			"SELECT parent, COUNT(term_id) AS total_children FROM {$wpdb->term_taxonomy} WHERE parent IN ({$placeholders}) GROUP BY parent", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders is a generated list of %d tokens.
 			...$term_ids
 		);
-		$rows   = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+		$rows = $this->get_count_rows( $sql );
+		if ( is_wp_error( $rows ) ) {
+			return $rows;
+		}
 		$counts = array();
-		if ( is_array( $rows ) ) {
-			foreach ( $rows as $row ) {
-				$counts[ (int) $row->parent ] = (string) $row->total_children;
-			}
+		foreach ( $rows as $row ) {
+			$counts[ (int) $row->parent ] = (string) $row->total_children;
 		}
 		return $counts;
 	}
@@ -1303,7 +1342,7 @@ class Metadata extends Repository {
 	 * @param int[]  $term_ids  Term IDs being returned.
 	 * @param string $taxonomy  Taxonomy slug.
 	 * @param string $items_sql Item-ID request to join. Not executed on its own.
-	 * @return array<int,int> Term ID => number of items.
+	 * @return array<int,int>|\WP_Error Term ID => number of items.
 	 */
 	private function count_items_for_terms( $term_ids, $taxonomy, $items_sql ) {
 		global $wpdb;
@@ -1347,10 +1386,10 @@ class Metadata extends Repository {
 		} else {
 			$selects = array();
 			foreach ( $pairs as $pair ) {
-				$selects[] = 'SELECT ' . (int) $pair[0] . ' AS listed_id, ' . (int) $pair[1] . ' AS member_id';
+				$selects[] = $wpdb->prepare( 'SELECT %d AS listed_id, %d AS member_id', $pair[0], $pair[1] );
 			}
 			$taxonomy_clause = $wpdb->prepare( 'tt.taxonomy = %s', $taxonomy );
-			$map_sql         = implode( ' UNION ALL ', $selects );
+			$map_sql         = $this->union_derived_table( $selects );
 			$sql             = "SELECT map.listed_id AS value, COUNT(DISTINCT tr.object_id) AS total_items
 				FROM ({$map_sql}) map
 				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = map.member_id AND {$taxonomy_clause}
@@ -1359,13 +1398,13 @@ class Metadata extends Repository {
 				GROUP BY map.listed_id";
 		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The WHERE and taxonomy clauses are prepared above. $items_sql is WP_Query::request. Term ids in the roll-up map are cast to int.
-		$rows   = $wpdb->get_results( $sql );
+		$rows = $this->get_count_rows( $sql );
+		if ( is_wp_error( $rows ) ) {
+			return $rows;
+		}
 		$counts = array();
-		if ( is_array( $rows ) ) {
-			foreach ( $rows as $row ) {
-				$counts[ (int) $row->value ] = (int) $row->total_items;
-			}
+		foreach ( $rows as $row ) {
+			$counts[ (int) $row->value ] = (int) $row->total_items;
 		}
 		return $counts;
 	}
@@ -1373,14 +1412,15 @@ class Metadata extends Repository {
 	/**
 	 * Item counts for many metadata values, one grouped query.
 	 *
-	 * The listed value is the group key, compared in SQL the same way a meta_query
-	 * `=` comparison is, so the count follows the column collation (an item stored
-	 * as "Even" counts for a listed "even") and each item is counted once.
+	 * The join uses the column collation, the same way a meta_query `=` comparison
+	 * does, so an item stored as "Even" counts for a listed "even". The group is
+	 * binary, so "even" and "Even" on the same page each keep that count instead
+	 * of collapsing into one row. Each item is counted once.
 	 *
 	 * @param int|string $metadatum_id Metadatum ID, stored as the meta key.
 	 * @param array      $values       Metadata values being returned.
 	 * @param string     $items_sql    Item-ID request to join. Not executed on its own.
-	 * @return array<string,int> Value => number of items. Numeric strings may be stored under an int key.
+	 * @return array<string,int>|\WP_Error Value => number of items. Numeric strings may be stored under an int key.
 	 */
 	private function count_items_for_metadatum_values( $metadatum_id, $values, $items_sql ) {
 		global $wpdb;
@@ -1406,20 +1446,20 @@ class Metadata extends Repository {
 			$selects[] = $wpdb->prepare( 'SELECT %s AS listed_value', $key );
 		}
 		$meta_key = $wpdb->prepare( 'pm.meta_key = %s', (string) $metadatum_id );
-		$map_sql  = implode( ' UNION ALL ', $selects );
-		$sql      = "SELECT map.listed_value AS value, COUNT(DISTINCT pm.post_id) AS total_items
+		$map_sql  = $this->union_derived_table( $selects );
+		$sql      = "SELECT MAX(map.listed_value) AS value, COUNT(DISTINCT pm.post_id) AS total_items
 			FROM ({$map_sql}) map
 			INNER JOIN {$wpdb->postmeta} pm ON pm.meta_value = map.listed_value AND {$meta_key}
 			INNER JOIN ({$items_sql}) posts ON pm.post_id = posts.ID
-			GROUP BY map.listed_value";
+			GROUP BY BINARY map.listed_value";
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Each listed value and the meta key are prepared above. $items_sql is WP_Query::request.
-		$rows   = $wpdb->get_results( $sql );
+		$rows = $this->get_count_rows( $sql );
+		if ( is_wp_error( $rows ) ) {
+			return $rows;
+		}
 		$counts = array();
-		if ( is_array( $rows ) ) {
-			foreach ( $rows as $row ) {
-				$counts[ (string) $row->value ] = (int) $row->total_items;
-			}
+		foreach ( $rows as $row ) {
+			$counts[ (string) $row->value ] = (int) $row->total_items;
 		}
 		return $counts;
 	}
@@ -1457,8 +1497,8 @@ class Metadata extends Repository {
 	  *
 	  * }
 	  *
-	  * @return array        Array with the total number of values found. The total number of pages with the current number and the results with id and label for each value. Terms also include parent, taxonomy and number of children.
-	  */
+	 * @return array|\WP_Error Array with the total number of values found. The total number of pages with the current number and the results with id and label for each value. Terms also include parent, taxonomy and number of children. A failed count query returns a WP_Error instead of zeros.
+	 */
 	public function fetch_all_metadatum_values( $metadatum_id, $args = [] ) {
 
 		$defaults = array(
@@ -1695,13 +1735,19 @@ class Metadata extends Repository {
 				$term_ids[] = (int) $term_row->term_id;
 			}
 			$children_counts = $this->count_direct_term_children( $term_ids );
-			$item_counts     = array();
+			if ( is_wp_error( $children_counts ) ) {
+				return $children_counts;
+			}
+			$item_counts = array();
 			if ( $args['count_items'] && ! empty( $term_ids ) ) {
 				$item_counts = $this->count_items_for_terms(
 					$term_ids,
 					$taxonomy_slug,
 					$this->items_sql_for_counts( $items_query, $args['collection_id'] )
 				);
+				if ( is_wp_error( $item_counts ) ) {
+					return $item_counts;
+				}
 			}
 			$values = [];
 			foreach ($results as $r) {
@@ -1780,6 +1826,9 @@ class Metadata extends Repository {
 					$results,
 					$this->items_sql_for_counts( $items_query, $args['collection_id'] )
 				);
+				if ( is_wp_error( $item_counts ) ) {
+					return $item_counts;
+				}
 			}
 
 			$values = [];

@@ -1973,6 +1973,7 @@ class Facets extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 1, $this->count_queries_containing( $few_terms, 'COUNT(DISTINCT tr.object_id)' ) );
 		$this->assertEquals( 1, $this->count_queries_containing( $many_terms, 'COUNT(DISTINCT tr.object_id)' ) );
 		$this->assertEquals( 0, $this->count_queries_containing( $many_terms, 'SQL_CALC_FOUND_ROWS' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $many_terms, 'UNION ALL' ) );
 
 		$this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), array(
 			'count_items' => true,
@@ -2000,6 +2001,8 @@ class Facets extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 1, $this->count_queries_containing( $small, 'COUNT(DISTINCT pm.post_id)' ) );
 		$this->assertEquals( 1, $this->count_queries_containing( $large, 'COUNT(DISTINCT pm.post_id)' ) );
 		$this->assertEquals( 0, $this->count_queries_containing( $large, 'SQL_CALC_FOUND_ROWS' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $large, 'UNION ALL' ) );
+		$this->assertEquals( 1, $this->count_queries_containing( $large, 'GROUP BY BINARY' ) );
 		$this->assertEquals( count( $small ), count( $large ) );
 
 		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), array(
@@ -2095,6 +2098,38 @@ class Facets extends TAINACAN_UnitApiTestCase {
 			),
 		) ) );
 		$this->assertEquals( 5, $values['Facet Owner']['total_items'] );
+	}
+
+	/**
+	 * Two spellings of the same value stay on one page and each receives the
+	 * case-insensitive item count. The join still matches "Even" to "even".
+	 */
+	public function test_facet_counts_keep_both_spellings_of_a_value() {
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'spelling',
+				'status'        => 'publish',
+				'collection'    => $this->collection1,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+			),
+			true
+		);
+		$items_repository = \Tainacan\Repositories\Items::get_instance();
+		for ( $i = 0; $i < 4; $i++ ) {
+			$item = $items_repository->fetch( $this->items_ids[ $i ] );
+			$this->tainacan_item_metadata_factory->create_item_metadata( $item, $metadatum, 'Even' );
+		}
+
+		$values = $this->values_by_label( $this->repository->fetch_all_metadatum_values( $metadatum->get_id(), array(
+			'collection_id' => $this->collection1->get_id(),
+			'count_items'   => true,
+			'include'       => array( 'even', 'Even' ),
+		) ) );
+		$this->assertArrayHasKey( 'even', $values );
+		$this->assertArrayHasKey( 'Even', $values );
+		$this->assertEquals( 4, $values['even']['total_items'] );
+		$this->assertEquals( 4, $values['Even']['total_items'] );
 	}
 
 	/**
