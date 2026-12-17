@@ -1289,9 +1289,14 @@ class Metadata extends Repository {
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Callers prepare every value. The statement may embed WP_Query::request, which can contain % and must not be prepared again.
 		$rows = $wpdb->get_results( $sql );
 		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			$db_error = $wpdb->last_error;
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG && '' !== $db_error ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The public route returns a fixed message. The database text stays in the log.
+				error_log( 'Tainacan facet count failed: ' . $db_error );
+			}
 			return new \WP_Error(
 				'tainacan_facet_count_failed',
-				'' !== $wpdb->last_error ? $wpdb->last_error : __( 'The facet count query failed.', 'tainacan' )
+				__( 'The facet count query failed.', 'tainacan' )
 			);
 		}
 		return $rows;

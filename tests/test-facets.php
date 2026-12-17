@@ -2133,6 +2133,37 @@ class Facets extends TAINACAN_UnitApiTestCase {
 	}
 
 	/**
+	 * A failed count query is an error with a fixed message. The database text
+	 * stays out of the value a public facet request would return.
+	 */
+	public function test_facet_counts_return_an_error_when_the_count_query_fails() {
+		$listener = function ( $sql ) {
+			if ( false !== strpos( $sql, 'COUNT(DISTINCT pm.post_id)' ) ) {
+				return 'SELECT facet_count_should_fail';
+			}
+			return $sql;
+		};
+		global $wpdb;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $listener );
+		try {
+			$result = $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), array(
+				'collection_id' => $this->collection1->get_id(),
+				'count_items'   => true,
+			) );
+		} finally {
+			remove_filter( 'query', $listener );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'tainacan_facet_count_failed', $result->get_error_code() );
+		$this->assertSame( 'The facet count query failed.', $result->get_error_message() );
+		$this->assertStringNotContainsString( 'facet_count_should_fail', $result->get_error_message() );
+		$this->assertEmpty( $result->get_error_data() );
+	}
+
+	/**
 	 * Index a facet response by label.
 	 *
 	 * @param array $response Return value of fetch_all_metadatum_values().
