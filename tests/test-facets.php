@@ -2163,6 +2163,211 @@ class Facets extends TAINACAN_UnitApiTestCase {
 		$this->assertEmpty( $result->get_error_data() );
 	}
 
+	public function tearDown() : void {
+		if ( isset( $this->repository ) && $this->repository instanceof \Tainacan\Repositories\Metadata ) {
+			$this->repository->end_facet_items_base();
+		}
+		parent::tearDown();
+	}
+
+	/**
+	 * Facets with no clause of their own share one items base. A facet that still
+	 * has a clause keeps a second base. Counts stay equal to a request that does
+	 * not share the base.
+	 */
+	public function test_facet_batch_shares_one_items_base() {
+		$plain = function () {
+			return array(
+				'collection_id' => $this->collection1->get_id(),
+				'count_items'   => true,
+				'number'        => 4,
+				'offset'        => 0,
+				'items_filter'  => array(),
+			);
+		};
+
+		$single_text = $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), $plain() );
+		$single_repo = $this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), $plain() );
+
+		$this->repository->begin_facet_items_base();
+		try {
+			$batched_text = $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), $plain() );
+			$batched_repo = $this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), $plain() );
+			$this->assertSame( 1, $this->repository->get_facet_items_base_count() );
+		} finally {
+			$this->repository->end_facet_items_base();
+		}
+
+		$this->assertEquals( $single_text, $batched_text );
+		$this->assertEquals( $single_repo, $batched_repo );
+		$this->assertSame( 0, $this->repository->get_facet_items_base_count() );
+
+		$filtered = function () {
+			return array(
+				'collection_id' => $this->collection1->get_id(),
+				'count_items'   => true,
+				'items_filter'  => array(
+					'meta_query' => array(
+						array(
+							'key'   => $this->metadatum_text->get_id(),
+							'value' => 'odd',
+						),
+					),
+				),
+			);
+		};
+
+		$single_text_filtered = $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), $filtered() );
+		$single_repo_filtered = $this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), $filtered() );
+
+		$this->repository->begin_facet_items_base();
+		try {
+			$batched_text_filtered = $this->repository->fetch_all_metadatum_values( $this->metadatum_text->get_id(), $filtered() );
+			$batched_repo_filtered = $this->repository->fetch_all_metadatum_values( $this->metadatum_repo->get_id(), $filtered() );
+			$this->assertSame( 2, $this->repository->get_facet_items_base_count() );
+		} finally {
+			$this->repository->end_facet_items_base();
+		}
+
+		$this->assertEquals( $single_text_filtered, $batched_text_filtered );
+		$this->assertEquals( $single_repo_filtered, $batched_repo_filtered );
+	}
+
+	/**
+	 * The batch endpoint returns the same values and counts as one request per facet.
+	 * A slow tail is deferred. An unknown id does not drop the others.
+	 */
+	public function test_facets_batch_endpoint_matches_per_facet_endpoint() {
+		$this->assertTrue( ( new \Tainacan\Filter_Types\Checkbox() )->get_facet_batch() );
+		$this->assertTrue( ( new \Tainacan\Filter_Types\Selectbox() )->get_facet_batch() );
+		$this->assertTrue( ( new \Tainacan\Filter_Types\TaxonomyCheckbox() )->get_facet_batch() );
+		$this->assertTrue( ( new \Tainacan\Filter_Types\TaxonomySelectbox() )->get_facet_batch() );
+		$this->assertFalse( ( new \Tainacan\Filter_Types\Taginput() )->get_facet_batch() );
+
+		$collection_route = $this->namespace . '/collection/' . $this->collection1->get_id() . '/facets';
+		$current_query    = array(
+			'metaquery' => array(
+				array(
+					'key'   => $this->metadatum_text->get_id(),
+					'value' => 'odd',
+				),
+			),
+		);
+		$shared = array(
+			'number'        => 4,
+			'offset'        => 0,
+			'parent'        => 0,
+			'getSelected'   => 1,
+			'current_query' => $current_query,
+		);
+		$ids = array(
+			$this->metadatum_text->get_id(),
+			$this->metadatum_repo->get_id(),
+			$this->meta_1_tax->get_id(),
+		);
+
+		$batch = new \WP_REST_Request( 'GET', $collection_route );
+		$batch->set_query_params( array_merge( $shared, array(
+			'metadatum_ids' => $ids,
+			'facet_args'    => array(
+				$this->metadatum_text->get_id() => array(
+					'number' => 1,
+					'offset' => 0,
+				),
+			),
+		) ) );
+		$batch_response = $this->server->dispatch( $batch );
+		$this->assertEquals( 200, $batch_response->get_status(), wp_json_encode( $batch_response->get_data() ) );
+		$slices = $batch_response->get_data();
+
+		foreach ( $ids as $id ) {
+			$single_params = $shared;
+			if ( (int) $id === (int) $this->metadatum_text->get_id() ) {
+				$single_params['number'] = 1;
+			}
+			$single = new \WP_REST_Request( 'GET', $collection_route . '/' . $id );
+			$single->set_query_params( $single_params );
+			$single_response = $this->server->dispatch( $single );
+			$this->assertEquals( 200, $single_response->get_status(), wp_json_encode( $single_response->get_data() ) );
+			$this->assert_batch_slice_matches_facet_response( $single_response, $slices[ $id ] );
+		}
+
+		$repository = new \WP_REST_Request( 'GET', $this->namespace . '/facets' );
+		$repository->set_query_params( array(
+			'metadatum_ids' => (string) $this->metadatum_repo->get_id(),
+			'number'        => 3,
+			'offset'        => 0,
+		) );
+		$repository_batch = $this->server->dispatch( $repository );
+		$this->assertEquals( 200, $repository_batch->get_status(), wp_json_encode( $repository_batch->get_data() ) );
+		$repository_single = new \WP_REST_Request( 'GET', $this->namespace . '/facets/' . $this->metadatum_repo->get_id() );
+		$repository_single->set_query_params( array(
+			'number' => 3,
+			'offset' => 0,
+		) );
+		$repository_single_response = $this->server->dispatch( $repository_single );
+		$this->assertEquals( 200, $repository_single_response->get_status() );
+		$this->assert_batch_slice_matches_facet_response(
+			$repository_single_response,
+			$repository_batch->get_data()[ $this->metadatum_repo->get_id() ]
+		);
+
+		$missing = new \WP_REST_Request( 'GET', $collection_route );
+		$missing->set_query_params( array(
+			'metadatum_ids' => $this->metadatum_text->get_id() . ',99999999',
+			'number'        => 1,
+			'offset'        => 0,
+		) );
+		$missing_response = $this->server->dispatch( $missing );
+		$this->assertEquals( 200, $missing_response->get_status(), wp_json_encode( $missing_response->get_data() ) );
+		$missing_data = $missing_response->get_data();
+		$this->assertArrayHasKey( 'values', $missing_data[ $this->metadatum_text->get_id() ] );
+		$this->assertSame( 'tainacan_facet_not_found', $missing_data[99999999]['error']['code'] );
+
+		$empty = new \WP_REST_Request( 'GET', $collection_route );
+		$empty->set_query_params( array( 'metadatum_ids' => '' ) );
+		$empty_response = $this->server->dispatch( $empty );
+		$this->assertEquals( 400, $empty_response->get_status() );
+
+		$elapsed = function ( $seconds, $index ) {
+			unset( $seconds );
+			return $index > 0 ? 10 : 0;
+		};
+		add_filter( 'tainacan-facets-batch-elapsed', $elapsed, 10, 2 );
+		try {
+			$limited = new \WP_REST_Request( 'GET', $collection_route );
+			$limited->set_query_params( array(
+				'metadatum_ids' => $ids,
+				'number'        => 2,
+				'offset'        => 0,
+				'time_limit'    => 8,
+			) );
+			$limited_response = $this->server->dispatch( $limited );
+		} finally {
+			remove_filter( 'tainacan-facets-batch-elapsed', $elapsed, 10 );
+		}
+		$this->assertEquals( 200, $limited_response->get_status(), wp_json_encode( $limited_response->get_data() ) );
+		$limited_data = $limited_response->get_data();
+		$this->assertArrayHasKey( 'values', $limited_data[ $ids[0] ] );
+		$this->assertTrue( $limited_data[ $ids[1] ]['deferred'] );
+		$this->assertTrue( $limited_data[ $ids[2] ]['deferred'] );
+	}
+
+	/**
+	 * @param \WP_REST_Response $response Per-facet response.
+	 * @param array             $slice    One entry of the batch response.
+	 */
+	private function assert_batch_slice_matches_facet_response( $response, $slice ) {
+		$this->assertIsArray( $slice );
+		$this->assertArrayNotHasKey( 'deferred', $slice );
+		$this->assertArrayNotHasKey( 'error', $slice );
+		$data = $response->get_data();
+		$this->assertEquals( $data['values'], $slice['values'] );
+		$this->assertEquals( $data['last_term'], $slice['last_term'] );
+		$this->assertSame( (int) $response->get_headers()['X-WP-Total'], (int) $slice['total'] );
+		$this->assertSame( (int) $response->get_headers()['X-WP-TotalPages'], (int) $slice['pages'] );
+	}
+
 	/**
 	 * Index a facet response by label.
 	 *

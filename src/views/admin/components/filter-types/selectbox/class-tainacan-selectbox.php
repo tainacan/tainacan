@@ -12,6 +12,7 @@ class Selectbox extends Filter_Type {
         $this->set_name( __('Select Box', 'tainacan') );
         $this->set_supported_types(['string', 'long_string']);
         $this->set_component('tainacan-filter-selectbox');
+        $this->set_facet_batch(true);
         $this->set_use_max_options(true);
         $this->set_preview_template('
             <div>

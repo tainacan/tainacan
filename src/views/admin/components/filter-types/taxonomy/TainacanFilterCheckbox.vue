@@ -192,7 +192,7 @@
                     metadatumId: this.metadatumId,
                     isRepositoryLevel: this.isRepositoryLevel,
                     number: this.facetPageSize,
-                    ...(forceFacetsApi ? { parent: 0, offset: 0, getSelected: '1' } : {})
+                    ...(forceFacetsApi ? { parent: 0, offset: 0, getSelected: '1', useFacetsApi: true } : {})
                 });
 
                 promise.request

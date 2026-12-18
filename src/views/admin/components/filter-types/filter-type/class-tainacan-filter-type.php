@@ -64,6 +64,15 @@ abstract class Filter_Type {
      */
     protected $use_input_placeholder = true;
 
+    /**
+     * Whether the faceted search may load this filter's first page of values in the
+     * batch facets request. Load more, search inside the options and term children
+     * stay on the per-facet endpoint. Types that do not list values leave this false.
+     *
+     * @var bool
+     */
+    protected $facet_batch = false;
+
     public function __construct(){
         add_action('register_filter_types', array(&$this, 'register_filter_type'));
     }
@@ -144,6 +153,7 @@ abstract class Filter_Type {
         $attributes['preview_template']         = $this->get_preview_template();
         $attributes['use_max_options']          = $this->get_use_max_options();
         $attributes['use_input_placeholder']    = $this->get_use_input_placeholder();
+        $attributes['facet_batch']              = $this->get_facet_batch();
         $attributes['form_component']           = $this->get_form_component();
 
         return $attributes;
@@ -224,6 +234,22 @@ abstract class Filter_Type {
 
     public function get_use_input_placeholder() {
         return $this->use_input_placeholder;
+    }
+
+    /**
+     * Opts this filter type into the batch facets request.
+     *
+     * @param bool $facet_batch
+     */
+    public function set_facet_batch( $facet_batch ) {
+        $this->facet_batch = (bool) $facet_batch;
+    }
+
+    /**
+     * @return bool
+     */
+    public function get_facet_batch() {
+        return (bool) $this->facet_batch;
     }
 
     /**

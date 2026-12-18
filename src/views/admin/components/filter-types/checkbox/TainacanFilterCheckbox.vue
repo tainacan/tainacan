@@ -168,6 +168,7 @@
                         offset: 0, 
                         number: this.facetPageSize,
                         isInCheckboxModal: forceFacetsApi,
+                        useFacetsApi: forceFacetsApi,
                         getSelected: '1'
                     })
                     : this.getValuesPlainText({
@@ -178,6 +179,7 @@
                         offset: 0,
                         number: this.facetPageSize,
                         isInCheckboxModal: forceFacetsApi,
+                        useFacetsApi: forceFacetsApi,
                         getSelected: '1'
                     });
      

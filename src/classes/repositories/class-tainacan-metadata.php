@@ -24,6 +24,33 @@ class Metadata extends Repository {
 
 	public $metadata_types = [];
 
+	/**
+	 * While a facet batch is open, item-id queries are built once per distinct filter
+	 * and reused. Facets that do not remove a clause of their own share one base.
+	 *
+	 * @var bool
+	 */
+	private $facet_items_base_active = false;
+
+	/**
+	 * Cache key => SQL that selects the item IDs for that filter.
+	 *
+	 * @var array<string,string>
+	 */
+	private $facet_items_bases = array();
+
+	/**
+	 * Temporary tables created for the open batch, dropped when it ends.
+	 *
+	 * @var string[]
+	 */
+	private $facet_items_base_tables = array();
+
+	/**
+	 * @var int
+	 */
+	private $facet_items_table_seq = 0;
+
 	public $core_metadata = [
 		'Tainacan\Metadata_Types\Core_Title',
 		'Tainacan\Metadata_Types\Core_Description'
@@ -1215,17 +1242,76 @@ class Metadata extends Repository {
 	}
 
 	/**
+	 * Starts a facet batch.
+	 *
+	 * Until {@see self::end_facet_items_base()}, facets whose item filter is the same
+	 * after their own clause is removed share one matched-items query. The first
+	 * facet builds it (and runs the search setup). The others reuse it. A facet
+	 * that still has a clause of its own gets a separate base, as a single facet
+	 * request would.
+	 */
+	public function begin_facet_items_base() {
+		$this->end_facet_items_base();
+		$this->facet_items_base_active = true;
+	}
+
+	/**
+	 * Drops the temporary tables of the open facet batch and forgets their SQL.
+	 */
+	public function end_facet_items_base() {
+		global $wpdb;
+
+		$this->facet_items_base_active = false;
+		$this->facet_items_bases       = array();
+		if ( empty( $this->facet_items_base_tables ) ) {
+			return;
+		}
+
+		$suppressed = $wpdb->suppress_errors( true );
+		foreach ( $this->facet_items_base_tables as $table ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is a name this class generated from the prefix and a counter.
+			$wpdb->query( "DROP TEMPORARY TABLE IF EXISTS `{$table}`" );
+		}
+		$wpdb->suppress_errors( $suppressed );
+		$this->facet_items_base_tables = array();
+	}
+
+	/**
+	 * How many distinct item-id bases the open batch has built.
+	 *
+	 * Facets with no clause of their own share one. A facet whose own clause was
+	 * removed from a different filter counts as another.
+	 *
+	 * @return int
+	 */
+	public function get_facet_items_base_count() {
+		return count( $this->facet_items_bases );
+	}
+
+	/**
 	 * SQL that selects the IDs of items matching a facet filter, without running it.
 	 *
 	 * Facet counts join this request. It is the same request the value list builds:
 	 * every item in the collection (or in the filtered set), with the facet's own
 	 * clause already removed by the caller when that removal is required.
 	 *
+	 * During a batch the request is built once per distinct filter. When it can be
+	 * materialized, later facets join a temporary table instead of planning the
+	 * search again.
+	 *
 	 * @param array $items_filter  Arguments accepted by Items::fetch().
 	 * @param mixed $collection_id Collection to scope, or null for every readable collection.
 	 * @return string WP_Query request SQL, or an empty string when it cannot be built.
 	 */
 	private function build_items_ids_request( $items_filter, $collection_id ) {
+		$cache_key = '';
+		if ( $this->facet_items_base_active ) {
+			$cache_key = md5( serialize( array( $items_filter, $collection_id ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Cache key only. The value never leaves this request.
+			if ( isset( $this->facet_items_bases[ $cache_key ] ) ) {
+				return $this->facet_items_bases[ $cache_key ];
+			}
+		}
+
 		$filter             = is_array( $items_filter ) ? $items_filter : array();
 		$filter['fields']   = 'ids';
 		unset( $filter['paged'], $filter['offset'], $filter['perpage'] );
@@ -1235,10 +1321,70 @@ class Metadata extends Repository {
 		$items_query = Items::get_instance()->fetch( $filter, $collection_id );
 		remove_filter( 'posts_pre_query', '__return_empty_array' );
 
+		$request = '';
 		if ( is_object( $items_query ) && isset( $items_query->request ) && is_string( $items_query->request ) && '' !== $items_query->request ) {
-			return $items_query->request;
+			$request = $items_query->request;
 		}
-		return '';
+
+		if ( $this->facet_items_base_active ) {
+			/**
+			 * Copy the matched item IDs into a temporary table for the rest of this batch.
+			 *
+			 * Returning false keeps the items SELECT and embeds it in every facet query.
+			 *
+			 * @param bool $materialize Whether to create the temporary table.
+			 */
+			if ( apply_filters( 'tainacan-facets-batch-materialize', true ) ) {
+				$request = $this->materialize_facet_items_base( $request );
+			}
+			$this->facet_items_bases[ $cache_key ] = $request;
+		}
+		return $request;
+	}
+
+	/**
+	 * Copies the item ids of a facet base into a temporary table.
+	 *
+	 * The table lives for this database connection. {@see self::end_facet_items_base()}
+	 * drops it. If the copy fails, the original request is returned and each facet
+	 * embeds that request, which is what a single facet request does.
+	 *
+	 * @param string $request WP_Query request that selects item IDs. Not executed on its own.
+	 * @return string `SELECT ID FROM temporary_table`, or $request when the table cannot be used.
+	 */
+	private function materialize_facet_items_base( $request ) {
+		global $wpdb;
+
+		if ( ! is_string( $request ) || '' === $request || ! preg_match( '/^\s*SELECT\b/i', $request ) ) {
+			return is_string( $request ) ? $request : '';
+		}
+
+		$this->facet_items_table_seq++;
+		$prefix = isset( $wpdb->prefix ) ? preg_replace( '/[^A-Za-z0-9_]/', '', $wpdb->prefix ) : '';
+		$table  = $prefix . 'tnc_facet_' . getmypid() . '_' . $this->facet_items_table_seq;
+		// A list of ids has no use for the found-rows count, and INSERT rejects that hint.
+		$select = preg_replace( '/\bSQL_CALC_FOUND_ROWS\s+/i', '', $request );
+
+		$suppressed = $wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is generated above. $select is WP_Query::request with the found-rows hint removed.
+		$created = $wpdb->query( "CREATE TEMPORARY TABLE `{$table}` (ID bigint(20) unsigned NOT NULL, PRIMARY KEY (ID))" );
+		$inserted = false;
+		if ( false !== $created ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $select is WP_Query::request. It can contain % and must not be prepared again.
+			$inserted = $wpdb->query( "INSERT IGNORE INTO `{$table}` (ID) {$select}" );
+		}
+		$wpdb->suppress_errors( $suppressed );
+
+		if ( false === $created || false === $inserted ) {
+			if ( false !== $created ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is a name this class generated.
+				$wpdb->query( "DROP TEMPORARY TABLE IF EXISTS `{$table}`" );
+			}
+			return $request;
+		}
+
+		$this->facet_items_base_tables[] = $table;
+		return "SELECT ID FROM `{$table}`";
 	}
 
 	/**
@@ -1791,7 +1937,7 @@ class Metadata extends Repository {
 			if ($items_query) {
 				$value_from                = "SELECT DISTINCT post_id, meta_value FROM {$wpdb->postmeta} {$meta_where} {$search_clause} ORDER BY meta_value";
 				$filtered_values_total_sql = "SELECT COUNT(DISTINCT qBase.meta_value) FROM ({$value_from}) as qBase INNER JOIN ({$items_query}) as qItems ON qBase.post_id = qItems.ID";
-				$filtered_values_sql       = "SELECT DISTINCT qBase.meta_value FROM ({$value_from}) as qBase INNER JOIN ({$items_query}) as qItems ON qBase.post_id = qItems.ID {$pagination}";
+				$filtered_values_sql       = "SELECT DISTINCT qBase.meta_value FROM ({$value_from}) as qBase INNER JOIN ({$items_query}) as qItems ON qBase.post_id = qItems.ID ORDER BY qBase.meta_value {$pagination}";
 
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Clauses are prepared above; $items_query is WP_Query::request. For a control metadatum, $search_clause is prepared in the metadata type.
 				$total = $wpdb->get_var( $filtered_values_total_sql );

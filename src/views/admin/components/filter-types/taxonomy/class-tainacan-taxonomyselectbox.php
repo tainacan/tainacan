@@ -12,6 +12,7 @@ class TaxonomySelectbox extends Filter_Type {
         $this->set_name( __('Selectbox', 'tainacan') );
         $this->set_supported_types(['term']);
         $this->set_component('tainacan-filter-taxonomy-selectbox');
+        $this->set_facet_batch(true);
         $this->set_preview_template('
             <div>
                 <div class="control is-expanded">

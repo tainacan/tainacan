@@ -1,6 +1,9 @@
 import qs from 'qs';
 import axios from './axios/axios';
 import { mapGetters } from 'vuex';
+import { cancelFacetBatchRequest, enqueueFacetBatchRequest } from './facet-batch';
+
+let facetRequestSerial = 0;
 
 export const filterTypeMixin = {
     data () {
@@ -88,7 +91,143 @@ export const dynamicFilterTypeMixin = {
                     el.focus();
             });
         },
-        getValuesPlainText({ metadatumId, search, isRepositoryLevel, valuesToIgnore, offset, number, isInCheckboxModal, getSelected = '0', countItems = true }) {
+        shouldUseFacetBatch(args, kind) {
+            if (!args || args.skipBatch)
+                return false;
+            if (typeof tainacan_plugin !== 'undefined' && (tainacan_plugin.facet_batch === false || tainacan_plugin.facet_batch === 0 || tainacan_plugin.facet_batch === '0'))
+                return false;
+            const typeObject = this.filter && this.filter.filter_type_object;
+            if (!typeObject)
+                return false;
+            const optedIn = typeObject.facet_batch === true || typeObject.facet_batch === 1 || typeObject.facet_batch === '1' || typeObject.facet_batch === 'true';
+            if (!optedIn)
+                return false;
+            // A typed search, the next page and a term's children stay on the per-facet endpoint.
+            if (args.search)
+                return false;
+            if (args.offset !== undefined && Number(args.offset) > 0)
+                return false;
+            if (kind === 'taxonomy' && args.parent !== undefined && Number(args.parent) !== 0)
+                return false;
+            // The ordinary first page is a facets request. Under ElasticPress that page
+            // comes from the item response, unless the caller has chosen the facets API.
+            if (this.isUsingElasticSearch && !args.useFacetsApi)
+                return false;
+            return true;
+        },
+        facetBatchSpec(kind, args, requestId) {
+            const currentQuery = JSON.parse(JSON.stringify(this.query || {}));
+            if (currentQuery.fetch_only != undefined)
+                delete currentQuery.fetch_only;
+
+            const metadatumId = args.metadatumId || (this.filter && this.filter.metadatum && this.filter.metadatum.metadatum_id);
+            const facetArgs = {};
+            if (kind === 'taxonomy') {
+                facetArgs.getSelected = args.getSelected != undefined ? args.getSelected : '1';
+                facetArgs.parent = args.parent !== undefined ? args.parent : 0;
+                facetArgs.offset = args.offset !== undefined ? args.offset : 0;
+                if (args.number != undefined && Number(args.number) >= 1)
+                    facetArgs.number = args.number;
+            } else {
+                facetArgs.getSelected = args.getSelected != undefined ? args.getSelected : '0';
+                if (args.offset != undefined && args.number != undefined && Number(args.number) >= 1) {
+                    facetArgs.offset = args.offset;
+                    facetArgs.number = args.number;
+                }
+            }
+            if (args.countItems === false)
+                facetArgs.count_items = 0;
+            if (args.search)
+                facetArgs.search = args.search;
+
+            return {
+                requestId: requestId,
+                metadatumId: metadatumId,
+                isRepositoryLevel: args.isRepositoryLevel,
+                currentCollectionId: this.currentCollectionId,
+                filterCollectionId: this.filter ? this.filter.collection_id : undefined,
+                query: currentQuery,
+                facetArgs: facetArgs
+            };
+        },
+        applyBatchedFacetValues(kind, args, res) {
+            const values = res.data && res.data.values ? res.data.values : res.data;
+            if (kind === 'relationship')
+                this.prepareOptionsForRelationship(values, args.search, args.valuesToIgnore, args.isInCheckboxModal);
+            else if (kind === 'taxonomy')
+                this.prepareOptionsForTaxonomy(Array.isArray(values) ? values : []);
+            else
+                this.prepareOptionsForPlainText(values, args.search, args.valuesToIgnore, args.isInCheckboxModal);
+        },
+        enqueueFacetBatch(kind, args) {
+            this.isLoadingOptions = true;
+            const requestId = 'facet-' + (++facetRequestSerial);
+            const spec = this.facetBatchSpec(kind, args, requestId);
+            let fallbackSource = null;
+
+            const request = new Promise((resolve, reject) => {
+                const fallback = () => {
+                    const single = kind === 'taxonomy'
+                        ? this.getValuesTaxonomy(Object.assign({}, args, { skipBatch: true }))
+                        : (kind === 'relationship'
+                            ? this.getValuesRelationship(Object.assign({}, args, { skipBatch: true }))
+                            : this.getValuesPlainText(Object.assign({}, args, { skipBatch: true })));
+                    fallbackSource = single.source;
+                    single.request.then(resolve, reject);
+                };
+
+                enqueueFacetBatchRequest(spec)
+                    .then((slice) => {
+                        if (!slice || slice.deferred) {
+                            fallback();
+                            return;
+                        }
+                        if (slice.error) {
+                            this.isLoadingOptions = false;
+                            reject(slice.error);
+                            return;
+                        }
+                        const values = slice && Array.isArray(slice.values) ? slice.values : [];
+                        const res = {
+                            data: {
+                                values: values,
+                                last_term: slice && slice.last_term != undefined ? slice.last_term : ''
+                            },
+                            headers: {
+                                'x-wp-total': slice && slice.total != undefined ? String(slice.total) : '0',
+                                'x-wp-totalpages': slice && slice.pages != undefined ? String(slice.pages) : '0'
+                            }
+                        };
+                        this.isLoadingOptions = false;
+                        this.applyBatchedFacetValues(kind, args, res);
+                        resolve(res);
+                    })
+                    .catch((error) => {
+                        const cause = error && error.error && axios.isCancel(error.error) ? error.error : error;
+                        if (axios.isCancel(cause)) {
+                            reject(cause);
+                            return;
+                        }
+                        fallback();
+                    });
+            });
+
+            return {
+                request: request,
+                source: {
+                    cancel: (message) => {
+                        cancelFacetBatchRequest(requestId, message);
+                        if (fallbackSource && typeof fallbackSource.cancel === 'function')
+                            fallbackSource.cancel(message);
+                    }
+                }
+            };
+        },
+        getValuesPlainText(allArgs) {
+            if (this.shouldUseFacetBatch(allArgs, 'plain'))
+                return this.enqueueFacetBatch('plain', allArgs);
+
+            const { metadatumId, search, isRepositoryLevel, valuesToIgnore, offset, number, isInCheckboxModal, getSelected = '0', countItems = true } = allArgs || {};
 
             if (isInCheckboxModal || search || !this.isUsingElasticSearch) {
                 
@@ -173,7 +312,11 @@ export const dynamicFilterTypeMixin = {
                 });
             }
         },
-        getValuesTaxonomy({ metadatumId, isRepositoryLevel, number, search, offset, valuesToIgnore, parent, getSelected = '1' }) {
+        getValuesTaxonomy(allArgs) {
+            if (this.shouldUseFacetBatch(allArgs, 'taxonomy'))
+                return this.enqueueFacetBatch('taxonomy', allArgs);
+
+            const { metadatumId, isRepositoryLevel, number, search, offset, valuesToIgnore, parent, getSelected = '1' } = allArgs || {};
             // Taginput/search infinite scroll: offset without parent stays in search mode.
             // Checkbox sidebar progressive load passes parent (usually 0) to keep root terms + getSelected.
             const isSearchMode = ((search !== undefined && search !== null) || offset !== undefined) && parent === undefined;
@@ -277,7 +420,11 @@ export const dynamicFilterTypeMixin = {
             });
             return { request: callback };
         },
-        getValuesRelationship({ search, isRepositoryLevel, valuesToIgnore, offset, number, isInCheckboxModal, getSelected = '0', countItems = true }) {
+        getValuesRelationship(allArgs) {
+            if (this.shouldUseFacetBatch(allArgs, 'relationship'))
+                return this.enqueueFacetBatch('relationship', allArgs);
+
+            const { search, isRepositoryLevel, valuesToIgnore, offset, number, isInCheckboxModal, getSelected = '0', countItems = true } = allArgs || {};
             
             if (isInCheckboxModal || search || !this.facetsFromItemSearch || Object.values(this.facetsFromItemSearch).length <= 0) {
 
