@@ -38,6 +38,53 @@ class TAINACAN_REST_Terms extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals($taxonomy->get_db_identifier(), $data['taxonomy']);
 	}
 
+	public function test_create_term_does_not_leak_previous_fields(){
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'         => 'genres',
+				'description'  => 'music genres',
+				'allow_insert' => 'yes',
+				'status'       => 'publish'
+			),
+			true
+		);
+
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'term',
+			array(
+				'taxonomy' => $taxonomy->get_db_identifier(),
+				'name'     => 'Parent term',
+				'user'     => get_current_user_id(),
+			),
+			true
+		);
+
+		// First term with a parent and a description.
+		$first_json = json_encode([
+			'name'        => 'First term',
+			'parent'      => $parent->get_term_id(),
+			'description' => 'kept description',
+			'user'        => get_current_user_id()
+		]);
+		$request = new \WP_REST_Request( 'POST', $this->namespace . '/taxonomy/' . $taxonomy->get_id() . '/terms' );
+		$request->set_body( $first_json );
+		$first = $this->server->dispatch( $request )->get_data();
+		$this->assertEquals( 'First term', $first['name'] );
+
+		// Second term without parent/description. It must not inherit them.
+		$second_json = json_encode([
+			'name' => 'Second term',
+			'user' => get_current_user_id()
+		]);
+		$request2 = new \WP_REST_Request( 'POST', $this->namespace . '/taxonomy/' . $taxonomy->get_id() . '/terms' );
+		$request2->set_body( $second_json );
+		$second = $this->server->dispatch( $request2 )->get_data();
+
+		$this->assertEquals( 'Second term', $second['name'] );
+		$this->assertEquals( 0, (int) $second['parent'] );
+	}
+
 	public function test_delete(){
 
 		$taxonomy = $this->tainacan_entity_factory->create_entity(
