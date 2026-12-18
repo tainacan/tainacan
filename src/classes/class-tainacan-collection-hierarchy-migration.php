@@ -72,6 +72,10 @@ class Collection_Hierarchy_Migration {
 			add_action( 'tainacan-insert-tainacan-metadatum', array( $metadata_repository, 'hook_metadata_update_order' ) );
 		}
 
+		// Copies made on this request were not present when taxonomies were
+		// registered at the start of init.
+		\Tainacan\Repositories\Taxonomies::get_instance()->register_taxonomies_for_all_collections();
+
 		wp_cache_flush();
 	}
 
@@ -83,7 +87,7 @@ class Collection_Hierarchy_Migration {
 
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent > 0 AND post_status != 'trash'",
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent > 0",
 				Entities\Collection::$post_type
 			)
 		);
@@ -140,13 +144,14 @@ class Collection_Hierarchy_Migration {
 	 * @throws \Exception
 	 */
 	private static function migrate_collection( $child_id, $ancestors, $metadata_ids, $section_ids, $filter_ids ) {
-		$collections = \Tainacan\Repositories\Collections::get_instance();
 		$metadata_repository = \Tainacan\Repositories\Metadata::get_instance();
-		$collection = $collections->fetch( $child_id );
-
-		if ( ! $collection instanceof Entities\Collection ) {
+		$post = get_post( $child_id );
+		if ( ! $post instanceof \WP_Post || $post->post_type !== Entities\Collection::$post_type ) {
 			return;
 		}
+		// Load the post directly. The migration can run for a visitor who
+		// cannot read a private or trashed collection.
+		$collection = new Entities\Collection( $post );
 
 		$metadata_repository->register_core_metadata( $collection, true );
 
@@ -163,8 +168,14 @@ class Collection_Hierarchy_Migration {
 		self::remap_relationship_search( $cloned_metadata, $map );
 		self::remap_section_rules( $source_sections, $map );
 		self::copy_filters( self::ids_from_ancestors( $ancestors, $filter_ids ), $collection, $map );
-		self::remap_collection_order( $collection, $map );
+
+		$post = get_post( $child_id );
+		if ( $post instanceof \WP_Post ) {
+			$collection = new Entities\Collection( $post );
+		}
+		self::remap_collection_settings( $collection, $map );
 		self::rewrite_item_meta( $collection, $map );
+		self::sync_search_index( $collection );
 
 		wp_update_post(
 			array(
@@ -310,6 +321,13 @@ class Collection_Hierarchy_Migration {
 					continue;
 				}
 
+				$existing_taxonomy_field = self::child_field_for_same_taxonomy( $source, $collection );
+				if ( $existing_taxonomy_field ) {
+					$map[ $source_id ] = $existing_taxonomy_field;
+					$progress          = true;
+					continue;
+				}
+
 				$map[ $source_id ] = self::copy_metadatum( $source, $collection, $map );
 				$cloned[]          = $map[ $source_id ];
 				$progress          = true;
@@ -345,6 +363,15 @@ class Collection_Hierarchy_Migration {
 		$copy->set_metadata_type( $source->get_metadata_type() );
 		if ( $source->get_slug() ) {
 			$copy->set_slug( $source->get_slug() );
+		}
+		// A missing taxonomy fails validation. Keep the field as a draft so the
+		// copy can finish and the item values still have a definition to move to.
+		if ( 'Tainacan\Metadata_Types\Taxonomy' === $source->get_metadata_type() ) {
+			$options = $source->get_metadata_type_options();
+			$taxonomy_id = is_array( $options ) && isset( $options['taxonomy_id'] ) ? (int) $options['taxonomy_id'] : 0;
+			if ( $taxonomy_id <= 0 || ! get_post( $taxonomy_id ) ) {
+				$copy->set_status( 'draft' );
+			}
 		}
 
 		$parent = (int) $source->get_parent();
@@ -571,7 +598,7 @@ class Collection_Hierarchy_Migration {
 	 * @param array<int,int>      $map
 	 * @return void
 	 */
-	private static function remap_collection_order( Entities\Collection $collection, $map ) {
+	private static function remap_collection_settings( Entities\Collection $collection, $map ) {
 		$section_order = $collection->get_metadata_section_order();
 		$filters_order = $collection->get_filters_order();
 		$changed       = false;
@@ -592,8 +619,125 @@ class Collection_Hierarchy_Migration {
 			$changed = true;
 		}
 
-		if ( $changed && $collection->validate() ) {
+		$orderby = $collection->get_default_orderby();
+		if ( is_string( $orderby ) ) {
+			$unserialized = tainacan_maybe_unserialize_array( $orderby );
+			if ( is_array( $unserialized ) ) {
+				$orderby = $unserialized;
+			}
+		}
+		if ( is_array( $orderby ) && isset( $orderby['metakey'] ) && is_numeric( $orderby['metakey'] ) && isset( $map[ (int) $orderby['metakey'] ] ) ) {
+			$orderby['metakey'] = (int) $map[ (int) $orderby['metakey'] ];
+			$collection->set_default_orderby( $orderby );
+			$changed = true;
+		}
+
+		$displayed = $collection->get_default_displayed_metadata();
+		if ( is_string( $displayed ) ) {
+			$displayed = tainacan_maybe_unserialize_array( $displayed );
+		}
+		if ( is_array( $displayed ) && ! empty( $displayed ) ) {
+			$remapped_displayed = self::remap_displayed_metadata( $displayed, $map );
+			if ( $remapped_displayed !== $displayed ) {
+				$collection->set_default_displayed_metadata( $remapped_displayed );
+				$changed = true;
+			}
+		}
+
+		if ( ! $changed ) {
+			return;
+		}
+
+		if ( $collection->validate() ) {
 			\Tainacan\Repositories\Collections::get_instance()->update( $collection );
+			return;
+		}
+
+		// Keep the remapped settings even when the collection itself does not
+		// validate. Dropping them would re-enable a field the child had turned off.
+		update_post_meta( $collection->get_id(), 'metadata_order', $collection->get_metadata_order() );
+		update_post_meta( $collection->get_id(), 'metadata_section_order', $collection->get_metadata_section_order() );
+		update_post_meta( $collection->get_id(), 'filters_order', $collection->get_filters_order() );
+		update_post_meta( $collection->get_id(), 'default_orderby', $collection->get_default_orderby() );
+		update_post_meta( $collection->get_id(), 'default_displayed_metadata', $collection->get_default_displayed_metadata() );
+	}
+
+	/**
+	 * @param array          $displayed
+	 * @param array<int,int> $map
+	 * @return array
+	 */
+	private static function remap_displayed_metadata( $displayed, $map ) {
+		$remapped = array();
+		foreach ( $displayed as $key => $item ) {
+			if ( is_numeric( $item ) && isset( $map[ (int) $item ] ) ) {
+				$remapped[ $key ] = (int) $map[ (int) $item ];
+			} elseif ( is_array( $item ) ) {
+				$remapped[ $key ] = self::remap_ids( $item, $map );
+			} else {
+				$remapped[ $key ] = $item;
+			}
+		}
+		return $remapped;
+	}
+
+	/**
+	 * When the child already has a field for the same taxonomy, item values
+	 * move onto that field. Copying a second one would fail validation.
+	 *
+	 * @param Entities\Metadatum  $source
+	 * @param Entities\Collection $collection
+	 * @return int
+	 */
+	private static function child_field_for_same_taxonomy( Entities\Metadatum $source, Entities\Collection $collection ) {
+		if ( 'Tainacan\Metadata_Types\Taxonomy' !== $source->get_metadata_type() ) {
+			return 0;
+		}
+		$options = $source->get_metadata_type_options();
+		$taxonomy_id = is_array( $options ) && isset( $options['taxonomy_id'] ) ? (int) $options['taxonomy_id'] : 0;
+		if ( $taxonomy_id <= 0 ) {
+			return 0;
+		}
+
+		global $wpdb;
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} col ON col.post_id = p.ID AND col.meta_key = 'collection_id' AND col.meta_value = %s
+				INNER JOIN {$wpdb->postmeta} typ ON typ.post_id = p.ID AND typ.meta_key = 'metadata_type' AND typ.meta_value = %s
+				INNER JOIN {$wpdb->postmeta} tax ON tax.post_id = p.ID AND tax.meta_key = '_option_taxonomy_id' AND tax.meta_value = %s
+				WHERE p.post_type = %s AND p.post_status NOT IN ('trash', 'auto-draft')
+				LIMIT 1",
+				(string) $collection->get_id(),
+				'Tainacan\Metadata_Types\Taxonomy',
+				(string) $taxonomy_id,
+				Entities\Metadatum::$post_type
+			)
+		);
+	}
+
+	/**
+	 * ElasticPress indexes item values by metadatum ID. The rewrite changes
+	 * those keys, so the child's items are synced again when ElasticPress is on.
+	 *
+	 * @param Entities\Collection $collection
+	 * @return void
+	 */
+	private static function sync_search_index( Entities\Collection $collection ) {
+		if ( ! function_exists( 'ep_sync_post' ) || ! $collection->get_db_identifier() ) {
+			return;
+		}
+
+		$item_ids = get_posts(
+			array(
+				'post_type'      => $collection->get_db_identifier(),
+				'post_status'    => array( 'publish', 'private', 'draft', 'pending', 'future', 'trash' ),
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			)
+		);
+		foreach ( $item_ids as $item_id ) {
+			ep_sync_post( (int) $item_id );
 		}
 	}
 
@@ -704,6 +848,8 @@ class Collection_Hierarchy_Migration {
 				sprintf( 'Collection hierarchy migration could not save a copy of %d.', (int) $source_id )
 			);
 		}
+
+		update_post_meta( $saved->get_id(), self::COPIED_FROM_META, (string) $source_id );
 
 		return $saved;
 	}

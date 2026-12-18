@@ -16,6 +16,19 @@ class Migrations {
 				continue;
 			}
 
+			// This copy has to finish before it is marked done. A failed run
+			// leaves child collections on their parent, and the next request
+			// retries. The copy marker makes that retry reuse what was saved.
+			if ( 'copy_inherited_collection_metadata' === $migration ) {
+				try {
+					call_user_func(array('Tainacan\Migrations', $migration));
+					update_option($option_name, 1);
+				} catch ( \Throwable $e ) {
+					error_log( 'Tainacan: collection hierarchy migration failed and will retry: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				}
+				continue;
+			}
+
 			update_option($option_name, 1);
 
 			call_user_func(array('Tainacan\Migrations', $migration));
