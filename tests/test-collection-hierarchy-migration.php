@@ -172,8 +172,8 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 		);
 		$this->tainacan_item_metadata_factory->create_item_metadata( $parent_item, $text, 'parent value' );
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$child = $collections->fetch( $child->get_id() );
 		$this->assertEquals( 0, (int) wp_get_post_parent_id( $child->get_id() ) );
@@ -263,7 +263,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 		$parent_title = $parent->get_core_title_metadatum();
 		update_post_meta( $item->get_id(), $parent_title->get_id(), 'Kept title' );
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$child = $collections->fetch( $child->get_id() );
 		$child_title = $child->get_core_title_metadatum();
@@ -339,18 +339,18 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 			)
 		);
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$son_metadata = $metadata_repository->fetch_by_collection( \Tainacan\Repositories\Collections::get_instance()->fetch( $son->get_id() ) );
 		$this->assertEquals( 1, $this->count_named( $son_metadata, 'From grandfather' ) );
 		$this->assertEquals( 1, $this->count_named( $son_metadata, 'From father' ) );
 		$this->assertEquals(
 			(int) $grandfather_text->get_id(),
-			(int) get_post_meta( $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $son->get_id(), $grandfather_text->get_id() ), \Tainacan\Collection_Hierarchy_Migration::COPIED_FROM_META, true )
+			(int) get_post_meta( $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $son->get_id(), $grandfather_text->get_id() ), \Tainacan\Migrations\Collection_Hierarchy_Migration::COPIED_FROM_META, true )
 		);
 		$this->assertEquals(
 			(int) $father_text->get_id(),
-			(int) get_post_meta( $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $son->get_id(), $father_text->get_id() ), \Tainacan\Collection_Hierarchy_Migration::COPIED_FROM_META, true )
+			(int) get_post_meta( $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $son->get_id(), $father_text->get_id() ), \Tainacan\Migrations\Collection_Hierarchy_Migration::COPIED_FROM_META, true )
 		);
 		$this->assertEquals( 0, (int) wp_get_post_parent_id( $father->get_id() ) );
 		$this->assertEquals( 0, (int) wp_get_post_parent_id( $son->get_id() ) );
@@ -401,7 +401,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 		$child->validate();
 		$collections->update( $child );
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$child = $collections->fetch( $child->get_id() );
 		$orderby = $child->get_default_orderby();
@@ -461,7 +461,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 			)
 		);
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$child = \Tainacan\Repositories\Collections::get_instance()->fetch( $child->get_id() );
 		$copy_id = $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $metadatum->get_id() );
@@ -507,7 +507,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 		);
 		wp_trash_post( $child->get_id() );
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$this->assertEquals( 0, (int) wp_get_post_parent_id( $child->get_id() ) );
 		$this->assertGreaterThan( 0, $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $text->get_id() ) );
@@ -571,7 +571,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 		);
 		$this->tainacan_item_metadata_factory->create_item_metadata( $item, $text, 'kept on the son' );
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$copy_id = $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $son->get_id(), $text->get_id() );
 		$this->assertGreaterThan( 0, $copy_id );
@@ -613,7 +613,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 			)
 		);
 
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 
 		$copy_id = $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $private->get_id() );
 		$copy    = new \Tainacan\Entities\Metadatum( $copy_id );
@@ -692,7 +692,7 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 				INNER JOIN {$wpdb->postmeta} col ON col.post_id = p.ID AND col.meta_key = 'collection_id' AND col.meta_value = %s
 				WHERE p.post_type = %s
 				LIMIT 1",
-				\Tainacan\Collection_Hierarchy_Migration::COPIED_FROM_META,
+				\Tainacan\Migrations\Collection_Hierarchy_Migration::COPIED_FROM_META,
 				(string) $source_id,
 				(string) $collection_id,
 				$post_type

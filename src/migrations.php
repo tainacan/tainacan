@@ -699,6 +699,6 @@ class Migrations {
 	 * @since 1.6.0
 	 */
 	static function copy_inherited_collection_metadata() {
-		\Tainacan\Collection_Hierarchy_Migration::run();
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 	}
 }

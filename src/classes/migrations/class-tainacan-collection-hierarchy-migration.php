@@ -1,6 +1,6 @@
 <?php
 
-namespace Tainacan;
+namespace Tainacan\Migrations;
 
 defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 
