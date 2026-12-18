@@ -398,6 +398,122 @@ class MetadataSection extends TAINACAN_UnitTestCase {
 
 	}
 
+	private function create_repository_field_in_section() {
+		$metadata_repository = \Tainacan\Repositories\Metadata::get_instance();
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array( 'name' => 'Collection with a disabled section' ),
+			true
+		);
+		$section = $this->tainacan_entity_factory->create_entity(
+			'Metadata_Section',
+			array(
+				'name'       => 'Disabled section',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                => 'Repository field',
+				'collection_id'       => $metadata_repository->get_default_metadata_attribute(),
+				'metadata_type'       => 'Tainacan\Metadata_Types\Text',
+				'metadata_section_id' => array( 'default_section', $section->get_id() ),
+				'status'              => 'publish',
+			),
+			true
+		);
+
+		$section_order = array(
+			array(
+				'id'             => 'default_section',
+				'enabled'        => true,
+				'metadata_order' => array(),
+			),
+			array(
+				'id'             => $section->get_id(),
+				'enabled'        => false,
+				'metadata_order' => array( array( 'id' => $metadatum->get_id(), 'enabled' => true ) ),
+			),
+		);
+
+		return array( $collection, $section, $metadatum, $section_order );
+	}
+
+	private function collection_field_ids( $collection, $include_disabled = false ) {
+		$fields = \Tainacan\Repositories\Metadata::get_instance()->fetch_by_collection( $collection, array( 'include_disabled' => $include_disabled ) );
+		return array_map( static function ( $field ) {
+			return $field->get_id();
+		}, $fields );
+	}
+
+	function test_repository_metadata_visibility_follows_its_collection_section() {
+		list( $collection, $section, $field, $order ) = $this->create_repository_field_in_section();
+		$id = $field->get_id();
+		$collection->set_metadata_section_order( $order );
+		$this->assertNotContains( $id, $this->collection_field_ids( $collection ) );
+		$this->assertContains( $id, $this->collection_field_ids( $collection, true ) );
+
+		$order[1]['enabled'] = true;
+		$collection->set_metadata_section_order( $order );
+		$this->assertContains( $id, $this->collection_field_ids( $collection ) );
+
+		$order[1]['enabled'] = false;
+		$order[0]['metadata_order'] = $order[1]['metadata_order'];
+		$collection->set_metadata_section_order( $order );
+		$this->assertContains( $id, $this->collection_field_ids( $collection ) );
+		$order[1]['metadata_order'] = array();
+		$collection->set_metadata_section_order( $order );
+		$this->assertContains( $id, $this->collection_field_ids( $collection ) );
+
+		// A legacy field can retain just its former section ID after a move.
+		delete_post_meta( $id, 'metadata_section_id', 'default_section' );
+		$this->assertContains( $id, $this->collection_field_ids( $collection ) );
+	}
+
+	function test_disabled_section_hides_unordered_repository_field() {
+		list( $collection, $section, $field, $order ) = $this->create_repository_field_in_section();
+		$order[1]['metadata_order'] = array();
+		$collection->set_metadata_section_order( $order );
+		$this->assertNotContains( $field->get_id(), $this->collection_field_ids( $collection ) );
+
+		$title_id = $collection->get_core_title_metadatum()->get_id();
+		$collection->set_metadata_order( array( array( 'id' => $title_id, 'enabled' => true ) ) );
+		$this->assertNotContains( $field->get_id(), $this->collection_field_ids( $collection ) );
+		$this->assertContains( $field->get_id(), $this->collection_field_ids( $collection, true ) );
+
+		unset( $order[1]['enabled'] );
+		$collection->set_metadata_section_order( $order );
+		$this->assertNotContains( $field->get_id(), $this->collection_field_ids( $collection ) );
+	}
+
+	function test_repository_section_visibility_is_scoped_to_each_collection() {
+		list( $collection, $section, $field, $order ) = $this->create_repository_field_in_section();
+		list( $other_collection, $other_section, , $other_order ) = $this->create_repository_field_in_section();
+		add_post_meta( $field->get_id(), 'metadata_section_id', $other_section->get_id() );
+		$other_order[1]['metadata_order'][] = array( 'id' => $field->get_id(), 'enabled' => true );
+		$other_order[1]['enabled'] = true;
+		$other_collection->set_metadata_section_order( $other_order );
+		$collection->set_metadata_section_order( $order );
+		$this->assertNotContains( $field->get_id(), $this->collection_field_ids( $collection ) );
+		$this->assertContains( $field->get_id(), $this->collection_field_ids( $other_collection ) );
+	}
+
+	function test_occupied_disabled_section_cannot_be_deleted() {
+		list( $collection, $section, $field, $order ) = $this->create_repository_field_in_section();
+		$collection->set_metadata_section_order( $order );
+		$this->assertTrue( $collection->validate() );
+		\Tainacan\Repositories\Collections::get_instance()->update( $collection );
+
+		$sections = \Tainacan\Repositories\Metadata_Sections::get_instance();
+		$this->assertEmpty( $sections->get_metadata_object_list( $section->get_id() ) );
+		$this->expectException( \Exception::class );
+		$this->expectExceptionMessage( 'The metadata section must not contain metadata before deleted' );
+		$sections->delete( $section );
+	}
+
 	/**
 	 * A child term satisfies a conditional section whose rule is an ancestor.
 	 * A parent does not satisfy a rule written on its child, and a flat taxonomy stays an exact match.
