@@ -16,8 +16,6 @@ if ( $collection->validate() ) {
 }
 ```
 
-`set_parent()` points at another collection. The child collection inherits that collection's metadata and filters and can add its own. Pass the parent ID.
-
 ## Read
 
 `fetch( $id )` returns one collection. `fetch( $args, 'OBJECT' )` returns a list. Arguments follow the [internal API](internal-api.md#reading).

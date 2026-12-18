@@ -26,7 +26,7 @@ Creating a collection also creates the core title and description metadata. `get
 
 ## Read
 
-`fetch_by_collection( $collection )` returns the metadata for that collection, in the collection order, including metadata inherited from a parent collection and from the repository. `fetch()` and `fetch_one()` follow the [internal API](internal-api.md#reading) and do not apply that inheritance.
+`fetch_by_collection( $collection )` returns the metadata for that collection, in the collection order, including repository metadata. `fetch()` and `fetch_one()` follow the [internal API](internal-api.md#reading) and do not add repository metadata.
 
 ```php
 $metadata = tainacan_metadata()->fetch_by_collection( $collection );
@@ -56,7 +56,7 @@ if ( $section->validate() ) {
 }
 ```
 
-`fetch_by_collection( $collection )` returns the sections of that collection, including sections inherited from a parent. `add_metadata()` and `get_metadata_object_list()` attach and list metadata on a saved section.
+`fetch_by_collection( $collection )` returns the sections of that collection. `add_metadata()` and `get_metadata_object_list()` attach and list metadata on a saved section.
 
 ## Repository metadata
 

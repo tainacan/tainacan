@@ -42,90 +42,45 @@ class TestUtilities extends TAINACAN_UnitTestCase {
 	}
 	
 	function test_get_descendants_ids() {
-		
 		$collection = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
 				'name'   => 'test',
-				'status'	 => 'publish',
+				'status' => 'publish',
 			),
 			true
 		);
-		
-		$collection2 = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'status'	 => 'publish',
-			),
-			true
+
+		$root = $this->create_metadatum( $collection, 'root' );
+		$unrelated = $this->create_metadatum( $collection, 'unrelated' );
+		$child = $this->create_metadatum( $collection, 'child', $root->get_id() );
+		$grandchild = $this->create_metadatum( $collection, 'grandchild', $child->get_id() );
+		$grandchild2 = $this->create_metadatum( $collection, 'grandchild2', $child->get_id() );
+		$great = $this->create_metadatum( $collection, 'great', $grandchild->get_id() );
+
+		$metadata = \Tainacan\Repositories\Metadata::get_instance();
+
+		$this->assertEquals( 4, sizeof( $metadata->get_descendants_ids( $root ) ) );
+		$this->assertEquals( 3, sizeof( $metadata->get_descendants_ids( $child ) ) );
+		$this->assertEquals( 1, sizeof( $metadata->get_descendants_ids( $grandchild ) ) );
+		$this->assertEquals( 0, sizeof( $metadata->get_descendants_ids( $great ) ) );
+		$this->assertEquals( 0, sizeof( $metadata->get_descendants_ids( $unrelated ) ) );
+		$this->assertEquals( 3, sizeof( $metadata->get_descendants_ids( $root, 2 ) ) );
+		$this->assertEquals( 1, sizeof( $metadata->get_descendants_ids( $root, 1 ) ) );
+		$this->assertEquals( 2, sizeof( $metadata->get_descendants_ids( $child, 1 ) ) );
+	}
+
+	private function create_metadatum( $collection, $name, $parent = 0 ) {
+		$args = array(
+			'name'          => $name,
+			'collection'    => $collection,
+			'metadata_type' => 'Tainacan\Metadata_Types\Text',
+			'status'        => 'publish',
 		);
-		
-		$collection2_c = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'parent' => $collection2->get_id(),
-				'status'	 => 'publish',
-			),
-			true
-		);
-		
-		$collection2_gc = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'parent' => $collection2_c->get_id(),
-				'status'	 => 'publish',
-			),
-			true
-		);
-		$collection2_gc2 = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'parent' => $collection2_c->get_id(),
-				'status'	 => 'publish',
-			),
-			true
-		);
-		
-		$collection2_ggc = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'   => 'test',
-				'parent' => $collection2_gc->get_id(),
-				'status'	 => 'publish',
-			),
-			true
-		);
-		
-		$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2);
-		$this->assertEquals(4, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2_c);
-		$this->assertEquals(3, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2_gc);
-		$this->assertEquals(1, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2_ggc);
-		$this->assertEquals(0, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection);
-		$this->assertEquals(0, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2, 2);
-		$this->assertEquals(3, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2, 1);
-		$this->assertEquals(1, sizeof($test));
-		
-		$test = $Tainacan_Collections->get_descendants_ids($collection2_c, 1);
-		$this->assertEquals(2, sizeof($test));
-		
+		if ( $parent ) {
+			$args['parent'] = $parent;
+		}
+		return $this->tainacan_entity_factory->create_entity( 'metadatum', $args, true );
 	}
 
 	function test_replace_links_to_clickable_tag() {

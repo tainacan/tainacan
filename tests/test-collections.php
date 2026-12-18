@@ -259,43 +259,6 @@ class Collections extends TAINACAN_UnitTestCase {
 		$this->assertTrue(has_action('init', array($Tainacan_Collections, 'register_post_type')) !== false, 'Collections Init is not registred!');
 	}
 
-
-	function test_create_child_collection() {
-
-		$x = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'				=> 'test',
-				'description'		=> 'adasdasdsa',
-				'default_order' 	=> 'DESC',
-			),
-			true
-		);
-
-		$col = $this->tainacan_entity_factory->create_entity(
-			'collection',
-			array(
-				'name'				=> 'test',
-				'description'		=> 'adasdasdsa',
-				'default_order' 	=> 'DESC',
-				'status'			=> 'auto-draft'
-			),
-			true
-		);
-
-		$Collections = \Tainacan\Repositories\Collections::get_instance();
-
-		$col->set_parent($x->get_id());
-		$col->set_status('publish');
-
-		$col->validate();
-
-		$col = $Collections->insert($col);
-
-		$this->assertEquals($x->get_id(), $col->get_parent());
-
-	}
-
 	function test_order_fields_never_store_or_instantiate_serialized_objects() {
 		$collection = $this->tainacan_entity_factory->create_entity(
 			'collection',

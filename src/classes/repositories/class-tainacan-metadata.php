@@ -415,7 +415,7 @@ class Metadata extends Repository {
 	}
 
 	/**
-	 * fetch metadatum by collection, considering inheritance and order
+	 * fetch metadatum by collection, including repository metadata, in collection order
 	 *
 	 * @param Entities\Collection $collection
 	 * @param array $args WP_Query args plus disabled_metadata
@@ -426,15 +426,11 @@ class Metadata extends Repository {
 	public function fetch_by_collection( Entities\Collection $collection, $args = [] ) {
 		$collection_id = $collection->get_id();
 
-		//get parent collections
-		$parents = get_post_ancestors( $collection_id );
-
-		//insert the actual collection
+		// The collection itself, plus repository-level metadata.
+		$parents = [];
 		if ( is_numeric($collection_id) ) {
 			$parents[] = $collection_id;
 		}
-
-		//search for default metadatum
 		$parents[] = $this->get_default_metadata_attribute();
 
 		$results = [];
@@ -541,7 +537,7 @@ class Metadata extends Repository {
 	}
 
 	/**
-	 * fetch metadata IDs by collection, considering inheritance
+	 * fetch metadata IDs by collection, including repository metadata
 	 *
 	 * @param Entities\Collection|int $collection object or ID
 	 * @param array $args WP_Query args plus disabled_metadata
@@ -561,15 +557,11 @@ class Metadata extends Repository {
 			);
 		}
 
-		//get parent collections
-		$parents = get_post_ancestors( $collection_id );
-
-		//insert the actual collection
+		// The collection itself, plus repository-level metadata.
+		$parents = [];
 		if ( is_numeric($collection_id) ) {
 			$parents[] = $collection_id;
 		}
-
-		//search for default metadatum
 		$parents[] = $this->get_default_metadata_attribute();
 
 		$results = [];
@@ -812,66 +804,6 @@ class Metadata extends Repository {
 			},
 			array_filter($this->metadata_types, function($metadata_type) { return $metadata_type != 'Tainacan\Metadata_Types\Control';})
 		);
-	}
-
-	/**
-	 * That function update the core metadatum meta key, in case of changing the collection parent
-	 *
-	 * @param Entities\Collection $collection
-	 * @param $parent_collection_id
-	 *
-	 * @return void
-	 * @throws \Exception
-	 */
-	public function maybe_update_core_metadata_meta_keys( Entities\Collection $collection_new, Entities\Collection $collection_old, Entities\Metadatum $old_title_metadatum, Entities\Metadatum $old_description_metadatum ) {
-
-		global $wpdb;
-
-		$item_post_type       = $collection_new->get_db_identifier();
-		$parent_collection_id = $collection_new->get_parent();
-
-		if ( $parent_collection_id != 0 && $collection_old->get_parent() == 0 ) {
-			update_post_meta( $old_description_metadatum->get_id(), 'metadata_type', 'to_delete', $old_description_metadatum->get_metadata_type() );
-			wp_delete_post( $old_description_metadatum->get_id(), true );
-			update_post_meta( $old_title_metadatum->get_id(), 'metadata_type', 'to_delete', $old_title_metadatum->get_metadata_type() );
-			wp_delete_post( $old_title_metadatum->get_id(), true );
-		}
-
-		$new_title_metadatum       = $collection_new->get_core_title_metadatum();
-		$new_description_metadatum = $collection_new->get_core_description_metadatum();
-
-		$wpdb->query(
-			$wpdb->prepare(
-				"UPDATE {$wpdb->postmeta}
-					SET meta_key = %s
-					WHERE meta_key = %s AND post_id IN (
-					SELECT ID
-					FROM {$wpdb->posts}
-					WHERE post_type = %s
-				)",
-				$new_title_metadatum->get_id(),
-				$old_title_metadatum->get_id(),
-				$item_post_type
-			)
-		);
-
-		$wpdb->query(
-			$wpdb->prepare(
-				"UPDATE {$wpdb->postmeta}
-					SET meta_key = %s
-					WHERE meta_key = %s AND post_id IN (
-					SELECT ID
-					FROM {$wpdb->posts}
-					WHERE post_type = %s
-				)",
-				$new_description_metadatum->get_id(),
-				$old_description_metadatum->get_id(),
-				$item_post_type
-			)
-		);
-
-		wp_cache_flush();
-
 	}
 
 	/**

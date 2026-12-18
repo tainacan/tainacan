@@ -23,7 +23,7 @@ if ( $filter->validate() ) {
 
 ## Read
 
-`fetch_by_collection( $collection )` returns the filters of that collection, in collection order, including filters inherited from a parent collection and from the repository.
+`fetch_by_collection( $collection )` returns the filters of that collection, in collection order, including repository filters.
 
 ```php
 $filters = tainacan_filters()->fetch_by_collection( $collection );

@@ -16,6 +16,19 @@ class Migrations {
 				continue;
 			}
 
+			// This copy has to finish before it is marked done. A failed run
+			// leaves child collections on their parent, and the next request
+			// retries. The copy marker makes that retry reuse what was saved.
+			if ( 'copy_inherited_collection_metadata' === $migration ) {
+				try {
+					call_user_func(array('Tainacan\Migrations', $migration));
+					update_option($option_name, 1);
+				} catch ( \Throwable $e ) {
+					error_log( 'Tainacan: collection hierarchy migration failed and will retry: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				}
+				continue;
+			}
+
 			update_option($option_name, 1);
 
 			call_user_func(array('Tainacan\Migrations', $migration));
@@ -674,5 +687,18 @@ class Migrations {
 	 */
 	static function remove_public_routes_for_filters_and_metadata_sections() {
 		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * Copies inherited collection metadata, sections and filters onto the child.
+	 *
+	 * Collections that still have a parent from the hierarchy removed in 0.18
+	 * kept showing that parent's fields. This gives the child its own copies
+	 * and moves existing item values onto them before the parent link is cleared.
+	 *
+	 * @since 1.6.0
+	 */
+	static function copy_inherited_collection_metadata() {
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
 	}
 }
