@@ -622,6 +622,253 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 		$this->assertEquals( 'private', $copy->get_status() );
 	}
 
+	function test_inherited_field_with_empty_name_is_still_copied() {
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Empty name parent',
+				'status' => 'publish',
+			),
+			true
+		);
+		$text = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Empty inherited',
+				'collection'    => $parent,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+				'status'        => 'publish',
+			),
+			true
+		);
+		$child = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Empty name child',
+				'status' => 'publish',
+			),
+			true
+		);
+		wp_update_post(
+			array(
+				'ID'          => $child->get_id(),
+				'post_parent' => $parent->get_id(),
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'         => $text->get_id(),
+				'post_title' => '',
+			)
+		);
+
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
+
+		$copy_id = $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $text->get_id() );
+		$this->assertGreaterThan( 0, $copy_id );
+		$this->assertEquals( 'publish', get_post_status( $copy_id ) );
+		$this->assertEquals( 0, (int) wp_get_post_parent_id( $child->get_id() ) );
+	}
+
+	function test_taxonomy_field_stays_readable_when_the_taxonomy_is_gone() {
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Missing taxonomy parent',
+				'status' => 'publish',
+			),
+			true
+		);
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'        => 'Soon deleted taxonomy',
+				'collections' => array( $parent ),
+				'status'      => 'publish',
+			),
+			true
+		);
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Orphan taxonomy field',
+				'collection'            => $parent,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'                => 'publish',
+				'metadata_type_options' => array(
+					'taxonomy_id'     => $taxonomy->get_id(),
+					'allow_new_terms' => 'no',
+				),
+			),
+			true
+		);
+		$child = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Missing taxonomy child',
+				'status' => 'publish',
+			),
+			true
+		);
+		wp_update_post(
+			array(
+				'ID'          => $child->get_id(),
+				'post_parent' => $parent->get_id(),
+			)
+		);
+		wp_delete_post( $taxonomy->get_id(), true );
+
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
+
+		$child   = \Tainacan\Repositories\Collections::get_instance()->fetch( $child->get_id() );
+		$copy_id = $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $metadatum->get_id() );
+		$ids     = array_map( 'intval', \Tainacan\Repositories\Metadata::get_instance()->fetch_ids_by_collection( $child ) );
+
+		$this->assertGreaterThan( 0, $copy_id );
+		$this->assertEquals( 'publish', get_post_status( $copy_id ) );
+		$this->assertContains( $copy_id, $ids );
+	}
+
+	function test_public_taxonomy_field_is_copied_when_the_taxonomy_is_private() {
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Private taxonomy parent',
+				'status' => 'publish',
+			),
+			true
+		);
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'        => 'Later private taxonomy',
+				'collections' => array( $parent ),
+				'status'      => 'publish',
+			),
+			true
+		);
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Public taxonomy field',
+				'collection'            => $parent,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'                => 'publish',
+				'metadata_type_options' => array(
+					'taxonomy_id'     => $taxonomy->get_id(),
+					'allow_new_terms' => 'no',
+				),
+			),
+			true
+		);
+		$child = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Private taxonomy child',
+				'status' => 'publish',
+			),
+			true
+		);
+		wp_update_post(
+			array(
+				'ID'          => $child->get_id(),
+				'post_parent' => $parent->get_id(),
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $taxonomy->get_id(),
+				'post_status' => 'private',
+			)
+		);
+
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
+
+		$copy_id = $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $metadatum->get_id() );
+		$this->assertGreaterThan( 0, $copy_id );
+		$this->assertEquals( 'publish', get_post_status( $copy_id ) );
+		$this->assertEquals( 0, (int) wp_get_post_parent_id( $child->get_id() ) );
+	}
+
+	function test_existing_child_taxonomy_field_does_not_duplicate_item_meta() {
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Shared taxonomy parent',
+				'status' => 'publish',
+			),
+			true
+		);
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'        => 'Shared taxonomy',
+				'collections' => array( $parent ),
+				'status'      => 'publish',
+			),
+			true
+		);
+		$parent_field = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Parent taxonomy field',
+				'collection'            => $parent,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'                => 'publish',
+				'metadata_type_options' => array(
+					'taxonomy_id'     => $taxonomy->get_id(),
+					'allow_new_terms' => 'no',
+				),
+			),
+			true
+		);
+		$child = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Shared taxonomy child',
+				'status' => 'publish',
+			),
+			true
+		);
+		$child_field = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Child taxonomy field',
+				'collection'            => $child,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+				'status'                => 'publish',
+				'metadata_type_options' => array(
+					'taxonomy_id'     => $taxonomy->get_id(),
+					'allow_new_terms' => 'no',
+				),
+			),
+			true
+		);
+		wp_update_post(
+			array(
+				'ID'          => $child->get_id(),
+				'post_parent' => $parent->get_id(),
+			)
+		);
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Child item with two keys',
+				'collection' => $child,
+				'status'     => 'publish',
+			),
+			true
+		);
+		add_post_meta( $item->get_id(), $child_field->get_id(), 'own value' );
+		add_post_meta( $item->get_id(), $parent_field->get_id(), 'inherited value' );
+
+		\Tainacan\Migrations\Collection_Hierarchy_Migration::run();
+
+		$this->assertEquals( array( 'own value' ), get_post_meta( $item->get_id(), $child_field->get_id(), false ) );
+		$this->assertSame( '', get_post_meta( $item->get_id(), $parent_field->get_id(), true ) );
+		$this->assertEquals( 0, $this->copy_id( \Tainacan\Entities\Metadatum::$post_type, $child->get_id(), $parent_field->get_id() ) );
+	}
+
 	function test_failed_copy_leaves_the_migration_retryable() {
 		delete_option( '_migration_copy_inherited_collection_metadata' );
 
@@ -657,25 +904,24 @@ class Test_Collection_Hierarchy_Migration extends TAINACAN_UnitTestCase {
 				'post_parent' => $parent->get_id(),
 			)
 		);
-		wp_update_post(
-			array(
-				'ID'         => $text->get_id(),
-				'post_title' => '',
-			)
-		);
+
+		$fail_insert = true;
+		$block_copy  = function ( $maybe_empty, $postarr ) use ( &$fail_insert ) {
+			if ( $fail_insert && isset( $postarr['post_title'] ) && 'Retry inherited' === $postarr['post_title'] ) {
+				return true;
+			}
+			return $maybe_empty;
+		};
+		add_filter( 'wp_insert_post_empty_content', $block_copy, 10, 2 );
 
 		\Tainacan\Migrations::run_migrations();
 
 		$this->assertEmpty( get_option( '_migration_copy_inherited_collection_metadata' ) );
 		$this->assertEquals( (int) $parent->get_id(), (int) wp_get_post_parent_id( $child->get_id() ) );
 
-		wp_update_post(
-			array(
-				'ID'         => $text->get_id(),
-				'post_title' => 'Retry inherited',
-			)
-		);
+		$fail_insert = false;
 		\Tainacan\Migrations::run_migrations();
+		remove_filter( 'wp_insert_post_empty_content', $block_copy, 10 );
 
 		$this->assertEquals( 1, (int) get_option( '_migration_copy_inherited_collection_metadata' ) );
 		$this->assertEquals( 0, (int) wp_get_post_parent_id( $child->get_id() ) );

@@ -262,7 +262,8 @@ class Collection_Hierarchy_Migration {
 	private static function copy_section( $section_id, Entities\Collection $collection ) {
 		$existing = self::existing_copy( Entities\Metadata_Section::$post_type, $collection->get_id(), $section_id );
 		if ( $existing ) {
-			return $existing;
+			$source = new Entities\Metadata_Section( $section_id );
+			return self::restore_copy_status( $existing, $source->get_status() );
 		}
 
 		$source = new Entities\Metadata_Section( $section_id );
@@ -352,7 +353,7 @@ class Collection_Hierarchy_Migration {
 	private static function copy_metadatum( Entities\Metadatum $source, Entities\Collection $collection, $map ) {
 		$existing = self::existing_copy( Entities\Metadatum::$post_type, $collection->get_id(), $source->get_id() );
 		if ( $existing ) {
-			return $existing;
+			return self::restore_copy_status( $existing, $source->get_status() );
 		}
 
 		$copy = new Entities\Metadatum();
@@ -363,15 +364,6 @@ class Collection_Hierarchy_Migration {
 		$copy->set_metadata_type( $source->get_metadata_type() );
 		if ( $source->get_slug() ) {
 			$copy->set_slug( $source->get_slug() );
-		}
-		// A missing taxonomy fails validation. Keep the field as a draft so the
-		// copy can finish and the item values still have a definition to move to.
-		if ( 'Tainacan\Metadata_Types\Taxonomy' === $source->get_metadata_type() ) {
-			$options = $source->get_metadata_type_options();
-			$taxonomy_id = is_array( $options ) && isset( $options['taxonomy_id'] ) ? (int) $options['taxonomy_id'] : 0;
-			if ( $taxonomy_id <= 0 || ! get_post( $taxonomy_id ) ) {
-				$copy->set_status( 'draft' );
-			}
 		}
 
 		$parent = (int) $source->get_parent();
@@ -539,7 +531,8 @@ class Collection_Hierarchy_Migration {
 		foreach ( $source_ids as $source_id ) {
 			$existing = self::existing_copy( Entities\Filter::$post_type, $collection->get_id(), $source_id );
 			if ( $existing ) {
-				$map[ $source_id ] = $existing;
+				$source = new Entities\Filter( $source_id );
+				$map[ $source_id ] = self::restore_copy_status( $existing, $source->get_status() );
 				continue;
 			}
 
@@ -728,17 +721,29 @@ class Collection_Hierarchy_Migration {
 			return;
 		}
 
-		$item_ids = get_posts(
-			array(
-				'post_type'      => $collection->get_db_identifier(),
-				'post_status'    => array( 'publish', 'private', 'draft', 'pending', 'future', 'trash' ),
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			)
-		);
-		foreach ( $item_ids as $item_id ) {
-			ep_sync_post( (int) $item_id );
-		}
+		global $wpdb;
+
+		$post_type = $collection->get_db_identifier();
+		$batch     = 200;
+		$offset    = 0;
+
+		do {
+			$item_ids = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts}
+					WHERE post_type = %s AND post_status != 'auto-draft'
+					ORDER BY ID ASC
+					LIMIT %d OFFSET %d",
+					$post_type,
+					$batch,
+					$offset
+				)
+			);
+			foreach ( $item_ids as $item_id ) {
+				ep_sync_post( (int) $item_id );
+			}
+			$offset += $batch;
+		} while ( count( $item_ids ) === $batch );
 	}
 
 	/**
@@ -786,6 +791,20 @@ class Collection_Hierarchy_Migration {
 				continue;
 			}
 
+			// Keep the value already stored on the destination field. Rewriting
+			// the inherited key on top of it would leave two rows with the same key.
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE pm FROM {$wpdb->postmeta} pm
+					INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+					INNER JOIN {$wpdb->postmeta} dest ON dest.post_id = pm.post_id AND dest.meta_key = %s
+					WHERE pm.meta_key = %s AND p.post_type = %s",
+					(string) $new_id,
+					(string) $old_id,
+					$post_type
+				)
+			);
+
 			$wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$wpdb->postmeta} pm
@@ -832,17 +851,43 @@ class Collection_Hierarchy_Migration {
 	 * @throws \Exception
 	 */
 	private static function save( $repository, Entities\Entity $entity, $source_id ) {
-		if ( ! $entity->validate() ) {
-			throw new \Exception(
-				sprintf(
-					'Collection hierarchy migration could not copy %d: %s',
-					(int) $source_id,
-					wp_json_encode( $entity->get_errors() )
-				)
-			);
+		$original_status      = $entity->get_status();
+		$restore_after_insert = false;
+
+		$valid = false;
+		try {
+			$valid = $entity->validate();
+		} catch ( \Throwable $e ) {
+			$valid = false;
 		}
 
-		$saved = $repository->insert( $entity );
+		if ( ! $valid ) {
+			// The source record is already stored. Current validation can reject
+			// leftover data, such as a taxonomy that was deleted later. Insert the
+			// copy as a draft, which does not require validation, then restore the
+			// original status so the field stays readable.
+			if ( 'draft' === $original_status || '' === (string) $original_status ) {
+				throw new \Exception(
+					sprintf(
+						'Collection hierarchy migration could not copy %d: %s',
+						(int) $source_id,
+						wp_json_encode( $entity->get_errors() )
+					)
+				);
+			}
+			$entity->set_status( 'draft' );
+			$restore_after_insert = true;
+		}
+
+		try {
+			$saved = $repository->insert( $entity );
+		} catch ( \Throwable $e ) {
+			throw new \Exception(
+				sprintf( 'Collection hierarchy migration could not save a copy of %d.', (int) $source_id ),
+				0,
+				$e
+			);
+		}
 		if ( ! $saved instanceof Entities\Entity || ! $saved->get_id() ) {
 			throw new \Exception(
 				sprintf( 'Collection hierarchy migration could not save a copy of %d.', (int) $source_id )
@@ -851,6 +896,29 @@ class Collection_Hierarchy_Migration {
 
 		update_post_meta( $saved->get_id(), self::COPIED_FROM_META, (string) $source_id );
 
+		if ( $restore_after_insert ) {
+			self::restore_copy_status( $saved->get_id(), $original_status );
+			$saved->set_status( $original_status );
+		}
+
 		return $saved;
+	}
+
+	/**
+	 * @param int    $copy_id
+	 * @param string $status
+	 * @return int
+	 */
+	private static function restore_copy_status( $copy_id, $status ) {
+		$copy_id = (int) $copy_id;
+		if ( $copy_id > 0 && $status && get_post_status( $copy_id ) !== $status ) {
+			wp_update_post(
+				array(
+					'ID'          => $copy_id,
+					'post_status' => $status,
+				)
+			);
+		}
+		return $copy_id;
 	}
 }
