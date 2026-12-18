@@ -282,6 +282,7 @@ class Taxonomy extends Metadata_Type {
 			}
 		}
 		
+		// Leftover collection parent/child. Unsupported, kept for old child collections.
 		$collection_ancestors = get_post_ancestors( $metadatum->get_collection_id() );
 		$descendants = $this->get_collection_children( $metadatum->get_collection_id() );
 		$collections_id = array_merge($collection_ancestors, $descendants);

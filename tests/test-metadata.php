@@ -121,10 +121,10 @@ class Metadata extends TAINACAN_UnitTestCase {
 			'collection',
 			array(
 				'name'   => 'collection father',
-				'parent' => $collection_grandfather->get_id()
 			),
 			true
 		);
+		$collection_father = $this->stamp_leftover_collection_parent( $collection_father, $collection_grandfather->get_id() );
 
 		$this->tainacan_entity_factory->create_entity(
 			'metadatum',
@@ -141,10 +141,10 @@ class Metadata extends TAINACAN_UnitTestCase {
 			'collection',
 			array(
 				'name'   => 'collection son',
-				'parent' => $collection_father->get_id()
 			),
 			true
 		);
+		$collection_son = $this->stamp_leftover_collection_parent( $collection_son, $collection_father->get_id() );
 
 		$this->assertEquals( $collection_grandfather->get_id(), $collection_father->get_parent() );
 		$this->assertEquals( $collection_father->get_id(), $collection_son->get_parent() );

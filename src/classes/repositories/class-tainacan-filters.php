@@ -388,7 +388,7 @@ class Filters extends Repository {
 	public function fetch_by_collection( Entities\Collection $collection, $args = [] ) {
 		$collection_id = $collection->get_id();
 
-		//get parent collections
+		// Leftover collection parent/child. Unsupported, kept for old child collections.
 		$parents = get_post_ancestors( $collection_id );
 		
 		//insert the actual collection
@@ -486,7 +486,7 @@ class Filters extends Repository {
 			throw new \InvalidArgumentException( 'fetch_ids_by_collection expects paramater 1 to be a integer or a \Tainacan\Entities\Collection object. ' . esc_html( gettype( $collection ) ) . ' given' );
 		}
 
-		//get parent collections
+		// Leftover collection parent/child. Unsupported, kept for old child collections.
 		$parents = get_post_ancestors( $collection_id );
 
 		//insert the actual collection

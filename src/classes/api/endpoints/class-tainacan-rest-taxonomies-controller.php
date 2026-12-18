@@ -159,6 +159,7 @@ class REST_Taxonomies_Controller extends REST_Controller {
 						if ( $tax_collection instanceof \Tainacan\Entities\Collection ) {
 							$item_arr['collections'][] = $tax_collection->_toArray();
 							$item_arr['collections_ids'][] = $tax_collection->get_id();
+							// Leftover collection parent/child. Unsupported, kept for old child collections.
 							$item_arr['metadata_by_collection'][$tax_collection->get_id()] = $this->get_metadata_taxonomy_in_collection($item->get_id(), $tax_collection->get_id(), $tax_collection->get_parent());
 						}
 

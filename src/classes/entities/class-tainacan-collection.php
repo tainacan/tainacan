@@ -362,7 +362,10 @@ class Collection extends Entity {
 	}
 
 	/**
-	 * Get collection parent ID
+	 * Get collection parent ID.
+	 *
+	 * Collection parent/child is unsupported leftover storage. A stored
+	 * post_parent is still returned so old child collections keep working.
 	 *
 	 * @return integer
 	 */
@@ -826,7 +829,10 @@ class Collection extends Entity {
 	}
 
 	/**
-	 * Set collection parent ID
+	 * Set collection parent ID.
+	 *
+	 * Collection parent/child is unsupported leftover storage. The repository
+	 * ignores this value on save and keeps the stored post_parent.
 	 *
 	 * @param [integer] $value
 	 *

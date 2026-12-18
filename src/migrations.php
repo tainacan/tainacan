@@ -675,4 +675,17 @@ class Migrations {
 	static function remove_public_routes_for_filters_and_metadata_sections() {
 		flush_rewrite_rules( false );
 	}
+
+	/**
+	 * Detach leftover child collections that do not depend on a stored parent.
+	 *
+	 * Collection parent/child is unsupported leftover storage. Children that
+	 * still inherit metadata, filters, sections or item values keep post_parent.
+	 *
+	 * @since 1.5.3
+	 */
+	static function detach_independent_child_collections() {
+		$migration = new \Tainacan\Migrations\Independent_Child_Collections();
+		$migration->run();
+	}
 }

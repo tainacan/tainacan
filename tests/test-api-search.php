@@ -692,10 +692,10 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 			[
 				'name'   => 'Child of poems',
 				'status' => 'publish',
-				'parent' => $this->collection_poemas->get_id(),
 			],
 			true
 		);
+		$child_collection = $this->stamp_leftover_collection_parent( $child_collection, $this->collection_poemas->get_id() );
 		$child_item       = $this->tainacan_entity_factory->create_entity(
 			'item',
 			[

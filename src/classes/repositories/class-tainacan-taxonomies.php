@@ -322,7 +322,7 @@ class Taxonomies extends Repository {
 		if ( $collection_id = $Tainacan_Metadata->get_default_metadata_attribute() ) {
 			$this->register_taxonomies_for_all_collections();
 		} else {
-			// get all children, grand children, etc.
+			// Leftover collection parent/child. Unsupported, kept for old child collections.
 			$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
 			$children_ids = $Tainacan_Collections->get_descendants_ids($collection_id);
 			// register taxonomy for collection

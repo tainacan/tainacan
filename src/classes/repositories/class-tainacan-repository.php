@@ -962,6 +962,10 @@ abstract class Repository {
 
 	/**
 	 * Get IDs for all children, grand children till the depth parameter is reached
+	 *
+	 * Collection parent/child is unsupported leftover storage. This walk still
+	 * follows a stored post_parent so old child collections keep working.
+	 *
 	 * @param  int|\Tainacan\Entities\Entity $id The Entity ID or object
 	 * @param  bool|int $depth The maximum depth to llok for descendants. default is false = no limit
 	 * @return array     Array of IDs
