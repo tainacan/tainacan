@@ -675,4 +675,17 @@ class Migrations {
 	static function remove_public_routes_for_filters_and_metadata_sections() {
 		flush_rewrite_rules( false );
 	}
+
+	/**
+	 * Copies inherited collection metadata, sections and filters onto the child.
+	 *
+	 * Collections that still have a parent from the hierarchy removed in 0.18
+	 * kept showing that parent's fields. This gives the child its own copies
+	 * and moves existing item values onto them before the parent link is cleared.
+	 *
+	 * @since 1.6.0
+	 */
+	static function copy_inherited_collection_metadata() {
+		\Tainacan\Collection_Hierarchy_Migration::run();
+	}
 }

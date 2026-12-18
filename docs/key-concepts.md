@@ -23,7 +23,7 @@ An item belongs to one collection. The collection is the item's post type.
 
 A metadatum is the field definition. The value of that field for one item is a separate object, `Item_Metadata_Entity`, written through `tainacan_item_metadata()`. The title and the description are both properties of the item and core metadata.
 
-A metadatum with collection id `default` is repository metadata. `tainacan_metadata()->fetch_by_collection()` includes it in every collection. A collection does not inherit metadata or filters from another collection.
+A metadatum with collection id `default` is repository metadata. `tainacan_metadata()->fetch_by_collection()` includes it in every collection. A collection does not inherit metadata or filters from another collection. On upgrade, a collection that still had a parent from before 0.18 receives its own copy of that parent's metadata, sections and filters, and the item values already stored for those fields are moved onto the copies.
 
 A taxonomy is shared. A collection uses it through a metadatum of type `Tainacan\Metadata_Types\Taxonomy`. The value of that metadatum is one or more term IDs.
 
