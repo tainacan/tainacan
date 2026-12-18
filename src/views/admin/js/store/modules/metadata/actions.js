@@ -531,3 +531,38 @@ export const fetchMetadataSectionMetadata = ({commit}, { collectionId , metadata
     });
 }
 
+
+// METADATA MAPPERS (repository-level mappers admin UI)
+export const fetchMapper = ({ commit }, { collectionId, mapperSlug }) => {
+    let endpoint = '/mappers/' + mapperSlug;
+    if ( collectionId )
+        endpoint = '/collection/' + collectionId + endpoint;
+    return new Promise((resolve, reject) => {
+        axios.tainacan.get(endpoint)
+            .then((res) => {
+                commit('updateMapper', res.data);
+                resolve(res.data);
+            })
+            .catch((error) => {
+                console.log(error);
+                reject(error);
+            });
+    });
+}
+
+export const fetchMappers = ({ commit }, { collectionId }) => {
+    let endpoint = '/mappers';
+    if ( collectionId )
+        endpoint = '/collection/' + collectionId + endpoint;
+    return new Promise((resolve, reject) => {
+        axios.tainacan.get(endpoint)
+            .then((res) => {
+                commit('setMappers', res.data);
+                resolve(res.data);
+            })
+            .catch((error) => {
+                console.log(error);
+                reject(error);
+            });
+    });
+}
