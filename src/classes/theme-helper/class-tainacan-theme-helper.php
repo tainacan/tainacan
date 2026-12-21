@@ -104,10 +104,10 @@ class Theme_Helper {
 
 		add_shortcode( 'tainacan-search', array($this, 'search_shortcode'));
 		add_shortcode( 'tainacan-item-submission', array($this, 'item_submission_shortcode'));
-		add_shortcode( 'tainacan-items-carousel', array($this, 'get_tainacan_items_carousel'));
+		add_shortcode( 'tainacan-items-carousel', array($this, 'items_carousel_shortcode'));
 		add_shortcode( 'tainacan-items-gallery', array($this, 'get_tainacan_items_gallery'));
 		add_shortcode( 'tainacan-terms-carousel', array($this, 'get_tainacan_terms_carousel'));
-		add_shortcode( 'tainacan-dynamic-items-list', array($this, 'get_tainacan_dynamic_items_list'));
+		add_shortcode( 'tainacan-dynamic-items-list', array($this, 'dynamic_items_list_shortcode'));
 		add_shortcode( 'tainacan-related-items-carousel', array($this, 'get_tainacan_related_items_carousel'));
 		add_shortcode( 'tainacan-related-items-list', array($this, 'get_tainacan_related_items_list'));
 
@@ -2148,6 +2148,56 @@ class Theme_Helper {
          *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
 	 * @return string  The HTML div to be used for rendering the items carousel vue component
 	 */
+	/**
+	 * Public shortcode for the items carousel.
+	 *
+	 * Author-supplied attributes cannot use the parent strategy or raw item
+	 * objects. Internal callers keep using get_tainacan_items_carousel().
+	 *
+	 * @param array|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function items_carousel_shortcode( $atts ) {
+		if ( ! is_array( $atts ) ) {
+			$atts = [];
+		}
+
+		$atts = shortcode_atts(
+			[
+				'collection_id'                => '',
+				'search_url'                   => '',
+				'selected_items'               => '',
+				'load_strategy'                => 'search',
+				'max_items_number'             => 12,
+				'max_items_per_screen'         => 7,
+				'arrows_position'              => 'around',
+				'large_arrows'                 => false,
+				'auto_play'                    => false,
+				'auto_play_speed'              => 3,
+				'loop_slides'                  => false,
+				'hide_title'                   => false,
+				'image_size'                   => 'tainacan-medium',
+				'variable_items_width'         => false,
+				'show_collection_header'       => false,
+				'show_collection_label'        => false,
+				'collection_background_color'  => '#373839',
+				'collection_text_color'        => '#ffffff',
+				'class_name'                   => '',
+				'order'                        => '',
+				'order_by'                     => '',
+				'order_by_meta_key'            => '',
+				'random_order'                 => false,
+				'space_between_items'          => '',
+				'space_around_carousel'        => '',
+				'arrows_style'                 => '',
+			],
+			$atts,
+			'tainacan-items-carousel'
+		);
+
+		return $this->get_tainacan_items_carousel( $this->sanitize_public_items_list_atts( $atts ) );
+	}
+
 	public function get_tainacan_items_carousel($args = []) {
 		if (!is_array($args))
 			return __('There are missing parameters for Tainacan Items Carousel shortcode', 'tainacan');
@@ -2175,23 +2225,14 @@ class Theme_Helper {
 		);
 		$args = wp_parse_args($args, $defaults);
 		$props = ' ';
+		$block_id = ! empty( $args['id'] ) ? $args['id'] : 'tainacan-items-carousel-shortcode_' . uniqid();
+		$args['id'] = $block_id;
 
 		// Always pass the class needed by Vue to mount the component;
 		$args['class'] = $args['class_name'] . ' wp-block-tainacan-carousel-items-list';
 		unset($args['class_name']);
-		
-		// Checks if selected_terms was passed as an array of term ids
-		if ( isset($args['selected_items']) ) {
 
-			if ( is_array($args['selected_items']) ) {
-				$args['selected_items'] = json_encode($args['selected_items']);
-			} elseif ( is_string($args['selected_items']) ) {
-				// Checks if we already received a valid JSON array
-				$decoded = json_decode($args['selected_items'], true);
-				if ( json_last_error() !== JSON_ERROR_NONE ) 
-					$args['selected_items'] = json_encode(explode(',', $args['selected_items']));
-			}
-		}
+		$parent_payload_script = $this->prepare_parent_items_for_markup( $args, $block_id );
 
 		// Builds parameters to the html div rendered by Vue
 		foreach ($args as $key => $value) {
@@ -2236,7 +2277,7 @@ class Theme_Helper {
 			]
 		];
 
-		return wp_kses( "<div data-module='carousel-items-list' id='tainacan-items-carousel-shortcode_" . uniqid() . "' $props ></div>", $allowed_html );
+		return wp_kses( "<div data-module='carousel-items-list' $props ></div>", $allowed_html ) . $parent_payload_script;
 	} 
 
 	/**
@@ -2270,6 +2311,60 @@ class Theme_Helper {
          *     @type string  $mosaic_item_focal_point_y		
 	 * @return string  The HTML div to be used for rendering the items list vue component
 	 */
+	/**
+	 * Public shortcode for the dynamic items list.
+	 *
+	 * Author-supplied attributes cannot use the parent strategy or raw item
+	 * objects. Internal callers keep using get_tainacan_dynamic_items_list().
+	 *
+	 * @param array|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function dynamic_items_list_shortcode( $atts ) {
+		if ( ! is_array( $atts ) ) {
+			$atts = [];
+		}
+
+		$atts = shortcode_atts(
+			[
+				'collection_id'                => '',
+				'search_url'                   => '',
+				'selected_items'               => '',
+				'load_strategy'                => 'search',
+				'max_items_number'             => 12,
+				'max_columns_count'            => 6,
+				'grid_margin'                  => 12,
+				'show_name'                    => true,
+				'show_image'                   => true,
+				'layout'                       => 'grid',
+				'image_size'                   => 'tainacan-medium',
+				'show_search_bar'              => false,
+				'show_collection_header'       => false,
+				'show_collection_label'        => false,
+				'collection_background_color'  => '#373839',
+				'collection_text_color'        => '#ffffff',
+				'class_name'                   => '',
+				'mosaic_height'                => 280,
+				'mosaic_density'               => 5,
+				'mosaic_grid_rows'             => 3,
+				'mosaic_grid_columns'          => 4,
+				'mosaic_item_focal_point_x'    => 0.5,
+				'mosaic_item_focal_point_y'    => 0.5,
+				'order'                        => '',
+				'order_by'                     => '',
+				'order_by_meta_key'            => '',
+				'random_order'                 => false,
+				'tainacan_view_mode'           => '',
+				'displayed_metadata'           => '',
+				'enabled_view_modes'           => '',
+			],
+			$atts,
+			'tainacan-dynamic-items-list'
+		);
+
+		return $this->get_tainacan_dynamic_items_list( $this->sanitize_public_items_list_atts( $atts ) );
+	}
+
 	public function get_tainacan_dynamic_items_list($args = []) {
 		if (!is_array($args))
 			return __('There are missing parameters for Tainacan Items Block/shortcode', 'tainacan');
@@ -2300,10 +2395,14 @@ class Theme_Helper {
 		);
 		$args = wp_parse_args($args, $defaults);
 		$props = ' ';
+		$block_id = ! empty( $args['id'] ) ? $args['id'] : 'tainacan-dynamic-items-list-shortcode_' . uniqid();
+		$args['id'] = $block_id;
 		
 		// Always pass the class needed by Vue to mount the component;
 		$args['class'] = $args['class_name'] . ' wp-block-tainacan-dynamic-items-list';
 		unset($args['class_name']);
+
+		$parent_payload_script = $this->prepare_parent_items_for_markup( $args, $block_id );
 
 		// Builds parameters to the html div rendered by Vue
 		foreach ($args as $key => $value) {
@@ -2353,7 +2452,7 @@ class Theme_Helper {
 			]
 		];
 		
-		return wp_kses("<div data-module='dynamic-items-list' id='tainacan-dynamic-items-list-shortcode_" . uniqid(). "' $props ></div>", $allowed_html );
+		return wp_kses("<div data-module='dynamic-items-list' $props ></div>", $allowed_html ) . $parent_payload_script;
 	} 
 
 	/**
@@ -2365,7 +2464,7 @@ class Theme_Helper {
 		 *     Optional. Array of arguments.
 		 *     @type string  $itemId                            The Item ID
 		 *     @type array   $relatedCollectionIds              Collection IDs to include. Empty lists every related collection.
-		 *     @type string  $itemsListLayout                   The type of list to be rendered. Accepts 'grid', 'list', 'mosaic', 'carousel', 'gallery' and 'tainacan-view-mode. 
+		 *     @type string  $itemsListLayout                   The type of list to be rendered. Accepts 'grid', 'list', 'mosaic', 'carousel', 'gallery' and 'tainacan-view-mode. Defaults to 'grid'. 
 		 * 	   @type string  $order                             Sorting direction to the related items query. Either 'desc' or 'asc'. 
 		 * 	   @type string  $orderby                           Sortby metadata. By now we're accepting only 'title' and 'date'.
 		 *     @type string  $className                         Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-related-items
@@ -2400,6 +2499,7 @@ class Theme_Helper {
 			'carouselArgs' => [],
 			'dynamicItemsArgs' => [],
 			'itemsGalleryArgs' => [],
+			'itemsListLayout' => 'grid',
 			'viewMoreLinkStyle' => 'button',
 			'viewMoreLinkPosition' => 'bottom-left',
 			/* translators: %s is the amount of existing related items */
@@ -2479,7 +2579,7 @@ class Theme_Helper {
 						function($el) use ($args) {
 
 							// In Tainacan View Modes, we fetch items from api so we only need ID
-							if ( $args['itemsListLayout'] === 'tainacan-view-modes' )
+							if ( isset($args['itemsListLayout']) && $args['itemsListLayout'] === 'tainacan-view-modes' )
 								return $el['id'];
 
 							// For other layouts, we simply remove attribute description
@@ -4350,6 +4450,141 @@ class Theme_Helper {
 				}) .
 			'</ul>'
 		]);
+	}
+
+	/**
+	 * Restrict public shortcode attributes for item lists.
+	 *
+	 * @param array $atts Shortcode attributes after shortcode_atts().
+	 * @return array
+	 */
+	private function sanitize_public_items_list_atts( $atts ) {
+		$ids = $this->extract_selected_item_ids( $this->decode_selected_items_argument( isset( $atts['selected_items'] ) ? $atts['selected_items'] : [] ) );
+		$atts['selected_items'] = $ids;
+
+		$load_strategy = isset( $atts['load_strategy'] ) ? $atts['load_strategy'] : 'search';
+		if ( ! in_array( $load_strategy, [ 'search', 'selection' ], true ) ) {
+			$atts['load_strategy'] = $ids ? 'selection' : 'search';
+		} elseif ( 'selection' === $load_strategy && empty( $ids ) ) {
+			$atts['load_strategy'] = 'search';
+		}
+
+		unset( $atts['tainacan_api_root'], $atts['tainacan_base_url'] );
+
+		return $atts;
+	}
+
+	/**
+	 * Decode selected_items from an array, a JSON string, or a comma-separated list.
+	 *
+	 * @param mixed $selected_items
+	 * @return array
+	 */
+	private function decode_selected_items_argument( $selected_items ) {
+		if ( is_array( $selected_items ) ) {
+			return $selected_items;
+		}
+
+		if ( ! is_string( $selected_items ) || '' === $selected_items ) {
+			return [];
+		}
+
+		$decoded = json_decode( $selected_items, true );
+		if ( JSON_ERROR_NONE === json_last_error() && is_array( $decoded ) ) {
+			return $decoded;
+		}
+
+		return array_map( 'trim', explode( ',', $selected_items ) );
+	}
+
+	/**
+	 * Whether a selected_items list contains item objects rather than IDs.
+	 *
+	 * @param array $items
+	 * @return bool
+	 */
+	private function selected_items_contain_objects( $items ) {
+		foreach ( $items as $item ) {
+			if ( is_array( $item ) || is_object( $item ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Extract positive item IDs from a list of IDs or item objects.
+	 *
+	 * @param array $items
+	 * @return int[]
+	 */
+	private function extract_selected_item_ids( $items ) {
+		$ids = [];
+
+		foreach ( $items as $item ) {
+			if ( is_array( $item ) && isset( $item['id'] ) ) {
+				$item = $item['id'];
+			} elseif ( is_object( $item ) && isset( $item->id ) ) {
+				$item = $item->id;
+			}
+
+			if ( is_numeric( $item ) && (int) $item > 0 ) {
+				$ids[] = (int) $item;
+			}
+		}
+
+		return array_values( array_unique( $ids ) );
+	}
+
+	/**
+	 * Keep parent item objects out of data attributes.
+	 *
+	 * The mount node receives only IDs. Full objects, when an internal caller
+	 * already fetched them, are printed in a JSON script that post authors
+	 * cannot write.
+	 *
+	 * @param array  $args     Render arguments, updated in place.
+	 * @param string $block_id Mount node ID.
+	 * @return string Script markup, or an empty string.
+	 */
+	private function prepare_parent_items_for_markup( &$args, $block_id ) {
+		$load_strategy = isset( $args['load_strategy'] ) ? $args['load_strategy'] : '';
+		$decoded = $this->decode_selected_items_argument( isset( $args['selected_items'] ) ? $args['selected_items'] : [] );
+		$contains_objects = $this->selected_items_contain_objects( $decoded );
+
+		if ( $contains_objects || 'parent' === $load_strategy ) {
+			$args['selected_items'] = wp_json_encode( $this->extract_selected_item_ids( $decoded ) );
+		} elseif ( isset( $args['selected_items'] ) && is_array( $args['selected_items'] ) ) {
+			$args['selected_items'] = wp_json_encode( $args['selected_items'] );
+		} elseif ( isset( $args['selected_items'] ) && is_string( $args['selected_items'] ) ) {
+			$maybe_json = json_decode( $args['selected_items'], true );
+			if ( JSON_ERROR_NONE !== json_last_error() ) {
+				$args['selected_items'] = wp_json_encode( $this->extract_selected_item_ids( $decoded ) );
+			}
+		}
+
+		if ( 'parent' !== $load_strategy || ! $contains_objects ) {
+			return '';
+		}
+
+		return $this->render_parent_items_payload_script( $block_id, $decoded );
+	}
+
+	/**
+	 * Print parent item objects in a JSON script keyed by the mount node ID.
+	 *
+	 * @param string $block_id Mount node ID.
+	 * @param array  $items    Item objects already fetched by the caller.
+	 * @return string
+	 */
+	private function render_parent_items_payload_script( $block_id, $items ) {
+		$json = wp_json_encode( array_values( $items ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		if ( ! is_string( $json ) ) {
+			return '';
+		}
+
+		return '<script type="application/json" class="tainacan-parent-items-payload" data-block-id="' . esc_attr( $block_id ) . '">' . $json . '</script>';
 	}
 
 	/**

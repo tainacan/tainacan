@@ -302,6 +302,7 @@
 import axios from 'axios';
 import qs from 'qs';
 import debounce from 'lodash/debounce.js';
+import { resolveTainacanApiRoot } from '../../js/compatibility/tainacan-blocks-parent-items.js';
 
 export default {
     name: "DynamicItemsListTheme",
@@ -366,7 +367,7 @@ export default {
     },
     created() {
         
-        this.apiRoot = (tainacan_blocks && tainacan_blocks.root && !this.tainacanApiRoot) ? tainacan_blocks.root : this.tainacanApiRoot;
+        this.apiRoot = resolveTainacanApiRoot(this.tainacanApiRoot);
             
         this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
         if ( tainacan_blocks && tainacan_blocks.nonce )

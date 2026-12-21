@@ -7,6 +7,7 @@ import TainacanProgressiveImage from '../../../admin/components/other/tainacan-p
 import VTooltip from 'floating-vue';
 
 import getDataAttribute from '../../js/compatibility/tainacan-blocks-compat-data-attributes.js';
+import { parseJsonAttribute, resolveSelectedItemsForMount } from '../../js/compatibility/tainacan-blocks-parent-items.js';
 
 export default (element) => {
 
@@ -49,10 +50,11 @@ export default (element) => {
                         block.classList.add('has-mounted');
                     },
                     render() { 
+                        const resolvedItems = resolveSelectedItemsForMount(block, getDataAttribute(block, 'load-strategy'));
                         return h(DynamicItemsListTheme, {
                             searchURL: getDataAttribute(block, 'search-url'),
-                            selectedItems: JSON.parse(getDataAttribute(block, 'selected-items', '[]')),
-                            loadStrategy: getDataAttribute(block, 'load-strategy'),
+                            selectedItems: resolvedItems.selectedItems,
+                            loadStrategy: resolvedItems.loadStrategy,
                             collectionId: getDataAttribute(block, 'collection-id'),
                             showImage: getDataAttribute(block, 'show-image', 'true') == 'true',
                             showName: getDataAttribute(block, 'show-name', 'true') == 'true',
@@ -79,7 +81,7 @@ export default (element) => {
                             tainacanApiRoot: getDataAttribute(block, 'tainacan-api-root'),
                             tainacanViewMode: possibleDefaultViewMode,
                             enabledViewModes: possibleViewModes,
-                            displayedMetadata: JSON.parse(getDataAttribute(block, 'displayed-metadata', '[]')),
+                            displayedMetadata: parseJsonAttribute(getDataAttribute(block, 'displayed-metadata', '[]'), []),
                             blockId: block.id
                         });
                     }
