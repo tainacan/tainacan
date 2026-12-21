@@ -2198,6 +2198,23 @@ class Theme_Helper {
 		return $this->get_tainacan_items_carousel( $this->sanitize_public_items_list_atts( $atts ) );
 	}
 
+	/**
+	 * Public template tag for the items carousel.
+	 *
+	 * Theme arguments cannot use the parent strategy or raw item objects.
+	 * Related items keep using get_tainacan_items_carousel().
+	 *
+	 * @param array $args Template tag arguments.
+	 * @return string
+	 */
+	public function items_carousel_template_tag( $args ) {
+		if ( ! is_array( $args ) ) {
+			$args = [];
+		}
+
+		return $this->get_tainacan_items_carousel( $this->sanitize_public_items_list_atts( $args ) );
+	}
+
 	public function get_tainacan_items_carousel($args = []) {
 		if (!is_array($args))
 			return __('There are missing parameters for Tainacan Items Carousel shortcode', 'tainacan');
@@ -2225,7 +2242,7 @@ class Theme_Helper {
 		);
 		$args = wp_parse_args($args, $defaults);
 		$props = ' ';
-		$block_id = ! empty( $args['id'] ) ? $args['id'] : 'tainacan-items-carousel-shortcode_' . uniqid();
+		$block_id = ! empty( $args['id'] ) ? $args['id'] : wp_unique_id( 'tainacan-items-carousel-shortcode_' );
 		$args['id'] = $block_id;
 
 		// Always pass the class needed by Vue to mount the component;
@@ -2395,7 +2412,7 @@ class Theme_Helper {
 		);
 		$args = wp_parse_args($args, $defaults);
 		$props = ' ';
-		$block_id = ! empty( $args['id'] ) ? $args['id'] : 'tainacan-dynamic-items-list-shortcode_' . uniqid();
+		$block_id = ! empty( $args['id'] ) ? $args['id'] : wp_unique_id( 'tainacan-dynamic-items-list-shortcode_' );
 		$args['id'] = $block_id;
 		
 		// Always pass the class needed by Vue to mount the component;

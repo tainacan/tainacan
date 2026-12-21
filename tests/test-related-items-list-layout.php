@@ -119,6 +119,7 @@ class Test_Related_Items_List_Layout extends TAINACAN_UnitTestCase {
 		$this->assertStringNotContainsString( 'Undefined array key', $html );
 		$this->assertSame( 'grid', $this->attribute_from_html( $html, 'dynamic-items-list', 'data-layout' ) );
 		$this->assertStringContainsString( (string) $this->source_item->get_id(), $html );
+		$this->assert_parent_markup_keeps_objects_out_of_attributes( $html, 'dynamic-items-list' );
 	}
 
 	public function test_related_items_carousel_keeps_carousel_layout() {
@@ -129,7 +130,41 @@ class Test_Related_Items_List_Layout extends TAINACAN_UnitTestCase {
 		);
 
 		$this->assertIsString( $html );
-		$this->assertStringContainsString( 'data-module="carousel-items-list"', $html );
-		$this->assertStringNotContainsString( 'data-module="dynamic-items-list"', $html );
+		$this->assertFalse( $this->html_has_module( $html, 'dynamic-items-list' ) );
+		$this->assertTrue( $this->html_has_module( $html, 'carousel-items-list' ) );
+		$this->assert_parent_markup_keeps_objects_out_of_attributes( $html, 'carousel-items-list' );
+	}
+
+	/**
+	 * @param string $html
+	 * @param string $module
+	 * @return bool
+	 */
+	private function html_has_module( $html, $module ) {
+		$this->assertTrue( class_exists( 'WP_HTML_Tag_Processor' ) );
+		$processor = new \WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag() ) {
+			if ( $module === $processor->get_attribute( 'data-module' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @param string $html
+	 * @param string $module
+	 */
+	private function assert_parent_markup_keeps_objects_out_of_attributes( $html, $module ) {
+		$selected = $this->attribute_from_html( $html, $module, 'data-selected-items' );
+		$strategy = $this->attribute_from_html( $html, $module, 'data-load-strategy' );
+		$block_id = $this->attribute_from_html( $html, $module, 'id' );
+
+		$this->assertSame( 'parent', $strategy );
+		$this->assertSame( wp_json_encode( array( $this->source_item->get_id() ) ), $selected );
+		$this->assertStringNotContainsString( 'Source Item', $selected );
+		$this->assertStringContainsString( 'tainacan-parent-items-payload', $html );
+		$this->assertStringContainsString( 'data-block-id="' . $block_id . '"', $html );
+		$this->assertMatchesRegularExpression( '/<script type="application\/json" class="tainacan-parent-items-payload"[^>]*>.*Source Item.*<\/script>/s', $html );
 	}
 }

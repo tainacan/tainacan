@@ -158,4 +158,52 @@ class Test_Dynamic_Items_List_Parent_Xss extends TAINACAN_UnitTestCase {
 		$this->assertStringNotContainsString( 'evil.example', $html );
 		$this->assertSame( '', $this->attribute_from_html( $html, 'dynamic-items-list', 'data-tainacan-api-root' ) );
 	}
+
+	public function test_carousel_template_tag_rejects_parent_objects() {
+		$html = \Tainacan\Theme_Helper::get_instance()->items_carousel_template_tag(
+			array(
+				'collection_id'  => (string) $this->collection->get_id(),
+				'load_strategy'  => 'parent',
+				'selected_items' => wp_json_encode( array( $this->forged_item() ) ),
+			)
+		);
+
+		$selected = $this->attribute_from_html( $html, 'carousel-items-list', 'data-selected-items' );
+		$strategy = $this->attribute_from_html( $html, 'carousel-items-list', 'data-load-strategy' );
+
+		$this->assertSame( 'selection', $strategy );
+		$this->assertSame( wp_json_encode( array( $this->item->get_id() ) ), $selected );
+		$this->assertStringNotContainsString( 'onerror', $html );
+		$this->assertStringNotContainsString( 'tainacan-parent-items-payload', $html );
+	}
+
+	public function test_theme_mount_scripts_resolve_selected_items_through_the_helper() {
+		$plugin_dir = dirname( __DIR__ ) . '/src/views/gutenberg-blocks/blocks/';
+		$dynamic    = file_get_contents( $plugin_dir . 'dynamic-items-list/theme.js' );
+		$carousel   = file_get_contents( $plugin_dir . 'carousel-items-list/theme.js' );
+		$helper     = file_get_contents( dirname( __DIR__ ) . '/src/views/gutenberg-blocks/js/compatibility/tainacan-blocks-parent-items.js' );
+
+		$this->assertNotFalse( $dynamic );
+		$this->assertNotFalse( $carousel );
+		$this->assertNotFalse( $helper );
+		$this->assertStringContainsString( 'resolveSelectedItemsForMount', $dynamic );
+		$this->assertStringContainsString( 'resolveSelectedItemsForMount', $carousel );
+		$this->assertStringNotContainsString( 'JSON.parse(getDataAttribute(block, \'selected-items\'', $dynamic );
+		$this->assertStringNotContainsString( 'JSON.parse(getDataAttribute(block, \'selected-items\'', $carousel );
+		$this->assertStringContainsString( 'extractItemIds(selectedItems)', $helper );
+		$this->assertStringContainsString( 'readParentItemsPayload(block.id)', $helper );
+	}
+
+	public function test_consecutive_shortcode_renders_get_distinct_mount_ids() {
+		$helper = \Tainacan\Theme_Helper::get_instance();
+		$args   = array(
+			'collection_id' => (string) $this->collection->get_id(),
+		);
+
+		$first  = $this->attribute_from_html( $helper->dynamic_items_list_shortcode( $args ), 'dynamic-items-list', 'id' );
+		$second = $this->attribute_from_html( $helper->dynamic_items_list_shortcode( $args ), 'dynamic-items-list', 'id' );
+
+		$this->assertNotSame( '', $first );
+		$this->assertNotSame( $first, $second );
+	}
 }
