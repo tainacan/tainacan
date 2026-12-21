@@ -33,17 +33,10 @@
             <b-field 
                     class="header-item"
                     style="margin-inline-end: auto; margin-inline-start: 0;">
-                <b-input 
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchActivities()"
-                        @icon-right-click="searchActivities()" />
+                        :searching="isLoading"
+                        @search="searchActivities" />
             </b-field>
 
             <b-field class="header-item">
@@ -216,6 +209,8 @@
 
 <script>
     import ActivitiesList from "../../components/lists/activities-list.vue";
+    import TextualSearchInput from '../../components/other/textual-search-input.vue';
+    import { CancelToken, isCancel } from '../../js/axios/axios';
     import { dateInter } from "../../js/mixins";
     import { mapActions, mapGetters } from 'vuex';
     import moment from 'moment'
@@ -224,6 +219,7 @@
         name: 'ActivitiesPage',
         components: {
             ActivitiesList,
+            TextualSearchInput
         },
         mixins: [ dateInter ],
         props: {
@@ -255,7 +251,8 @@
                 usersForFilteringSearchQuery: '',
                 usersForFilteringSearchPage: 1,
                 totalUsers: 0,
-                maxActivitiesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96
+                maxActivitiesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96,
+                searchCancel: undefined
             }
         },
         computed: {
@@ -350,8 +347,25 @@
             loadActivities() {
                 this.isLoading = true;
 
+                if ( this.searchCancel != undefined )
+                    this.searchCancel.cancel( 'Activities search canceled.' );
+
+                const source = CancelToken.source();
+                this.searchCancel = source;
+
                 let dataInit = this.searchDates && this.searchDates[0] ? moment(this.searchDates[0]).format('YYYY-MM-DD') : null; 
                 let dataEnd = this.searchDates && this.searchDates[1] ? moment(this.searchDates[1]).format('YYYY-MM-DD') : null; 
+
+                const onSuccess = (res) => {
+                    this.isLoading = false;
+                    this.totalActivities = res.total;
+                };
+                const onError = (error) => {
+                    if ( isCancel( error ) )
+                        return;
+
+                    this.isLoading = false;
+                };
 
                 if(this.isRepositoryLevel) {
                     this.fetchActivities({
@@ -359,15 +373,11 @@
                         activitiesPerPage: this.activitiesPerPage,
                         search: this.searchQuery,
                         searchDates: [dataInit, dataEnd],
-                        authorId: this.userIdForFiltering
+                        authorId: this.userIdForFiltering,
+                        cancelToken: source.token
                     })
-                        .then((res) => {
-                            this.isLoading = false;
-                            this.totalActivities = res.total;
-                        })
-                        .catch(() => {
-                            this.isLoading = false;
-                        });
+                        .then(onSuccess)
+                        .catch(onError);
                 } else if (!this.isRepositoryLevel && !this.isItemLevel) {
                     this.fetchCollectionActivities({
                         page: this.activitiesPage,
@@ -375,15 +385,11 @@
                         collectionId: this.$route.params.collectionId,
                         search: this.searchQuery,
                         searchDates: [dataInit, dataEnd],
-                        authorId: this.userIdForFiltering
+                        authorId: this.userIdForFiltering,
+                        cancelToken: source.token
                     })
-                        .then((res) => {
-                            this.isLoading = false;
-                            this.totalActivities = res.total;
-                        })
-                        .catch(() => {
-                            this.isLoading = false;
-                        });
+                        .then(onSuccess)
+                        .catch(onError);
                 } else {
                     this.fetchItemActivities({
                         page: this.activitiesPage,
@@ -392,15 +398,11 @@
                         metadatumId: this.metadatumId,
                         search: this.searchQuery,
                         searchDates: [dataInit, dataEnd],
-                        authorId: this.userIdForFiltering
+                        authorId: this.userIdForFiltering,
+                        cancelToken: source.token
                     })
-                        .then((res) => {
-                            this.isLoading = false;
-                            this.totalActivities = res.total;
-                        })
-                        .catch(() => {
-                            this.isLoading = false;
-                        });
+                        .then(onSuccess)
+                        .catch(onError);
                 }
             },
             clearSearchDates() {
@@ -411,7 +413,10 @@
                 let last = (Number(this.activitiesPerPage * (this.activitiesPage - 1)) + Number(this.activitiesPerPage));
                 return last > this.totalActivities ? this.totalActivities : last;
             },
-            searchActivities() {
+            searchActivities(query) {
+                if ( typeof query === 'string' )
+                    this.searchQuery = query;
+
                 this.activitiesPage = 1;
                 this.loadActivities();
             },

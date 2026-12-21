@@ -38,6 +38,53 @@ class TAINACAN_REST_Terms extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals($taxonomy->get_db_identifier(), $data['taxonomy']);
 	}
 
+	public function test_create_term_does_not_leak_previous_fields(){
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'         => 'genres',
+				'description'  => 'music genres',
+				'allow_insert' => 'yes',
+				'status'       => 'publish'
+			),
+			true
+		);
+
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'term',
+			array(
+				'taxonomy' => $taxonomy->get_db_identifier(),
+				'name'     => 'Parent term',
+				'user'     => get_current_user_id(),
+			),
+			true
+		);
+
+		// First term with a parent and a description.
+		$first_json = json_encode([
+			'name'        => 'First term',
+			'parent'      => $parent->get_term_id(),
+			'description' => 'kept description',
+			'user'        => get_current_user_id()
+		]);
+		$request = new \WP_REST_Request( 'POST', $this->namespace . '/taxonomy/' . $taxonomy->get_id() . '/terms' );
+		$request->set_body( $first_json );
+		$first = $this->server->dispatch( $request )->get_data();
+		$this->assertEquals( 'First term', $first['name'] );
+
+		// Second term without parent/description. It must not inherit them.
+		$second_json = json_encode([
+			'name' => 'Second term',
+			'user' => get_current_user_id()
+		]);
+		$request2 = new \WP_REST_Request( 'POST', $this->namespace . '/taxonomy/' . $taxonomy->get_id() . '/terms' );
+		$request2->set_body( $second_json );
+		$second = $this->server->dispatch( $request2 )->get_data();
+
+		$this->assertEquals( 'Second term', $second['name'] );
+		$this->assertEquals( 0, (int) $second['parent'] );
+	}
+
 	public function test_delete(){
 
 		$taxonomy = $this->tainacan_entity_factory->create_entity(
@@ -276,7 +323,65 @@ class TAINACAN_REST_Terms extends TAINACAN_UnitApiTestCase {
 		$fetched_term = $repository->fetch($data['id'], $taxonomy->get_db_identifier());
 		$this->assertEquals($cover_page_id, $fetched_term->get_cover_page_id());
 	}
-	
+
+	/**
+	 * A user who cannot edit the taxonomy may only create a term through an item
+	 * they can edit. A non-numeric or unknown item_id must be refused with 403,
+	 * not reach $item->can_edit() on a non-item and fail with 500.
+	 */
+	public function test_create_term_with_invalid_item_id_is_forbidden() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Terms permission collection',
+				'status' => 'publish'
+			),
+			true
+		);
+
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'         => 'Terms permission taxonomy',
+				'allow_insert' => 'yes',
+				'status'       => 'publish'
+			),
+			true
+		);
+
+		$metadatum = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Terms permission metadatum',
+				'status'                => 'publish',
+				'collection'            => $collection,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+				'metadata_type_options' => [
+					'allow_new_terms' => 'yes',
+					'taxonomy_id'     => $taxonomy->get_id()
+				]
+			),
+			true
+		);
+
+		$subscriber = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber );
+
+		foreach ( array( 'not-a-number', 999999 ) as $item_id ) {
+			$request = new \WP_REST_Request(
+				'POST', $this->namespace . '/taxonomy/' . $taxonomy->get_id() . '/terms'
+			);
+			$request->set_body( wp_json_encode( array(
+				'name'         => 'Term from item ' . $item_id,
+				'metadatum_id' => $metadatum->get_id(),
+				'item_id'      => $item_id
+			) ) );
+
+			$response = $this->server->dispatch( $request );
+
+			$this->assertEquals( 403, $response->get_status(), 'item_id ' . $item_id );
+		}
+	}
 }
 
 ?>

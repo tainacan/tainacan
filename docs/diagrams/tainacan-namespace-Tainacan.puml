@@ -1,180 +1,4 @@
 @startuml class-diagram
-  class "Pages\n<b>Pages is an abstract base class for all Tainacan admin pages.</b>" as Pages {
-    +tainacan_root_menu_slug : string
-    +tainacan_other_links_slug : string
-    {abstract} #get_page_slug()
-    #__construct()
-    +init()
-    +load_page()
-    +add_admin_menu()
-    #get_help_tabs()
-    #get_help_sidebar()
-    #add_help_tabs()
-    +admin_enqueue_css()
-    +admin_enqueue_fonts()
-    +admin_enqueue_js()
-    +admin_body_class(classes)
-    +get_admin_js_user_data()
-    +get_admin_js_localization_params()
-    +register_user_meta()
-    {abstract} +render_page_content()
-    +render_page()
-    +render_navigation_menu()
-    +render_breadcrumbs()
-    +render_navigation_menu_toggler_buttons()
-    +remove_admin_notices()
-    +admin_init_ui_options()
-    +admin_add_screen_options(current, screen)
-    #register_pages_chunk_translations(name)
-  }
-  class "System_Check" as System_Check {
-    -min_php_version : 
-    -mysql_min_version_check : 
-    -mysql_rec_version_check : 
-    +mariadb : 
-    -mysql_server_version : 
-    -health_check_mysql_rec_version : 
-    -health_check_mysql_min_version : 
-    #get_page_slug()
-    +init()
-    +add_admin_menu()
-    +render_page_content()
-    #get_help_tabs()
-    #get_help_sidebar()
-    +test_php_version()
-    -prepare_sql_data()
-    +check_permalink_settings()
-    +check_php_timeout()
-    +check_upload_permission()
-    +check_max_upload_size()
-    +test_wordpress_version()
-    +child_test_php_extension_availability(extension, function)
-    +test_php_extensions()
-    +test_sql_server()
-    +test_utf8mb4_support()
-    +check_protected_upload_folders()
-    +get_tainacan_version()
-  }
-  class "Admin_Commands\n<b>Handles WordPress Command Palette integration for Tainacan.</b>" as Admin_Commands {
-    -tainacan_root_menu_slug : string
-    -tainacan_other_links_slug : string
-    -repository_links_slug : string
-    -collections_links_slug : string
-    -init()
-    +enqueue_command_palette_scripts()
-    -get_command_palette_menu_items()
-    -append_settings_section_commands(commands, page_slug, settings_label)
-    -build_hierarchical_label(item_label, parent_label, parent_slug)
-    -generate_command_name_slug(page_slug, fallback_label)
-    -build_menu_item_url(page_slug, admin_url)
-  }
-  class "Admin" as Admin {
-    -repository_links_slug : 
-    -collections_links_slug : 
-    #get_page_slug()
-    +init()
-    +add_admin_menu()
-    +admin_enqueue_css()
-    #get_help_tabs()
-    #get_help_sidebar()
-    +admin_enqueue_js()
-    +admin_body_class(classes)
-    +render_page_content()
-    +ajax_sample_permalink()
-  }
-  class "Gutenberg_Blocks\n<b>Handles registration of Tainacan Gutenberg blocks and Query loop variations.</b>" as Gutenberg_Blocks {
-    -blocks : array<string, array>
-    #blocks_dir : string
-    #__construct()
-    +init()
-    +register_categories(categories, editor_context)
-    +register_and_enqueue_all_blocks()
-    +register_block(block_slug, options, block_settings, user_settings, plugin_settings)
-    +get_common_theme_styles()
-    +get_common_editor_styles()
-    +get_blocks()
-    +get_block_labels()
-    +get_plugin_js_settings()
-    +add_common_theme_scripts()
-    +add_extra_item_submission_assets()
-    +add_extra_faceted_search_assets()
-    +get_category_icon_script()
-    +get_variations_script()
-    +register_react_components()
-  }
-  class "Theme_Helper\n<b>Theme helper class for Tainacan.</b>" as Theme_Helper {
-    +visiting_collection_cover : 
-    +visiting_term_cover : 
-    -registered_view_modes : 
-    #default_placeholder_template : 
-    -init()
-    +is_post_type_a_collection(post_type)
-    +is_post_an_item(post)
-    +is_post_a_tainacan_taxonomy_postype(post)
-    +is_taxonomy_a_tainacan_tax(tax_slug)
-    +is_term_a_tainacan_term(term)
-    +filter_archive_title(title)
-    +override_item_single_template()
-    +register_block_templates_for_item_single()
-    +override_collection_items_archive_template()
-    +register_block_templates_for_collection_items_archive()
-    +override_taxonomy_term_items_archive_template()
-    +override_repository_items_archive_template()
-    +override_taxonomy_single_template()
-    +permalink_filter(permalink, post, leavename)
-    +tax_archive_pre_get_posts(wp_query)
-    +collection_single_redirect()
-    +term_archive_redirect()
-    +item_template_hierarchy(templates)
-    +collection_items_template_hierarchy(templates)
-    +taxonomy_term_items_template_hierarchy(templates)
-    +taxonomy_terms_template_hierarchy(templates)
-    +header_image(image)
-    +item_submission_shortcode(args)
-    +get_tainacan_item_single_content()
-    +search_shortcode(args)
-    +get_tainacan_items_list(args, force_enqueue)
-    +get_items_list_slug()
-    +rewrite_rules(wp_rewrite)
-    +rewrite_rules_query_vars(public_query_vars)
-    +rewrite_rule_template_include(template)
-    +archive_repository_pre_get_posts(wp_query)
-    +register_view_mode(slug, args)
-    +get_registered_view_modes()
-    +get_view_mode(slug)
-    +get_default_view_mode()
-    +get_enabled_view_modes()
-    +get_default_order()
-    +get_default_orderby()
-    +get_default_search_sentence()
-    +get_enable_item_link_query_params()
-    +tainacan_get_collection_id()
-    +tainacan_get_collection(args)
-    +tainacan_get_item(post_id)
-    +add_social_meta()
-    +get_adjacent_items()
-    +get_tainacan_items_carousel(args)
-    +get_tainacan_dynamic_items_list(args)
-    +get_tainacan_related_items_list(args)
-    +get_tainacan_related_items_carousel(args)
-    +get_tainacan_item_gallery(args)
-    +get_tainacan_items_gallery(args)
-    +get_tainacan_terms_carousel(args)
-    +get_tainacan_item_metadata_template(args, collection_id)
-    +get_tainacan_item_metadata_sections_template(args, collection_id)
-    +get_metadata_section_template(metadata_section, args, section_index, collection_id)
-    +get_tainacan_item_gallery_template(args)
-    +get_taxonomies_query_args()
-    +register_tainacan_oficial_view_modes()
-    -parse_id_list(ids)
-    -convert_params_to_camel_case(params)
-  }
-  class "Pdf_Extracted_Text_Quality\n<b>Basic quality gate for PDF text extracted via Smalot PdfParser.</b>" as Pdf_Extracted_Text_Quality {
-    {static} +is_usable(text)
-    {static} -passes_heuristics(text)
-    {static} -count_readable_words(text)
-    {static} -is_readable_word_token(token)
-  }
   class "Media\n<b>Handles media functionality for Tainacan.</b>" as Media {
     -file_name : string|null
     -attachment_html_url_base : string
@@ -217,29 +41,10 @@
     +get_default_image_blurhash()
     +get_image_blurhash(file_path, width, height)
   }
-  class "Mappers_Handler" as Mappers_Handler {
-    -instance : 
-    #mappers : 
-    {static} +get_instance()
-    +__construct()
-    +init()
-    +register_mapper(class_name)
-    +unregister_mapper(class_name)
-    +get_mappers(output)
-    +get_mapper(slug)
-    +normalize_mapping_value(mapping, mapper)
-    +mappers_i18n(i18n_strings)
-    {static} +get_mapper_from_request(request)
-    #map_metadatum(item_arr, mapper)
-    #map(item_arr, mapper, resquest)
-    +mapper_exists(mapper)
-    +check_class_name(class_name, root, prefix)
-    +create_mapped_collection(collection, request)
-    +filter_item_api_response(item_arr, item, request)
-  }
   class "Background_Process\n<b>Abstract Tainacan\Background_Process class.</b>" as Background_Process {
     #table : string
     +ID : false|int
+    #ownership_lost : bool
     #prefix : string
     #action : string
     #name : string
@@ -258,6 +63,8 @@
     #get_batch()
     #get_batch_by_key(key)
     #handle()
+    #owns_process(key)
+    #abort_worker_ownership_lost(key)
     +delete_all_batches()
     +kill_process()
     #write_log_to_file(key, log, type)
@@ -265,58 +72,6 @@
     #write_error_log(key, log)
     -recursive_stingify_log_array(log, break)
     -has_errors(key)
-  }
-  class "Cli_Control_Metadata\n<b>Handles WP-CLI commands for Tainacan control metadata operations.</b>" as Cli_Control_Metadata {
-    -collection_repository : 
-    -items_repository : 
-    -result_count : 
-    -dry_run : 
-    +__construct()
-    +__invoke(args, assoc_args)
-    -recalculate_items_for_all_collections()
-    -recalculate_items(collection_id)
-    -recreate_control_metadata_collection_definitions()
-    -perform_item_recalculation(item)
-  }
-  class "Background_Process_Base\n<b>Abstract base class for background processes in Tainacan.</b>" as Background_Process_Base {
-    #action : string
-    #start_time : int
-    #cron_hook_identifier : mixed
-    #cron_interval_identifier : mixed
-    #cron_hook_check_identifier : string
-    #process_lock_in_time : string
-    #is_cron_dispatch : bool
-    #stale_process_timeout : int
-    #queue_lock_time : string
-    #cron_interval : string
-    +__construct()
-    +dispatch()
-    +push_to_queue(data)
-    +save()
-    +update(key, data)
-    +delete(key)
-    #generate_key(length)
-    +maybe_handle()
-    #is_queue_empty()
-    #is_process_running()
-    #lock_process()
-    #unlock_process()
-    #get_batch()
-    #handle()
-    #memory_exceeded()
-    #get_memory_limit()
-    #time_exceeded()
-    #complete()
-    +schedule_cron_healthcheck(schedules)
-    +handle_cron_healthcheck()
-    +handle_cron_healthcheck_check()
-    #detect_and_cleanup_stale_processes()
-    +record_heartbeat()
-    #schedule_event()
-    #clear_scheduled_event()
-    +cancel_process()
-    {abstract} #task(item)
-    +debug(message)
   }
   class "Settings" as Settings {
     #get_page_slug()
@@ -335,10 +90,10 @@
     +sanitize_datepickers_year_min(value)
     +sanitize_datepickers_year_max(value)
     +search_and_performance_section_description()
+    +input_fields_section_description()
     +theme_templates_section_description()
     +items_list_defaults_section_description()
     +repository_items_list_section_description()
-    +datepickers_section_description()
     +sanitize_repository_core_display(value)
     +sanitize_repository_core_advanced_search(value)
     +gutenberg_blocks_section_description()
@@ -347,36 +102,34 @@
     +tnc_option_recaptch_site_key()
     +tnc_option_recaptch_secret_key()
   }
-  class "Roles_Editor" as Roles_Editor {
+  class "Cli_Garbage_Collector\n<b>Handles WP-CLI commands for Tainacan garbage collection operations.</b>" as Cli_Garbage_Collector {
+    +__invoke(args, assoc_args)
+    -get_orphan_item_post_types()
+    -delete_items(dry_run, deep)
+    -delete_attachments(dry_run, deep)
+    -filesize_formatted(size)
+    -delete_terms_taxonomies(dry_run, deep)
+    -delete_metadata(dry_run, deep)
+    -delete_transients(dry_run)
+  }
+  class "Management_Tools\n<b>Management Tools admin page.</b>" as Management_Tools {
     #get_page_slug()
+    +init()
     +add_admin_menu()
     +admin_enqueue_css()
-    #get_help_tabs()
-    #get_help_sidebar()
     +admin_enqueue_js()
+    #get_help_tabs()
     +render_page_content()
+    +get_commands()
+    +get_processes_page_url()
+    +render_command_card(id, command)
+    -render_param_field(command_id, param)
   }
-  class "Cli\n<b>Handles WP-CLI command registration for Tainacan.</b>" as Cli {
+  class "Admin_Bar_Items\n<b>Handles WordPress admin bar items for Tainacan.</b>" as Admin_Bar_Items {
     -init()
-    +add_commands()
-  }
-  class "Cli_Collection\n<b>Handles WP-CLI commands for Tainacan collections.</b>" as Cli_Collection {
-    -collection_repository : Collections
-    -items_repository : Items
-    -result_count : array
-    -dry_run : bool
-    +__construct()
-    +list()
-    +clean(args, assoc_args)
-    -delete_item(item, permanently)
-    -delete_attachments(item)
-  }
-  class "Mobile_App" as Mobile_App {
-    #get_page_slug()
-    +add_admin_menu()
-    +admin_enqueue_css()
-    +render_page()
-    +render_page_content()
+    {static} -get_admin_bar_css()
+    +add_admin_bar_items_styles()
+    +add_admin_bar_items(admin_bar)
   }
   class "Dashboard" as Dashboard {
     -vue_component_page_slug : 
@@ -401,6 +154,304 @@
     +tainacan_ajax_fetch_dashboard_news()
     +tainacan_collection_dashboard_card(args)
   }
+  class "Gutenberg_Blocks\n<b>Handles registration of Tainacan Gutenberg blocks and Query loop variations.</b>" as Gutenberg_Blocks {
+    -blocks : array<string, array>
+    #blocks_dir : string
+    #__construct()
+    +init()
+    +register_categories(categories, editor_context)
+    +register_and_enqueue_all_blocks()
+    +register_block(block_slug, options, block_settings, user_settings, plugin_settings)
+    +get_common_theme_styles()
+    +get_common_editor_styles()
+    +get_blocks()
+    +get_block_labels()
+    +get_plugin_js_settings()
+    +add_common_theme_scripts()
+    +add_extra_item_submission_assets()
+    +add_extra_faceted_search_assets()
+    +get_category_icon_script()
+    +get_variations_script()
+    +register_react_components()
+  }
+  class "Background_Process_Heartbeat" as Background_Process_Heartbeat {
+    -init()
+    +bg_process_feedback(response, data)
+  }
+  class "Async_Request\n<b>Abstract base class for asynchronous requests.</b>" as Async_Request {
+    #prefix : string
+    #action : string
+    #identifier : mixed
+    #data : array
+    +__construct()
+    +data(data)
+    +dispatch()
+    #get_query_args()
+    #get_query_url()
+    #get_post_args()
+    +maybe_handle()
+    {abstract} #handle()
+  }
+  class "Cli_Logs\n<b>Manages Tainacan activity log data migration from the legacy wp_posts structure.</b>" as Cli_Logs {
+    +migrate(args, assoc_args)
+    +purge_deprecated(args, assoc_args)
+  }
+  class "Cli_Control_Metadata\n<b>Handles WP-CLI commands for Tainacan control metadata operations.</b>" as Cli_Control_Metadata {
+    -collection_repository : 
+    -items_repository : 
+    -result_count : 
+    -dry_run : 
+    +__construct()
+    +__invoke(args, assoc_args)
+    -recalculate_items_for_all_collections()
+    -recalculate_items(collection_id)
+    -recreate_control_metadata_collection_definitions()
+    -perform_item_recalculation(item)
+  }
+  class "Admin_Commands\n<b>Handles WordPress Command Palette integration for Tainacan.</b>" as Admin_Commands {
+    -tainacan_root_menu_slug : string
+    -tainacan_other_links_slug : string
+    -repository_links_slug : string
+    -collections_links_slug : string
+    -init()
+    +enqueue_command_palette_scripts()
+    -get_command_palette_menu_items()
+    -append_settings_section_commands(commands, page_slug, settings_label)
+    -build_hierarchical_label(item_label, parent_label, parent_slug)
+    -generate_command_name_slug(page_slug, fallback_label)
+    -build_menu_item_url(page_slug, admin_url)
+  }
+  class "Pdf_Extracted_Text_Quality\n<b>Basic quality gate for PDF text extracted via Smalot PdfParser.</b>" as Pdf_Extracted_Text_Quality {
+    {static} +is_usable(text)
+    {static} -passes_heuristics(text)
+    {static} -count_readable_words(text)
+    {static} -is_readable_word_token(token)
+  }
+  class "Cli_Move_Attachments\n<b>Handles WP-CLI commands for Tainacan attachment migration operations.</b>" as Cli_Move_Attachments {
+    -collections : 
+    -documents : 
+    +__invoke(args, assoc_args)
+    -is_item_attachment(att)
+    -is_document(attachment_id)
+    -get_collection(id)
+  }
+  class "Pages\n<b>Pages is an abstract base class for all Tainacan admin pages.</b>" as Pages {
+    +tainacan_root_menu_slug : string
+    +tainacan_other_links_slug : string
+    {abstract} #get_page_slug()
+    #__construct()
+    +init()
+    +load_page()
+    +add_admin_menu()
+    #get_help_tabs()
+    #get_help_sidebar()
+    #add_help_tabs()
+    +admin_enqueue_css()
+    +admin_enqueue_fonts()
+    +admin_enqueue_js()
+    +admin_body_class(classes)
+    +get_admin_js_user_data()
+    +get_admin_js_localization_params()
+    +register_user_meta()
+    {abstract} +render_page_content()
+    +render_page()
+    +render_navigation_menu()
+    +render_breadcrumbs()
+    +render_navigation_menu_toggler_buttons()
+    +remove_admin_notices()
+    +admin_init_ui_options()
+    +admin_add_screen_options(current, screen)
+    #register_pages_chunk_translations(name)
+  }
+  class "Roles_Editor" as Roles_Editor {
+    #get_page_slug()
+    +add_admin_menu()
+    +admin_enqueue_css()
+    #get_help_tabs()
+    #get_help_sidebar()
+    +admin_enqueue_js()
+    +render_page_content()
+  }
+  class "System_Check" as System_Check {
+    -min_php_version : 
+    -mysql_min_version_check : 
+    -mysql_rec_version_check : 
+    +mariadb : 
+    -mysql_server_version : 
+    -health_check_mysql_rec_version : 
+    -health_check_mysql_min_version : 
+    #get_page_slug()
+    +init()
+    +add_admin_menu()
+    +render_page_content()
+    #get_help_tabs()
+    #get_help_sidebar()
+    +test_php_version()
+    -prepare_sql_data()
+    +check_permalink_settings()
+    +check_php_timeout()
+    +check_upload_permission()
+    +check_max_upload_size()
+    +test_wordpress_version()
+    +child_test_php_extension_availability(extension, function)
+    +test_php_extensions()
+    +test_sql_server()
+    +test_utf8mb4_support()
+    +check_protected_upload_folders()
+    +get_tainacan_version()
+  }
+  class "Mobile_App" as Mobile_App {
+    #get_page_slug()
+    +add_admin_menu()
+    +admin_enqueue_css()
+    +render_page()
+    +render_page_content()
+  }
+  class "Private_Files\n<b>Handles private file management for Tainacan.</b>" as Private_Files {
+    +dir_separator : string
+    #init()
+    +pre_tainacan_upload(blob, filename, post_id)
+    +post_tainacan_upload(attach_id, attach_data, post_id)
+    +pre_upload(file)
+    +post_upload(fileinfo)
+    +get_items_uploads_folder()
+    +get_private_folder_prefix()
+    +change_upload_dir(path)
+    +template_redirect()
+    +image_get_intermediate_size(data, post_id, size)
+    +wp_get_attachment_url(url, post_id)
+    +rename_item_and_collection_folder_path(obj, permanent_delete)
+    +bulk_edit(status, group, select_query, query)
+    {static} +add_htaccess_rules()
+  }
+  class "Mappers_Handler" as Mappers_Handler {
+    -instance : 
+    #mappers : 
+    {static} +get_instance()
+    +__construct()
+    +init()
+    +register_mapper(class_name)
+    +unregister_mapper(class_name)
+    +get_mappers(output)
+    +get_mapper(slug)
+    +normalize_mapping_value(mapping, mapper)
+    +mappers_i18n(i18n_strings)
+    {static} +get_mapper_from_request(request)
+    #map_metadatum(item_arr, mapper)
+    #map(item_arr, mapper, resquest)
+    +mapper_exists(mapper)
+    +check_class_name(class_name, root, prefix)
+    +create_mapped_collection(collection, request)
+    +filter_item_api_response(item_arr, item, request)
+  }
+  class "Admin" as Admin {
+    -repository_links_slug : 
+    -collections_links_slug : 
+    #get_page_slug()
+    +init()
+    +add_admin_menu()
+    +admin_enqueue_css()
+    #get_help_tabs()
+    #get_help_sidebar()
+    +admin_enqueue_js()
+    +admin_body_class(classes)
+    +render_page_content()
+    +ajax_sample_permalink()
+  }
+  class "Cli_Document\n<b>Handles WP-CLI commands for Tainacan document indexing operations.</b>" as Cli_Document {
+    -collection_repository : 
+    -items_repository : 
+    -result_count : 
+    -dry_run : 
+    +__construct()
+    +__invoke(args, assoc_args)
+    -index_item_all_collections()
+    -index_item(collection_id)
+    -index_content_document_item(item)
+  }
+  class "Theme_Helper\n<b>Theme helper class for Tainacan.</b>" as Theme_Helper {
+    +visiting_collection_cover : 
+    +visiting_term_cover : 
+    -registered_view_modes : 
+    #default_placeholder_template : 
+    -navigation_metadatum_memo : array<string, bool>
+    -init()
+    +is_post_type_a_collection(post_type)
+    +is_post_an_item(post)
+    +is_post_a_tainacan_taxonomy_postype(post)
+    +is_taxonomy_a_tainacan_tax(tax_slug)
+    +is_term_a_tainacan_term(term)
+    +filter_archive_title(title)
+    +override_item_single_template()
+    +register_block_templates_for_item_single()
+    +override_collection_items_archive_template()
+    +register_block_templates_for_collection_items_archive()
+    +override_taxonomy_term_items_archive_template()
+    +override_repository_items_archive_template()
+    +override_taxonomy_single_template()
+    +permalink_filter(permalink, post, leavename)
+    +tax_archive_pre_get_posts(wp_query)
+    +collection_single_redirect()
+    +term_archive_redirect()
+    +item_template_hierarchy(templates)
+    +collection_items_template_hierarchy(templates)
+    +taxonomy_term_items_template_hierarchy(templates)
+    +taxonomy_terms_template_hierarchy(templates)
+    +header_image(image)
+    -decode_html_entities(value)
+    +sanitize_item_submission_attribute(key, value)
+    +sanitize_item_submission_mount_html(html)
+    +item_submission_shortcode(args)
+    +get_tainacan_item_single_content()
+    +search_shortcode(args)
+    +get_tainacan_items_list(args, force_enqueue)
+    +get_items_list_slug()
+    +rewrite_rules(wp_rewrite)
+    +rewrite_rules_query_vars(public_query_vars)
+    +rewrite_rule_template_include(template)
+    +archive_repository_pre_get_posts(wp_query)
+    +register_view_mode(slug, args)
+    +get_registered_view_modes()
+    +get_view_mode(slug)
+    +get_default_view_mode()
+    +get_enabled_view_modes()
+    +get_default_order()
+    +get_default_orderby()
+    +get_default_search_sentence()
+    +get_enable_item_link_query_params()
+    +tainacan_get_collection_id()
+    +tainacan_get_collection(args)
+    +tainacan_get_item(post_id)
+    +add_social_meta()
+    +get_adjacent_items()
+    -read_adjacent_item(args, entity, start, step, query)
+    -visitor_may_navigate_unfiltered(collection)
+    -visitor_may_edit_collection_items(collection)
+    -narrow_navigation_request(args, collection)
+    -drop_rejected_metadata_orderby(args, rejected_key)
+    -navigation_clauses_remain(clauses)
+    -narrow_navigation_clauses(query, kind, collection)
+    -navigation_metadatum_is_queryable(key, collection)
+    -navigation_core_key_is_queryable(key, collection)
+    -navigation_taxonomy_is_queryable(taxonomy)
+    -get_adjacent_item_url(item, position, query)
+    +get_tainacan_items_carousel(args)
+    +get_tainacan_dynamic_items_list(args)
+    +get_tainacan_related_items_list(args)
+    +get_tainacan_related_items_carousel(args)
+    +get_tainacan_item_gallery(args)
+    +get_tainacan_items_gallery(args)
+    +get_tainacan_terms_carousel(args)
+    +get_tainacan_item_metadata_template(args, collection_id)
+    +get_tainacan_item_metadata_sections_template(args, collection_id)
+    +get_metadata_section_template(metadata_section, args, section_index, collection_id)
+    +get_tainacan_item_gallery_template(args)
+    +get_taxonomies_query_args()
+    -taxonomy_terms_int(value, fallback, minimum)
+    +register_tainacan_oficial_view_modes()
+    -parse_id_list(ids)
+    -convert_params_to_camel_case(params)
+  }
   class "Embed\n<b>Handles media embedding functionality for Tainacan.</b>" as Embed {
     -override_active : bool
     -aspect_ratios : array
@@ -416,15 +467,40 @@
     +add_css()
     +add_responsive_wrapper(html)
   }
-  class "Cli_Garbage_Collector\n<b>Handles WP-CLI commands for Tainacan garbage collection operations.</b>" as Cli_Garbage_Collector {
-    +__invoke(args, assoc_args)
-    -get_orphan_item_post_types()
-    -delete_items(dry_run, deep)
-    -delete_attachments(dry_run, deep)
-    -filesize_formatted(size)
-    -delete_terms_taxonomies(dry_run, deep)
-    -delete_metadata(dry_run, deep)
-    -delete_transients(dry_run)
+  class "Cli_Collection\n<b>Handles WP-CLI commands for Tainacan collections.</b>" as Cli_Collection {
+    -collection_repository : Collections
+    -items_repository : Items
+    -result_count : array
+    -dry_run : bool
+    +__construct()
+    +list()
+    +clean(args, assoc_args)
+    -delete_item(item, permanently)
+    -delete_attachments(item)
+  }
+  class "Search_Engine\n<b>Implements the default Tainacan search engine.</b>" as Search_Engine {
+    +logging : bool
+    +options : array
+    +ajax_request : bool
+    -query_instance : WP_Query
+    -taxonomies : array
+    -relationships : array
+    -metadata_ids : int[]
+    -is_tainacan_search : bool
+    -is_inner_query : bool
+    +__construct(ajax_query)
+    +search_hooks()
+    +get_search_terms()
+    +init_tainacan_search_vars()
+    -get_searchable_metadata(collection_id)
+    -get_searchable_taxonomies(metadata)
+    +get_where_to_title_and_content()
+    +get_where_to_term_taxonomies()
+    +get_where_to_postmeta()
+    +search_where(where, wp_query)
+    +distinct(query)
+    +relationships_join(join)
+    -get_default_sentence()
   }
   class "__Bulk_Edit\n<b>Bulk_Edit class handles bulk item edition</b>" as __Bulk_Edit {
     -meta_key : 
@@ -469,101 +545,53 @@
     +filter_check_items_request(response, request)
     {static} +get_exposer_urls(base_url)
   }
-  class "Async_Request\n<b>Abstract base class for asynchronous requests.</b>" as Async_Request {
-    #prefix : string
+  class "Cli\n<b>Handles WP-CLI command registration for Tainacan.</b>" as Cli {
+    -init()
+    +add_commands()
+  }
+  class "Background_Process_Base\n<b>Abstract base class for background processes in Tainacan.</b>" as Background_Process_Base {
     #action : string
-    #identifier : mixed
-    #data : array
+    #start_time : int
+    #cron_hook_identifier : mixed
+    #cron_interval_identifier : mixed
+    #cron_hook_check_identifier : string
+    #process_lock_in_time : string
+    #is_cron_dispatch : bool
+    #stale_process_timeout : int
+    #queue_lock_time : string
+    #cron_interval : string
     +__construct()
-    +data(data)
     +dispatch()
-    #get_query_args()
-    #get_query_url()
-    #get_post_args()
+    +push_to_queue(data)
+    +save()
+    +update(key, data)
+    +delete(key)
+    #generate_key(length)
     +maybe_handle()
-    {abstract} #handle()
-  }
-  class "Admin_Bar_Items\n<b>Handles WordPress admin bar items for Tainacan.</b>" as Admin_Bar_Items {
-    -init()
-    {static} -get_admin_bar_css()
-    +add_admin_bar_items_styles()
-    +add_admin_bar_items(admin_bar)
-  }
-  class "Background_Process_Heartbeat" as Background_Process_Heartbeat {
-    -init()
-    +bg_process_feedback(response, data)
-  }
-  class "Cli_Document\n<b>Handles WP-CLI commands for Tainacan document indexing operations.</b>" as Cli_Document {
-    -collection_repository : 
-    -items_repository : 
-    -result_count : 
-    -dry_run : 
-    +__construct()
-    +__invoke(args, assoc_args)
-    -index_item_all_collections()
-    -index_item(collection_id)
-    -index_content_document_item(item)
-  }
-  class "Logs_Wp_Posts_Migration\n<b>Handles migration of legacy Tainacan logs from wp_posts/wp_postmeta</b>" as Logs_Wp_Posts_Migration {
-    +count_pending()
-    +run_batch(batch_size)
-    +count_purgeable()
-    +purge_batch(batch_size)
-  }
-  class "Cli_Logs\n<b>Manages Tainacan activity log data migration from the legacy wp_posts structure.</b>" as Cli_Logs {
-    +migrate(args, assoc_args)
-    +purge_deprecated(args, assoc_args)
-  }
-  class "Cli_Move_Attachments\n<b>Handles WP-CLI commands for Tainacan attachment migration operations.</b>" as Cli_Move_Attachments {
-    -collections : 
-    -documents : 
-    +__invoke(args, assoc_args)
-    -is_item_attachment(att)
-    -is_document(attachment_id)
-    -get_collection(id)
-  }
-  class "Search_Engine\n<b>Implements the default Tainacan search engine.</b>" as Search_Engine {
-    +logging : bool
-    +options : array
-    +ajax_request : bool
-    -query_instance : WP_Query
-    -taxonomies : array
-    -relationships : array
-    -is_tainacan_search : bool
-    -is_inner_query : bool
-    +__construct(ajax_query)
-    +search_hooks()
-    +get_search_terms()
-    +init_tainacan_search_vars()
-    -get_searchable_taxonomies(collection_id)
-    +get_where_to_title_and_content()
-    +get_where_to_term_taxonomies()
-    +get_where_to_postmeta()
-    +search_where(where, wp_query)
-    +distinct(query)
-    +relationships_join(join)
-    -get_default_sentence()
-  }
-  class "Private_Files\n<b>Handles private file management for Tainacan.</b>" as Private_Files {
-    +dir_separator : string
-    #init()
-    +pre_tainacan_upload(blob, filename, post_id)
-    +post_tainacan_upload(attach_id, attach_data, post_id)
-    +pre_upload(file)
-    +post_upload(fileinfo)
-    +get_items_uploads_folder()
-    +get_private_folder_prefix()
-    +change_upload_dir(path)
-    +template_redirect()
-    +image_get_intermediate_size(data, post_id, size)
-    +wp_get_attachment_url(url, post_id)
-    +rename_item_and_collection_folder_path(obj, permanent_delete)
-    +bulk_edit(status, group, select_query, query)
-    {static} +add_htaccess_rules()
+    #is_queue_empty()
+    #is_process_running()
+    #lock_process()
+    #unlock_process()
+    #get_batch()
+    #handle()
+    #memory_exceeded()
+    #get_memory_limit()
+    #time_exceeded()
+    #complete()
+    +schedule_cron_healthcheck(schedules)
+    +handle_cron_healthcheck()
+    +handle_cron_healthcheck_check()
+    #utc_now()
+    #detect_and_cleanup_stale_processes()
+    +record_heartbeat()
+    #schedule_event()
+    #clear_scheduled_event()
+    +cancel_process()
+    {abstract} #task(item)
+    +debug(message)
   }
   Async_Request <|-- Background_Process_Base
   Background_Process_Base <|-- Background_Process
-  Cli_Logs ..> Logs_Wp_Posts_Migration
   Cli_Move_Attachments ..> Private_Files
   Cli_Move_Attachments ..> Theme_Helper
   Exposers_Handler ..> Mappers_Handler
@@ -578,12 +606,14 @@
   Pages ..> Theme_Helper
   Pages <|-- Admin
   Pages <|-- Dashboard
+  Pages <|-- Management_Tools
   Pages <|-- Mobile_App
   Pages <|-- Roles_Editor
   Pages <|-- Settings
   Pages <|-- System_Check
   Private_Files ..> Media
   Private_Files ..> Theme_Helper
+  Search_Engine ..> Media
   Settings ..> Gutenberg_Blocks
   Settings ..> Media
   System_Check ..> Private_Files

@@ -4,6 +4,25 @@ namespace Tainacan\Repositories;
 
 defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 
+/**
+ * DEPRECATED - NOT LOADED ANYMORE. Kept only for reference and will be removed.
+ *
+ * Legacy logs repository, which stored the activity logs as posts (post type
+ * 'tainacan-log') in the wp_posts/wp_postmeta tables. It was used as a fallback
+ * while the TAINACAN_USE_DEPRECATED_LOGS constant was supported.
+ *
+ * Logs are now always stored in the tainacan_logs table (see class-tainacan-logs.php).
+ * Legacy logs can be migrated with the "Legacy logs migration" Management Tool
+ * or with the `wp tainacan logs migrate` WP-CLI command.
+ *
+ * The early return below guarantees this file never declares a second
+ * Repositories\Logs class, even if it is included by mistake.
+ *
+ * @deprecated 1.5.0
+ */
+_deprecated_file( basename( __FILE__ ), '1.5.0', 'class-tainacan-logs.php' );
+return;
+
 use Tainacan\Entities;
 use Tainacan\Entities\Entity;
 
@@ -23,6 +42,7 @@ class Logs extends Repository {
 	private $current_diff = null;
 	private $current_deleting_entity;
 	private $current_action;
+	private $current_attachment_delete_log;
 
 	protected function init() {
 
@@ -462,7 +482,7 @@ class Logs extends Repository {
 
 		$old = new Entities\Item_Metadata_Entity($unsaved->get_item(), $unsaved->get_metadatum());
 
-		add_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, '__temporary_multivalue_separator']);
 
 		if ( $old instanceof Entities\Item_Metadata_Entity ) {
 			$diff['old'] = \explode($this->__temporary_multivalue_separator(''), $old->get_value_as_string());
@@ -470,7 +490,7 @@ class Logs extends Repository {
 
 		$diff['new'] = \explode($this->__temporary_multivalue_separator(''), $unsaved->get_value_as_string());
 
-		remove_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
+		remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, '__temporary_multivalue_separator']);
 
 		$diff = apply_filters( 'tainacan-entity-diff', $diff, $unsaved, $old );
 

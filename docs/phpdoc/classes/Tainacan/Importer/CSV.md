@@ -11,46 +11,74 @@
 classDiagram
     direction TB
     class CSV {
-        -collection_name : mixed
+        -items_repo : mixed
         +__construct(attributes)
-        +filter_multivalue_separator(separator)
-        +filter_hierarchy_separator(separator)
-        +process_item(item, metadata)
-        +output_header()
-        +output_footer()
+        +validate_options()
+        #open_tmp_file()
+        +set_option(key, value)
+        -get_csv_enclosure()
+        -read_csv_row(handle)
+        -read_header_row()
+        +get_source_metadata()
+        +get_source_file_name()
+        +get_source_special_fields()
+        +raw_source_metadata()
+        -find_mapped_column(headers, header)
+        -log_missing_mapped_columns(headers, mapping)
+        +process_item(index, collection_definition)
+        +after_inserted_item(inserted_item, collection_index)
+        +get_source_number_of_items()
+        +options_form()
+        -handle_encoding(string)
+        -handle_document(column_value, item_inserted)
+        -handle_thumbnail(column_value, item_inserted)
+        -handle_attachment(column_value, item_inserted)
+        -handle_item_status(status, item_inserted)
+        -handle_item_comment_status(comment_status, item_inserted)
+        -handle_item_author_id(author, item_inserted)
+        -handle_item_slug(slug, item_inserted)
+        -handle_item_id(values)
+        +insert(processed_item, collection_index)
+        -is_assoc(arr)
+        -deleteAllValuesCompoundItemMetadata(item, compoundMetadataID)
+        +is_empty_value(value)
+        -is_clear_value(value)
+        -insert_hierarchy(metadatum, values)
+        -describe_listed_column(raw_column)
+        -listed_header_names()
+        -mapped_header_name(header)
+        -merge_mapping_for_storage(collection_id, submitted)
+        +save_mapping(collection_id, mapping)
+        +get_mapping(collection_id)
+        +add_collection(collection)
         -get_collections_names()
         +get_output()
-        +options_form()
+        -delete_previous_document_imgs(item_id, item_document)
     }
-    class Exporter {
-        #id : identifier
-        #options : array
-        #default_options : array
-        #steps : array
+    class Importer {
+        -id : identifier
+        #tmp_file : string
+        #tmp_file_id : int
         #collections : array
-        -output_files : mixed
-        -mapping_accept : mixed
-        -send_email : mixed
-        #mapping_list : mixed
-        +mapping_selected : mixed
-        #accept_no_mapping : mixed
-        #transients : array
-        #abort : bool
-        #current_step : mixed
-        #in_step_count : mixed
-        #current_collection : mixed
-        #current_collection_item : mixed
-        #log : mixed
-        #error_log : mixed
-        #array_attributes : array
+        -options : array
+        #default_options : array
+        -accepts : mixed
+        #steps : array
+        -transients : array
+        -current_step : mixed
+        -in_step_count : mixed
+        -current_collection : mixed
+        -current_collection_item : mixed
+        -url : mixed
+        -log : mixed
+        -error_log : mixed
+        -abort : bool
+        -array_attributes : array
         +__construct(attributes)
-        +add_collection(collection)
-        +remove_collection(col_id)
-        +update_collection(index, collection_definition)
-        +update_current_collection(collection_definition)
-        +next_item()
-        +next_collection()
+        +_to_Array(short)
         +get_id()
+        +set_url(url)
+        +get_url()
         +get_current_step()
         +set_current_step(value)
         +get_in_step_count()
@@ -58,26 +86,37 @@ classDiagram
         +get_current_collection()
         +set_current_collection(value)
         +get_current_collection_item()
-        +get_step_length_items()
         +set_current_collection_item(value)
+        +get_tmp_file()
+        +set_tmp_file(filepath)
+        -resolve_allowed_tmp_file(filepath)
+        +get_tmp_file_id()
+        +set_tmp_file_id(id)
         +get_collections()
         +set_collections(value)
-        +get_current_collection_object()
         +get_options()
         +set_options(options)
-        +get_option(key)
         #set_default_options(options)
         +set_steps(steps)
         +get_steps()
-        #get_transients()
-        #set_transients(data)
+        -get_transients()
+        -set_transients(data)
+        +get_log()
+        +get_error_log()
+        +add_file(file)
+        +delete_source_file()
+        +add_log(message)
+        +add_error_log(message)
+        +add_collection(collection)
+        +remove_collection(col_id)
+        -upload_file(file_array)
+        +fetch_from_remote(url)
+        +get_option(key)
+        +add_import_method(method)
+        +remove_import_method(method)
         +add_transient(key, data)
         +delete_transient(key)
         +get_transient(key)
-        +get_log()
-        +get_error_log()
-        +add_log(message)
-        +add_error_log(message)
         +is_finished()
         #cancel_abort()
         #abort()
@@ -86,34 +125,20 @@ classDiagram
         +get_progress_value()
         #set_current_step_total(value)
         #set_step_total(step, value)
-        #next_step()
-        +_to_Array(short)
-        +get_current_mapper()
+        +get_source_metadata()
+        +get_source_number_of_items()
         +options_form()
-        +process_collections()
-        -process_header(current_collection_item, collection_definition)
-        +output_header()
-        -process_footer(current_collection_item, collection_definition)
-        +output_footer()
-        -get_items(index, collection_definition)
-        #get_mapped_metadata_slugs()
-        #map_item_metadata(item)
-        +add_new_file(key)
-        +append_to_file(key, data)
-        +set_accepted_mapping_methods(method, default_mapping, list)
-        +set_mapping_selected(mapping_selected)
-        +get_mapping_selected()
-        +set_send_email(email)
-        +get_send_email()
         +get_output()
-        +finished()
-        +begin_exporter()
-        +end_exporter()
-        -set_output_files(output_files)
-        #get_output_files()
+        +process_collections()
+        #next_item()
+        #next_collection()
+        #next_step()
+        +insert(processed_item, collection_index)
+        +after_inserted_item(insertedItem, collection_index)
         +run()
+        +create_new_metadata(metadata_description, collection_id, parent_id)
     }
-    Exporter <|-- CSV
+    Importer <|-- CSV
 ```
 
 ## Properties
@@ -139,6 +164,14 @@ public __construct(mixed $attributes = array()): mixed
 | Parameter     | Type      | Description |
 |---------------|-----------|-------------|
 | `$attributes` | **mixed** |             |
+
+***
+
+### validate_options
+
+```php
+public validate_options(): mixed
+```
 
 ***
 
@@ -174,6 +207,61 @@ public set_option(mixed $key, mixed $value): mixed
 |-----------|-----------|-------------|
 | `$key`    | **mixed** |             |
 | `$value`  | **mixed** |             |
+
+***
+
+### get_csv_enclosure
+
+Quote character passed to fgetcsv() and str_getcsv().
+
+```php
+private get_csv_enclosure(): string
+```
+
+An empty option keeps the usual double quote. fgetcsv() accepts only one
+byte, so any other length uses that double quote as well.
+
+***
+
+### read_csv_row
+
+Reads one CSV record. A quoted field may span more than one line.
+
+```php
+private read_csv_row(resource $handle): array|false
+```
+
+The escape argument is the historical backslash. Omitting it warns on
+PHP 8.4 and newer. An empty escape would stop treating "\" as an escape,
+which changes values such as a Windows path.
+
+fgetcsv() throws on PHP 8 when the delimiter is not one byte. Return
+false instead, so the caller logs an unreadable row and the import stops.
+
+**Parameters:**
+
+| Parameter | Type         | Description                                      |
+|-----------|--------------|--------------------------------------------------|
+| `$handle` | **resource** | File handle positioned at the start of a record. |
+
+***
+
+### read_header_row
+
+Reads the header row and converts each name with the file encoding option.
+
+```php
+private read_header_row(): array|false
+```
+
+Column names must go through the same conversion as cell values. A
+Windows-1252 header such as "Título" is not valid UTF-8, so the mapping
+response would otherwise store the sanitized "T?tulo" and the import
+would never match that column.
+
+**Return Value:**
+
+Header cells, or false when the file cannot be read.
 
 ***
 
@@ -215,6 +303,43 @@ returns all header including special
 ```php
 public raw_source_metadata(): mixed
 ```
+
+***
+
+### find_mapped_column
+
+Index of the file column a mapped header names, or null when it is absent.
+
+```php
+private find_mapped_column(array $headers, string|array $header): int|null
+```
+
+**Parameters:**
+
+| Parameter  | Type              | Description                                                   |
+|------------|-------------------|---------------------------------------------------------------|
+| `$headers` | **array**         | Header cells already converted to the file encoding.          |
+| `$header`  | **string\|array** | Mapped column name, or a compound map whose key is that name. |
+
+***
+
+### log_missing_mapped_columns
+
+Records each mapped column that is not in the file header.
+
+```php
+private log_missing_mapped_columns(array $headers, array $mapping): mixed
+```
+
+The header does not change between rows. Call this for the first row only,
+and before a short row returns, so a bad match is not lost for the whole file.
+
+**Parameters:**
+
+| Parameter  | Type      | Description                                          |
+|------------|-----------|------------------------------------------------------|
+| `$headers` | **array** | Header cells already converted to the file encoding. |
+| `$mapping` | **array** | Metadatum id => source header.                       |
 
 ***
 
@@ -346,21 +471,10 @@ private handle_attachment(mixed $column_value, mixed $item_inserted): mixed
 
 ***
 
-### handle_enclosure
-
-```php
-private handle_enclosure(mixed& $file): mixed
-```
-
-**Parameters:**
-
-| Parameter | Type      | Description                    |
-|-----------|-----------|--------------------------------|
-| `$file`   | **mixed** | resource the csv file uploaded |
-
-***
-
 ### handle_item_status
+
+Sets the item status. Accepts any non-internal registered post status
+(so `trash`, `auto-draft`, `inherit`, etc. are rejected); anything else falls back to `draft`.
 
 ```php
 private handle_item_status(mixed $status, mixed $item_inserted): mixed
@@ -529,6 +643,86 @@ private insert_hierarchy(mixed $metadatum, mixed $values): bool|array
 **Return Value:**
 
 empty with no category or array with IDs
+
+***
+
+### describe_listed_column
+
+Column label the mapping screen lists for one header cell.
+
+```php
+private describe_listed_column(string $raw_column): array{label: string, children: string|null}|null
+```
+
+Special columns are not listed. A compound header is listed under the
+parent key the mapping stores (`Name|compound`, plus `|display_*` when
+the cell has that suffix), not under the raw `name|compound(...)` text.
+
+**Parameters:**
+
+| Parameter     | Type       | Description                            |
+|---------------|------------|----------------------------------------|
+| `$raw_column` | **string** | Header cell after encoding conversion. |
+
+**Return Value:**
+
+Null for a special column.
+
+***
+
+### listed_header_names
+
+Header labels the mapping screen lists for the current file.
+
+```php
+private listed_header_names(): string[]|null
+```
+
+Null means the file could not be read. An empty list means it was read
+and has no regular columns, for example only special_* headers.
+
+***
+
+### mapped_header_name
+
+Source header a stored or submitted mapping value points at.
+
+```php
+private mapped_header_name(string|array $header): string|null
+```
+
+**Parameters:**
+
+| Parameter | Type              | Description                                            |
+|-----------|-------------------|--------------------------------------------------------|
+| `$header` | **string\|array** | Column name, or a compound map whose key is that name. |
+
+***
+
+### merge_mapping_for_storage
+
+Saved mapping to keep after this file's submission.
+
+```php
+private merge_mapping_for_storage(int $collection_id, array $submitted): array|null
+```
+
+Columns this file lists are taken from the submission, including a
+column the user cleared. Columns the screen did not list stay as they
+were, unless this submission assigns that same metadatum to a column
+it did list. The value returned here is stored only. The import run
+keeps using the submission.
+
+**Parameters:**
+
+| Parameter        | Type      | Description                                      |
+|------------------|-----------|--------------------------------------------------|
+| `$collection_id` | **int**   | Collection the mapping belongs to.               |
+| `$submitted`     | **array** | Metadatum id => source header sent for this run. |
+
+**Return Value:**
+
+Null when the file cannot be read, so the stored map is left as it is.
 
 ***
 

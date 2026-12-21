@@ -90,17 +90,10 @@
             <b-field 
                     id="collection-page-search"
                     class="header-item">
-                <b-input 
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchCollections()"
-                        @icon-right-click="searchCollections()" />
+                        :searching="isLoading"
+                        @search="searchCollections" />
             </b-field>
 
             <!-- Collection Taxonomies, if available -->
@@ -313,7 +306,8 @@
                         <a
                                 :id="'collections-status-tab-' + statusOption.slug"
                                 v-tooltip="{
-                                    content: $i18n.getWithVariables('info_%s_tab_' + statusOption.slug,[$i18n.get('collections')]),
+                                    content: $i18n.getEntityStatusTabTooltip('collections', statusOption.slug),
+                                    disabled: $i18n.getEntityStatusTabTooltip('collections', statusOption.slug) === '',
                                     autoHide: true,
                                     placement: 'auto',
                                     popperClass: ['tainacan-tooltip', 'tooltip']
@@ -480,12 +474,15 @@
 import CollectionsList from '../../components/lists/collections-list.vue';
 import AvailableImportersModal from '../../components/modals/available-importers-modal.vue';
 import CollectionCreationModal from '../../components/modals/collection-creation-modal.vue';
+import TextualSearchInput from '../../components/other/textual-search-input.vue';
+import { CancelToken, isCancel } from '../../js/axios/axios';
 import { mapActions, mapGetters } from 'vuex';
 
 export default {
     name: 'CollectionsPage',
     components: {
-        CollectionsList
+        CollectionsList,
+        TextualSearchInput
     },
     data(){
         return {
@@ -508,7 +505,8 @@ export default {
                 { label: this.$i18n.get('label_modification_date'), value: 'modified' }
             ],
             maxCollectionsPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96,
-            repositoryCollectionsURL: tainacan_plugin.theme_collection_list_url
+            repositoryCollectionsURL: tainacan_plugin.theme_collection_list_url,
+            searchCancel: undefined
         }
     },
     computed: {
@@ -684,6 +682,13 @@ export default {
         loadCollections() {
             this.cleanCollections();
             this.isLoading = true;
+
+            if ( this.searchCancel != undefined )
+                this.searchCancel.cancel( 'Collections search canceled.' );
+
+            const source = CancelToken.source();
+            this.searchCancel = source;
+
             this.fetchCollections({ 
                 page: this.page, 
                 collectionsPerPage: this.collectionsPerPage,
@@ -693,13 +698,17 @@ export default {
                 orderby: this.orderBy,
                 search: this.searchQuery,
                 collectionTaxonomies: this.collectionTaxonomies,
-                authorid: this.authorFilter === 'current-author' && tainacan_user.data && tainacan_user.data.ID ? tainacan_user.data.ID : ''
+                authorid: this.authorFilter === 'current-author' && tainacan_user.data && tainacan_user.data.ID ? tainacan_user.data.ID : '',
+                cancelToken: source.token
             })
             .then((res) => {
                 this.isLoading = false;
                 this.totalCollections = res.total;
             }) 
-            .catch(() => {
+            .catch((error) => {
+                if ( isCancel( error ) )
+                    return;
+
                 this.isLoading = false;
             });
         },
@@ -736,7 +745,10 @@ export default {
                 }
             });
         },
-        searchCollections() {
+        searchCollections(query) {
+            if ( typeof query === 'string' )
+                this.searchQuery = query;
+
             this.page = 1;
             this.loadCollections();
         },

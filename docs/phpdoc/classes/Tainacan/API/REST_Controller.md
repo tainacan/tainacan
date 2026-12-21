@@ -24,8 +24,11 @@ classDiagram
         #prepare_filters(request)
         #get_minimum_safe_perpage()
         +add_support_to_tax_query_like(args)
-        #sanitize_value(value)
+        #sanitize_value(value, remove_links)
+        -get_query_value_sanitizer(mapped, clause)
         -prepare_meta(mapped, request, query, mapped_v, args)
+        -sanitize_date_query_value(key, value)
+        -sanitize_tax_query_value(key, value)
         #contains_array(array, query)
         +get_fetch_only_param()
         +get_wp_query_params()
@@ -41,6 +44,15 @@ classDiagram
         #prepare_paginated_response(data, total, total_pages, per_page, response)
     }
 ```
+
+## Constants
+
+| Constant                       | Visibility | Type | Value                                                                                                                   |
+|--------------------------------|------------|------|-------------------------------------------------------------------------------------------------------------------------|
+| `DATE_QUERY_COLUMNS`           | public     |      | ['post_date', 'post_date_gmt', 'post_modified', 'post_modified_gmt']                                                    |
+| `DATE_QUERY_COMPARE_OPERATORS` | public     |      | ['=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'BETWEEN', 'NOT BETWEEN', 'EXISTS', 'NOT EXISTS'] |
+| `TAX_QUERY_OPERATORS`          | public     |      | ['IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS', 'LIKE', 'NOT LIKE']                                                     |
+| `QUERY_RELATIONS`              | public     |      | ['AND', 'OR']                                                                                                           |
 
 ## Methods
 
@@ -152,15 +164,35 @@ public add_support_to_tax_query_like(mixed $args): mixed
 
 ### sanitize_value
 
+Sanitize query values as post HTML. Anchor tags are removed unless the field stores rich text.
+
 ```php
-protected sanitize_value(mixed $value): mixed
+protected sanitize_value(mixed $value, bool $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type      | Description |
-|-----------|-----------|-------------|
-| `$value`  | **mixed** |             |
+| Parameter       | Type      | Description                          |
+|-----------------|-----------|--------------------------------------|
+| `$value`        | **mixed** | Value to sanitize.                   |
+| `$remove_links` | **bool**  | Whether anchor tags must be removed. |
+
+***
+
+### get_query_value_sanitizer
+
+Keep anchors in a query value only when the targeted metadata type allows them.
+
+```php
+private get_query_value_sanitizer(string $mapped, array $clause): \Closure
+```
+
+**Parameters:**
+
+| Parameter | Type       | Description           |
+|-----------|------------|-----------------------|
+| `$mapped` | **string** | Query parameter name. |
+| `$clause` | **array**  | Query clause.         |
 
 ***
 
@@ -183,6 +215,50 @@ private prepare_meta(mixed $mapped, mixed $request, mixed $query, mixed $mapped_
 **Throws:**
 
 - [`Exception`](../../Exception)
+
+***
+
+### sanitize_date_query_value
+
+Restrict a date query clause value to the types WP_Date_Query expects, so no key
+can carry a nested sub-query (and its unsanitized 'relation') into the SQL.
+
+```php
+private sanitize_date_query_value(string $key, mixed $value): mixed|null
+```
+
+**Parameters:**
+
+| Parameter | Type       | Description                                  |
+|-----------|------------|----------------------------------------------|
+| `$key`    | **string** | Date query key (year, before, compare, ...). |
+| `$value`  | **mixed**  | Value sent in the request.                   |
+
+**Return Value:**
+
+The sanitized value, or null to drop the key.
+
+***
+
+### sanitize_tax_query_value
+
+Restrict a tax_query clause 'operator'/'relation' to a known allowlist, so an array value
+(which would fatal in WP_Tax_Query's strtoupper()) never reaches the query.
+
+```php
+private sanitize_tax_query_value(string $key, mixed $value): string|null
+```
+
+**Parameters:**
+
+| Parameter | Type       | Description                               |
+|-----------|------------|-------------------------------------------|
+| `$key`    | **string** | Tax query key ('operator' or 'relation'). |
+| `$value`  | **mixed**  | Value sent in the request.                |
+
+**Return Value:**
+
+The uppercased value if allowed, or null to drop the key.
 
 ***
 

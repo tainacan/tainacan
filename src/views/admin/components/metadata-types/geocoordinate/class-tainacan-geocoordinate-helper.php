@@ -81,6 +81,10 @@ class GeoCoordinate_Helper {
 					if ( !isset($params['point'], $params['distance']) ) {
 						break;
 					}
+					// point/distance reach explode()/floatval(); an array value would fatal (TypeError).
+					if ( !is_string($params['point']) || !is_scalar($params['distance']) ) {
+						break;
+					}
 					$point_parts = explode(',', $params['point'], 2);
 					if ( count($point_parts) !== 2 || !is_numeric(trim($point_parts[0])) || !is_numeric(trim($point_parts[1])) ) {
 						break;
@@ -96,6 +100,10 @@ class GeoCoordinate_Helper {
 					break;
 				case 'CONTAINS':
 					if ( !isset($params['polygon']) ) {
+						break;
+					}
+					// polygon reaches explode(); an array value would fatal (TypeError).
+					if ( !is_string($params['polygon']) ) {
 						break;
 					}
 					$polygon = $params['polygon'];

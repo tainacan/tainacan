@@ -19,6 +19,7 @@ classDiagram
         +get_form_labels()
         +validate_options(metadatum)
         +get_value_as_html(item_metadata)
+        +get_value_as_string(item_metadata)
     }
 ```
 
@@ -104,6 +105,22 @@ Get the value as a HTML string
 
 ```php
 public get_value_as_html(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
+### get_value_as_string
+
+Display names joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
 ```
 
 **Parameters:**
@@ -530,6 +547,16 @@ public set_manage_multiple_input(mixed $manage_multiple_input): mixed
 | Parameter                | Type      | Description |
 |--------------------------|-----------|-------------|
 | `$manage_multiple_input` | **mixed** |             |
+
+***
+
+### allows_links
+
+Whether stored values and queries for this type may keep anchor tags.
+
+```php
+public allows_links(): bool
+```
 
 ***
 

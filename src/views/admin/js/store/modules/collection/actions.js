@@ -1,5 +1,6 @@
-import axios from '../../../axios';
+import axios from '../../../axios/axios';
 import qs from 'qs';
+import { statusHelper } from '../../../admin-utilities';
 
 // THE ITEMS SEARCH
 /**
@@ -44,10 +45,11 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
             )
                 hasFiltered = true;
 
-            // Admin default tab should load publish, private, pending and draft statuses
+            // Admin default tab should load the statuses Tainacan lists and counts.
             if (!isOnTheme && !postQueries.status) {
-                postQueries.status = 'publish,private,pending,draft';
-                dispatch('search/setStatus', 'publish,private,pending,draft', { root: true });
+                const managedStatuses = statusHelper.getManagedItemStatusesQuery();
+                postQueries.status = managedStatuses;
+                dispatch('search/setStatus', managedStatuses, { root: true });
             }
 
             // Guarantees at least status is passed in case none is found
@@ -159,7 +161,7 @@ export const deleteItem = ({ commit }, { itemId, isPermanently }) => {
  * Dispatches `collection/fetchCollections`.
  * @returns {*} Action result.
  */
-export const fetchCollections = ({commit} , { page, collectionsPerPage, status, contextEdit, order, orderby, search, collectionTaxonomies, authorid }) => {
+export const fetchCollections = ({commit} , { page, collectionsPerPage, status, contextEdit, order, orderby, search, collectionTaxonomies, authorid, cancelToken }) => {
     
     return new Promise((resolve, reject) => {
         let endpoint = '/collections?paged='+page+'&perpage='+collectionsPerPage;
@@ -203,7 +205,9 @@ export const fetchCollections = ({commit} , { page, collectionsPerPage, status, 
         if (authorid != '' && authorid != undefined)
             endpoint = endpoint + '&authorid=' + authorid;
 
-        axios.tainacanApi.get(endpoint)
+        const requestConfig = cancelToken ? { cancelToken } : undefined;
+
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let collections = res.data;
                 commit('setCollections', collections);
@@ -275,7 +279,7 @@ export const fetchCollection = ({ commit, }, id) => {
  */
 export const fetchCollectionBasics = ({ commit }, {collectionId, isContextEdit }) => {
     return new Promise((resolve, reject) => { 
-        let endpoint = '/collections/' + collectionId + '?fetch_only=name,url,status,item_publication_label,allow_comments,allow_item_slug_editing,allow_item_author_editing,hide_items_thumbnail_on_lists,item_enabled_document_types,item_document_label,item_thumbnail_label,item_enable_thumbnail,item_attachment_label,item_enable_attachments,item_enable_metadata_focus_mode,item_enable_metadata_required_filter,item_enable_metadata_searchbar,item_enable_metadata_collapses,item_enable_metadata_enumeration,item_enable_document_content_editing,metadata_section_order';
+        let endpoint = '/collections/' + collectionId + '?fetch_only=name,url,status,item_publication_label,allow_comments,allow_item_slug_editing,allow_item_author_editing,hide_items_thumbnail_on_lists,item_enabled_document_types,item_require_document,item_document_label,item_thumbnail_label,item_enable_thumbnail,item_attachment_label,item_enable_attachments,item_enable_metadata_focus_mode,item_enable_metadata_required_filter,item_enable_metadata_searchbar,item_enable_metadata_collapses,item_enable_metadata_enumeration,item_enable_document_content_editing,metadata_section_order';
         
         if (isContextEdit)
             endpoint += '&context=edit';
@@ -358,7 +362,7 @@ export const fetchCollectionForExposer = ({}, collectionId) => {
  */
 export const fetchCollectionForItemSubmission = ({}, collectionId) => {
     return new Promise((resolve, reject) => { 
-        let endpoint = '/collections/' + collectionId + '?fetch_only=name,allows_submission,submission_use_recaptcha,item_enable_metadata_enumeration,metadata_section_order';
+        let endpoint = '/collections/' + collectionId + '?fetch_only=name,allows_submission,submission_use_recaptcha,item_require_document,item_enable_metadata_enumeration,metadata_section_order';
         axios.tainacanApi.get(endpoint)
         .then(res => {
             resolve( res.data );
@@ -406,7 +410,7 @@ export const updateCollection = ({ commit }, { collection_id, collection }) => {
             commit('setCollection', collection);
             resolve( collection );
         }).catch( error => { 
-            reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+            reject(error);
         });
 
     });
@@ -464,9 +468,7 @@ export const setItems = ({ commit }, items ) => {
  */
 export const sendAttachment = ( { commit }, { collection_id, file }) => {
     return new Promise(( resolve, reject ) => {
-        axios.wpApi.post('/media/?post=' + collection_id, file, {
-            headers: { 'Content-Disposition': 'attachment; filename=' + file.name }
-        })
+        axios.uploadMediaFile({ file, postId: collection_id })
             .then( res => {
                 let attachment = res.data;
                 commit('setSingleAttachment', attachment);
@@ -578,9 +580,7 @@ export const fetchPage = ({}, pageId ) => {
  */
 export const sendFile = ( { commit }, {itemId, file } ) => {
     return new Promise(( resolve, reject ) => {
-        axios.wpApi.post('/media/?post=' + itemId, file, {
-            headers: { 'Content-Disposition': 'attachment; filename=' + file.name },
-        })
+        axios.uploadMediaFile({ file, postId: itemId })
             .then( res => {
                 let file = res.data;
                 commit('setSingleFile', file);

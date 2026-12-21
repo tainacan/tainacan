@@ -3,16 +3,6 @@
 namespace Tainacan\Repositories;
 
 defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
-/**
- * Temporary fallback for sites that cannot run the WP-CLI log migration command.
- * The TAINACAN_USE_DEPRECATED_LOGS constant must be manually defined in wp-config.php to enable this behavior.
- * This block will be removed in future versions once legacy support is discontinued.
- * 
- */ 
-if (!defined('TAINACAN_USE_DEPRECATED_LOGS') || TAINACAN_USE_DEPRECATED_LOGS !== false) {
-    require_once __DIR__ . '/class-tainacan-logs-deprecated.php';
-    return;
-}
 
 use Tainacan\Entities;
 use Tainacan\Entities\Entity;
@@ -32,6 +22,7 @@ class Logs extends Repository {
 	private $current_diff = null;
 	private $current_deleting_entity;
 	private $current_action;
+	private $current_attachment_delete_log;
 
 	protected function init() {
 
@@ -758,7 +749,7 @@ class Logs extends Repository {
 
 		$old = new Entities\Item_Metadata_Entity($unsaved->get_item(), $unsaved->get_metadatum());
 
-		add_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
+		add_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, '__temporary_multivalue_separator']);
 
 		if ( $old instanceof Entities\Item_Metadata_Entity ) {
 			$diff['old'] = \explode($this->__temporary_multivalue_separator(''), (string) $old->get_value_as_string());
@@ -766,7 +757,7 @@ class Logs extends Repository {
 
 		$diff['new'] = \explode($this->__temporary_multivalue_separator(''), (string) $unsaved->get_value_as_string());
 
-		remove_filter('tainacan-item-metadata-get-multivalue-separator', [$this, '__temporary_multivalue_separator']);
+		remove_filter('tainacan-item-metadata-get-multivalue-separator-as-string', [$this, '__temporary_multivalue_separator']);
 
 		$diff = apply_filters( 'tainacan-entity-diff', $diff, $unsaved, $old );
 

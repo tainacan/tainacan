@@ -15,8 +15,8 @@ classDiagram
     class Entity {
         #repository : Repository
         -errors : array
-        #post_type : string|false
-        #capability_type : string|false
+        #post_type : string
+        #capability_type : string
         +WP_Post : WP_Post
         -validated : bool
         +cap : object
@@ -177,6 +177,50 @@ The HTML representation of the value, containing one or multiple terms, separate
 
 ***
 
+### get_value_as_string
+
+Term names, with the hierarchy path when it is shown, joined by the plain multivalue separator.
+
+```php
+public get_value_as_string(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): string
+```
+
+**Parameters:**
+
+| Parameter        | Type                                        | Description |
+|------------------|---------------------------------------------|-------------|
+| `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
+### resolve_term
+
+```php
+private resolve_term(mixed $term): mixed
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description             |
+|-----------|-----------|-------------------------|
+| `$term`   | **mixed** | Term entity or term id. |
+
+***
+
+### get_term_hierarchy_string
+
+```php
+private get_term_hierarchy_string(\Tainacan\Entities\Term $term): string
+```
+
+**Parameters:**
+
+| Parameter | Type                        | Description |
+|-----------|-----------------------------|-------------|
+| `$term`   | **\Tainacan\Entities\Term** |             |
+
+***
+
 ### render_terms_flat_list
 
 Renders a flat <ul><li> list of the given terms only (no ancestors, no nesting).
@@ -254,30 +298,30 @@ HTML fragment.
 ### get_term_hierarchy_html
 
 ```php
-private get_term_hierarchy_html(\Tainacan\Entities\Term $term, \Tainacan\Entities\Item $item = null): mixed
+private get_term_hierarchy_html(\Tainacan\Entities\Term $term, ?\Tainacan\Entities\Item $item = null): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type                        | Description |
-|-----------|-----------------------------|-------------|
-| `$term`   | **\Tainacan\Entities\Term** |             |
-| `$item`   | **\Tainacan\Entities\Item** |             |
+| Parameter | Type                         | Description |
+|-----------|------------------------------|-------------|
+| `$term`   | **\Tainacan\Entities\Term**  |             |
+| `$item`   | **?\Tainacan\Entities\Item** |             |
 
 ***
 
 ### term_to_html
 
 ```php
-private term_to_html(mixed $term, \Tainacan\Entities\Item $item = null): mixed
+private term_to_html(mixed $term, ?\Tainacan\Entities\Item $item = null): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type                        | Description |
-|-----------|-----------------------------|-------------|
-| `$term`   | **mixed**                   |             |
-| `$item`   | **\Tainacan\Entities\Item** |             |
+| Parameter | Type                         | Description |
+|-----------|------------------------------|-------------|
+| `$term`   | **mixed**                    |             |
+| `$item`   | **?\Tainacan\Entities\Item** |             |
 
 ***
 
@@ -733,6 +777,16 @@ public set_manage_multiple_input(mixed $manage_multiple_input): mixed
 | Parameter                | Type      | Description |
 |--------------------------|-----------|-------------|
 | `$manage_multiple_input` | **mixed** |             |
+
+***
+
+### allows_links
+
+Whether stored values and queries for this type may keep anchor tags.
+
+```php
+public allows_links(): bool
+```
 
 ***
 

@@ -529,6 +529,22 @@ class Item extends Entity {
 			$is_valid = false;
 		}
 
+		$collection = $this->get_collection();
+		if ( $collection && $collection->get_item_require_document() === 'yes' ) {
+			// A document can only be required if the collection allows at least one document type.
+			$enabled_document_types = array_filter(
+				(array) $collection->get_item_enabled_document_types(),
+				function ( $document_type ) {
+					return isset( $document_type['enabled'] ) && $document_type['enabled'] === 'yes';
+				}
+			);
+
+			if ( ! empty( $enabled_document_types ) && ( $this->get_document_type() === 'empty' || empty( $this->get_document() ) ) ) {
+				$this->add_error( 'document', __( 'The document is required', 'tainacan' ) );
+				$is_valid = false;
+			}
+		}
+
 		$arrayItemMetadata = $this->get_metadata(['parent'=>'any', 'include_control_metadata_types' => 'true']);
 		if ( $arrayItemMetadata ) {
 			foreach ( $arrayItemMetadata as $itemMetadata ) {
@@ -977,7 +993,19 @@ class Item extends Entity {
 				$output .= $embed;
 			}
 		}
-		return apply_filters("tainacan-item-get-attachment-as-html", wp_kses($output, wp_kses_allowed_html('tainacan_content')), $img_size, $this);
+		/**
+		 * Filters the rendered attachment, allowing integrations to identify the file.
+		 *
+		 * The returned HTML is printed as-is. wp_kses() runs only on the default HTML,
+		 * before this filter, so a callback that returns HTML is responsible for escaping it.
+		 *
+		 * @param string $output     Attachment HTML.
+		 * @param string $img_size   Requested image size.
+		 * @param Item   $item       Item containing the attachment.
+		 * @param int    $attachment Attachment ID, cast to int. 0 if the value is not numeric
+		 *                           (the document path passes post meta, which is a string).
+		 */
+		return apply_filters("tainacan-item-get-attachment-as-html", wp_kses($output, wp_kses_allowed_html('tainacan_content')), $img_size, $this, (int) $attachment);
 
 	}
 
@@ -1244,30 +1272,11 @@ class Item extends Entity {
 			$rules = $metadata_section->get_conditional_section_rules();
 
 			if ( !empty($rules) ) {
-				foreach ( $rules as $meta_id => $meta_values_conditional ) {
-					$meta_values = [];
+				foreach ( $rules as $meta_id => $rule_values ) {
 					$metadatum = new \Tainacan\Entities\Metadatum($meta_id);
-					$metadatum_type = $metadatum->get_metadata_type_object();
+					$item_metadata = new \Tainacan\Entities\Item_Metadata_Entity($this, $metadatum);
 
-					if ( $metadatum_type->get_primitive_type() == 'term' ) {
-						$item_metadata = new \Tainacan\Entities\Item_Metadata_Entity($this, $metadatum);
-						
-						if ( $metadatum->is_multiple() )  {
-							$term_values = $item_metadata->get_value();
-							$meta_values = array_map(function($term) {
-								return $term->get_id();
-							}, $term_values);
-						} else {
-							$term_values = $item_metadata->get_value();
-							$meta_values = empty($term_values) ? [] : [ $term_values->get_id() ];
-						}
-
-					} else {
-						$item_id = $this->get_id();
-						$meta_values = get_post_meta( $item_id, $meta_id );
-					}
-
-					if ( !array_intersect($meta_values, $meta_values_conditional) )
+					if ( ! $item_metadata->matches_conditional_values( $rule_values ) )
 						return $return;
 				}
 			}

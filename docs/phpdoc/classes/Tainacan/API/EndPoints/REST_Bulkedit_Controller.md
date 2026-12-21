@@ -24,6 +24,7 @@ classDiagram
         +bulk_edit_permissions_check(request)
         +create_item(request)
         +set_status(request)
+        +recover_unmanaged_status(request)
         +trash_items(request)
         +untrash_items(request)
         +delete_items(request)
@@ -140,6 +141,22 @@ public set_status(mixed $request): mixed
 | Parameter  | Type      | Description |
 |------------|-----------|-------------|
 | `$request` | **mixed** |             |
+
+***
+
+### recover_unmanaged_status
+
+Queue a bulk edit that moves items in statuses Tainacan does not list to draft.
+
+```php
+public recover_unmanaged_status(\WP_REST_Request $request): \WP_REST_Response
+```
+
+**Parameters:**
+
+| Parameter  | Type                 | Description |
+|------------|----------------------|-------------|
+| `$request` | **\WP_REST_Request** |             |
 
 ***
 
@@ -534,15 +551,18 @@ public add_support_to_tax_query_like(mixed $args): mixed
 
 ### sanitize_value
 
+Sanitize query values as post HTML. Anchor tags are removed unless the field stores rich text.
+
 ```php
-protected sanitize_value(mixed $value): mixed
+protected sanitize_value(mixed $value, bool $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type      | Description |
-|-----------|-----------|-------------|
-| `$value`  | **mixed** |             |
+| Parameter       | Type      | Description                          |
+|-----------------|-----------|--------------------------------------|
+| `$value`        | **mixed** | Value to sanitize.                   |
+| `$remove_links` | **bool**  | Whether anchor tags must be removed. |
 
 ***
 

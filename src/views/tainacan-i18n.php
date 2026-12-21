@@ -268,6 +268,7 @@ return apply_filters( 'tainacan-i18n', [
 	'label_disabled'                                 => __( 'Disabled', 'tainacan' ),
 	'label_creation'                                 => __( 'Creation', 'tainacan' ),
 	'label_creation_date'                            => __( 'Creation date', 'tainacan' ),
+	'label_relevance'                                => __( 'Relevance', 'tainacan' ),
 	'label_modification_date'                        => __( 'Modification date', 'tainacan' ),
 	'label_collection_items'                         => __( 'Collection Items', 'tainacan' ),
 	'label_collection_metadata'                      => __( 'Collection Metadata', 'tainacan' ),
@@ -827,10 +828,13 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_search'                             => __( 'Search', 'tainacan' ),
 	/* translators: Search box placeholder when results update on Enter key */
 	'instruction_search_and_press_enter'             => __( 'Type and press Enter...', 'tainacan' ),
+	/* translators: Search box placeholder when results update while typing */
+	'instruction_type_to_search'                     => __( 'Type to search...', 'tainacan' ),
 	'instruction_select_a_target_collection'         => __( 'Select a target collection.', 'tainacan' ),
 	'instruction_select_a_mapper'                    => __( 'Select a mapper', 'tainacan' ),
 	'instruction_select_an_importer_type'            => __( 'Select an importer from the options below:', 'tainacan' ),
 	'instruction_drop_file_or_click_to_upload'       => __( 'Drop your source file or click here to upload.', 'tainacan' ),
+	'instruction_drop_file_to_set_document'          => __( 'Drop the file here to set it as the item document.', 'tainacan' ),
 	'instruction_select_metadatum_type'              => __( 'Select a metadatum type', 'tainacan' ),
 	'instruction_configure_new_metadatum'            => __( 'Configure new metadatum', 'tainacan' ),
 	'instruction_configure_the_metadatum'            => __( 'Configure the metadatum', 'tainacan' ),
@@ -870,6 +874,8 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_click_to_see_%s_child_term'	 	 => __( 'Click to see %s child term', 'tainacan'),
 	'instruction_click_to_load_filter'				 => __( 'Click to load the filter', 'tainacan' ),
 	'instruction_collection_description'			 => __( 'Enter the collection description here...', 'tainacan' ),
+	'instruction_rich_text_editor_toolbar_shortcut'		 => __( 'Keyboard: press Alt+F10 (Option+F10) to access the editor toolbar.', 'tainacan' ),
+	'instruction_rich_text_editor_toolbar_shortcut_screen_reader' => __( 'Formatted text editor keyboard instructions: press Alt+F10 (Option+F10) to access the toolbar. Use arrow keys to move between toolbar controls and Tab to move between toolbar groups.', 'tainacan' ),
 	'instruction_collection_name'					 => __( 'Enter the collection name here...', 'tainacan' ),
 	'instruction_click_to_easily_see'				 => __( 'Click to easily see', 'tainacan' ),
 	'instruction_create_item_select_status'		 	 => __( 'Select a status for the item visiblity on the site. Remember, whichever you select will still be restricted by the collection status as well.', 'tainacan' ),
@@ -969,6 +975,17 @@ return apply_filters( 'tainacan-i18n', [
 	'info_item_deleted'                              => __( 'Item deleted.', 'tainacan' ),
 	'info_taxonomy_deleted'                          => __( 'Taxonomy deleted', 'tainacan' ),
 	'info_warning_attachment_delete'                 => __( 'Do you really want to delete this attachment?', 'tainacan' ),
+	'info_warning_document_replace'                  => __( 'This item already has a document. Do you really want to replace it with the dropped file?', 'tainacan' ),
+	'info_warning_only_first_file_used_as_document'  => __( 'Only one file can be the item document. The first dropped file was used.', 'tainacan' ),
+	'info_uploading_document'                        => __( 'Uploading document', 'tainacan' ),
+	'info_warning_document_upload_in_progress'       => __( 'The item document is still being uploaded. Please wait until it finishes before leaving or saving this item.', 'tainacan' ),
+	'info_warning_document_replace_pending'          => __( 'Please finish or cancel replacing the document before leaving or saving this item.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_empty_file_%s'                => __( '"%s" is empty. Please try another file.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_file_too_big_%s'              => __( '"%s" exceeds the maximum upload size for this site.', 'tainacan' ),
+	/* translators: %s is the file name */
+	'info_error_upload_file_type_not_allowed_%s'     => __( 'Sorry, you are not allowed to upload "%s" because of its file type.', 'tainacan' ),
 	/* translators: %s is the collection name */
 	'info_warning_collection_delete_%s'              => __( 'Do you really want to permanently delete the collection "%s"?', 'tainacan' ),
 	/* translators: %s is the collection name */
@@ -1089,6 +1106,12 @@ return apply_filters( 'tainacan-i18n', [
 	'info_editing_items_in_bulk'                     => __( 'Bulk edit items', 'tainacan' ),
 	'info_by_inner'                                  => __( 'by', 'tainacan' ),
 	'info_bulk_edit_process_added'				 	 => __( 'Bulk edit added to process queue.', 'tainacan' ),
+	/* translators: %s is the unrecognized status, for example `empty` */
+	'info_unmanaged_item_status_one_%s'              => __( '1 item in this collection is in a status Tainacan does not recognize (%s).', 'tainacan' ),
+	/* translators: 1: number of items, 2: unrecognized statuses, for example `empty` */
+	'info_unmanaged_item_status_%1$s_%2$s'           => __( '%1$s items in this collection are in a status Tainacan does not recognize (%2$s).', 'tainacan' ),
+	'label_move_unmanaged_items_to_draft'            => __( 'Move to draft', 'tainacan' ),
+	'info_confirm_move_unmanaged_items_to_draft'     => __( 'These items will be moved to draft so you can review them.', 'tainacan' ),
 	'info_no_parent_term_found'                      => __( 'No valid parent term was found with this name.', 'tainacan' ),
 	'info_warning_changing_parent_term'              => __( 'Warning! Changing parent term will reload the terms list, thus unchecking any selection.', 'tainacan' ),
 	'info_warning_selected_items_remove_from_trash'  => __( 'Do you really want to remove from trash the selected items?', 'tainacan' ),
@@ -1243,6 +1266,9 @@ return apply_filters( 'tainacan-i18n', [
 	'info_thumbnail_alt_ai_decorative'               => __( 'The image was identified as decorative. Alternative text was cleared.', 'tainacan' ),
 	/* translators: %s: maximum document content size in kilobytes */
 	'info_document_content_index_truncated_%s'    => __( 'The document content exceeded the maximum size (%s characters) and was truncated.', 'tainacan' ),
+	'info_collection_key_disabled_by_multiple'       => __( 'Cannot be enabled when multiple values are allowed.', 'tainacan' ),
+	'info_multiple_disabled_by_collection_key'       => __( 'Cannot be enabled when unique value across items is enabled.', 'tainacan' ),
+	'info_collection_key_and_multiple_error'         => __( 'Metadata cannot have unique value and allow multiple values at the same time', 'tainacan' ),
 	
 	/* Activity actions */
 	'action_update-metadata-value'	=> __( 'Item Metadata Value Updates', 'tainacan'),
@@ -1296,32 +1322,33 @@ return apply_filters( 'tainacan-i18n', [
 	'error_connectivity_label' => __('Connectivity issue', 'tainacan'),
 	'error_connectivity' => __('It is possible that you are disconnected or the server is not working properly.', 'tainacan'),
 	'error_permalinks_label' => __('Permalinks issue', 'tainacan'),
-	'error_400'	  => __('Some request went wrong due to invalid syntax.', 'tainacan'),
+	'error_400'	  => __('The server refused this request.', 'tainacan'),
 	'error_401'	  => __('You must authenticate to access this information. Try logging in again on the WordPress Admin panel.', 'tainacan'),
 	'error_403'	  => __('It seems that you are not allowed to access this content.', 'tainacan'),
-	'error_404'	  => __('A wrong request was made or this information does not exist.', 'tainacan'),
+	'error_404'	  => __('This information was not found.', 'tainacan'),
 	'error_408'	  => __('This request exceeded the server expected timeout.', 'tainacan'),
-	'error_413'	  => __('This request size exceeded the server size limit', 'tainacan'),
+	'error_413'	  => __('This request size exceeded the server size limit.', 'tainacan'),
 	'error_500'	  => __('An internal server error occurred. Try contacting the administrator.', 'tainacan'),
 	'error_502'	  => __('A communication between servers went wrong. Try contacting the administrator.', 'tainacan'),
 	'error_503'	  => __('Some service is not available now. Try again later and if it persists, contact the administrator.', 'tainacan'),
 	'error_504'	  => __('The server communication exceeded the expected timeout. Try contacting the administrator.', 'tainacan'),
-	'error_511'	  => __('You must authenticate to get access this information. Try logging in again on the WordPress Admin panel.', 'tainacan'),
+	'error_511'	  => __('A network login is required to reach the server.', 'tainacan'),
 	'error_other' => __('Something went wrong here. You may want to try again or contact the Administrator.', 'tainacan'),
-	'error_connectivity_detail' => __('The WordPress Heartbit API sends requests periodically to the server to update some information. The latest request failed for some reason. It can be the case of a lost connection or bad communication between the browser and the server.', 'tainacan'),
+	'error_connectivity_detail' => __('The WordPress Heartbeat API sends requests periodically to the server to update some information. The latest request failed for some reason. It can be the case of a lost connection or bad communication between the browser and the server.', 'tainacan'),
+	'error_connectivity_request_detail' => __('The request did not reach the server, so the last change may not have been saved. Try again once the connection is back.', 'tainacan'),
 	/* translators: %s is the link to the permalink settings page */
 	'error_permalinks_detail' => __( 'Tainacan requires your Permalink settings to be configured. Please visit <a href="%s" target="_blank">Permalink settings</a> and define it to an option such as "postname".', 'tainacan' ),
-	'error_400_detail'	 => __('The server could not understand the request due to invalid syntax. This is possibly an issue with Tainacan and should be reported to its developers.', 'tainacan'),
-	'error_401_detail'	 => __('You must authenticate to get access this information. Even if you have access to the Tainacan admin panel, it may be the case that your session cookies were lost. Try reloading the page or logging again on the WordPress Admin panel.', 'tainacan'),
+	'error_400_detail'	 => __('The server refused this request because the information sent was not accepted. The address of the request is shown below.', 'tainacan'),
+	'error_401_detail'	 => __('You must authenticate to get access to this information. Even if you have access to the Tainacan admin panel, it may be the case that your session cookies were lost. Try reloading the page or logging again on the WordPress Admin panel.', 'tainacan'),
 	'error_403_detail'	 => __('It seems that you are not allowed to access this content. Your user might have a role with insufficient capabilities. If that is not the case, check if you are correctly logged in on the WordPress Admin panel.', 'tainacan'),
-	'error_404_detail'	 => __('A wrong request was made or this information does not exist. This can either mean some connection error occurred just now or the content that you are looking for was requested wrongly. In that case, it might be worth to report the issue to Tainacan developers.', 'tainacan'),
+	'error_404_detail'	 => __('This was not found. It may have been deleted, or the request asked for something that is not there.', 'tainacan'),
 	'error_408_detail'	 => __('This request exceeded the server expected timeout. This can be caused by a slow connection or connectivity issues. If it is not something noticeable in other pages, try contacting the administrator.', 'tainacan'),
 	'error_413_detail'	 => __('This request exceeded the server size limit. This can be caused by lack of configurations in the server side. Try contacting the administrator.', 'tainacan'),
 	'error_500_detail'	 => __('An internal server error occurred. This error can occur for a variety of reasons, and a more detailed description can be found on the server logs. Try contacting the administrator and provide information of the moment when the error occurred.', 'tainacan'),
 	'error_502_detail'	 => __('This error response means that the server, while working as a gateway to get a response needed to handle the request, got an invalid response. Try contacting the administrator.', 'tainacan'),
 	'error_503_detail'	 => __('The server might be unavailable due to multiple access, some instability or connection issues. Try again later and if it persists, contact the administrator.', 'tainacan'),
 	'error_504_detail'	 => __('This error response is given when the server is acting as a gateway and cannot get a response in time. Try contacting the administrator.', 'tainacan'),
-	'error_511_detail'	 => __('You must authenticate to get access this information. Even if you have access to the Tainacan admin panel, your session cookies might have gotten lost. Try reloading the page or logging in again on the WordPress Admin panel.', 'tainacan'),
+	'error_511_detail'	 => __('A network login is required before the server can be reached. This usually comes from a proxy or a captive portal, rather than from the WordPress session. Connect to the network and try again.', 'tainacan'),
 	'error_other_detail' => __('Something went wrong here. Please try again or contact the administrator.', 'tainacan'),
 	'error_thumbnail_alt_ai_failed'                  => __( 'Could not generate alternative text. You can try again or enter it manually.', 'tainacan' ),
 	'error_thumbnail_alt_ai_empty_response'          => __( 'The generator did not return alternative text. Please try again or enter it manually.', 'tainacan' ),
@@ -1341,7 +1368,7 @@ return apply_filters( 'tainacan-i18n', [
 		],
 		'collection-settings' => [
 			'title'   => __( 'Collection settings', 'tainacan' ),
-			'content' => '<p>' . __( 'These are the settings of this collection: name, description, status, images, address and moderators, and which metadata it inherits from a parent collection. Public collections are visible to visitors; private ones stay limited to their author and moderators.', 'tainacan' ) . '</p>',
+			'content' => '<p>' . __( 'Here you set this collection\'s name, description, slug and status, its thumbnail and header image, and an optional cover page. The same screen sets how the item list is shown, how the item form behaves, and whether visitors can submit items. A published collection is visible to everyone; a private one is visible only to you and to people with permission.', 'tainacan' ) . '</p>',
 			'link'    => 'https://tainacan.github.io/tainacan-wiki/#/collections'
 		],
 		'taxonomies' => [

@@ -1,4 +1,4 @@
-import axios from '../../../axios'
+import axios from '../../../axios/axios'
 import qs from 'qs'
 
 // TAXONOMIES
@@ -16,7 +16,7 @@ export const createTaxonomy = ({commit}, taxonomy) => {
                 resolve( taxonomy );
             })
             .catch(error => {
-                reject( error.response );
+                reject(error);
             });
     });
 };
@@ -52,7 +52,7 @@ export const updateTaxonomy = ({ commit }, taxonomy) => {
                 resolve( taxonomy );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -61,7 +61,7 @@ export const updateTaxonomy = ({ commit }, taxonomy) => {
  * Dispatches `taxonomy/fetch`.
  * @returns {*} Action result.
  */
-export const fetch = ({ commit }, { page, taxonomiesPerPage, status, order, orderby, search } ) => {
+export const fetch = ({ commit }, { page, taxonomiesPerPage, status, order, orderby, search, cancelToken } ) => {
     return new Promise((resolve, reject) => {
         let endpoint = `/taxonomies?paged=${page}&perpage=${taxonomiesPerPage}&context=edit`;
 
@@ -76,7 +76,9 @@ export const fetch = ({ commit }, { page, taxonomiesPerPage, status, order, orde
         if (search != undefined && search != '')
             endpoint = endpoint + '&search=' + search;
 
-        axios.tainacanApi.get(endpoint)
+        const requestConfig = cancelToken ? { cancelToken } : undefined;
+
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let taxonomies = res.data;
 
@@ -215,7 +217,7 @@ export const sendChildTerm = ({}, { taxonomyId, term, itemId, metadatumId }) => 
                 resolve( newTerm );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -239,7 +241,7 @@ export const updateTerm = ({}, { taxonomyId, term, itemId, metadatumId }) => {
                resolve( updatedTerm );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -261,7 +263,7 @@ export const deleteTerm = ({}, { taxonomyId, termId, deleteChildTerms = false })
                 resolve( term );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -289,7 +291,7 @@ export const deleteTerms = ({}, { taxonomyId, terms, parent, deleteChildTerms = 
                 resolve( terms );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -314,7 +316,7 @@ export const changeTermsParent = ({}, { taxonomyId, newParentTerm, terms, parent
                 resolve( terms );
             })
             .catch(error => {
-                reject({ error_message: error['response']['data'].error_message, errors: error['response']['data'].errors });
+                reject(error);
             });
     });
 };
@@ -379,14 +381,12 @@ export const multipleTermsInsertion = ({}, { taxonomyId, parent, termNames } ) =
     });
 
     return new Promise((resolve, reject) => {
-        // silentError: the caller (terms list) renders the detailed per-term
-        // validation errors itself, so the global handler must not duplicate it.
-        axios.tainacanApi.post('/taxonomy/' + taxonomyId + '/terms/bulkinsert', terms, { silentError: true } )
+        axios.tainacanApi.post('/taxonomy/' + taxonomyId + '/terms/bulkinsert', terms)
         .then(res => {
             resolve( res.data );
         })
         .catch(error => {
-            reject(error['response']['data']);
+            reject(error);
         });
     });
 };

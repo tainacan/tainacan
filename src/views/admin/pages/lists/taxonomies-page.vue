@@ -37,17 +37,10 @@
 
             <!-- Textual Search -------------->
             <b-field class="header-item">
-                <b-input 
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchTaxonomies()"
-                        @icon-right-click="searchTaxonomies()" />
+                        :searching="isLoading"
+                        @search="searchTaxonomies" />
             </b-field>
 
             <!-- Sorting options ----  -->
@@ -199,7 +192,8 @@
                         <a
                                 :id="'taxonomies-status-tab-' + statusOption.slug"
                                 v-tooltip="{
-                                    content: $i18n.getWithVariables('info_%s_tab_' + statusOption.slug,[$i18n.get('taxonomies')]),
+                                    content: $i18n.getEntityStatusTabTooltip('taxonomies', statusOption.slug),
+                                    disabled: $i18n.getEntityStatusTabTooltip('taxonomies', statusOption.slug) === '',
                                     autoHide: true,
                                     placement: 'auto',
                                     popperClass: ['tainacan-tooltip', 'tooltip', 'tainacan-repository-tooltip']
@@ -314,12 +308,15 @@
 
 <script>
     import TaxonomiesList from "../../components/lists/taxonomies-list.vue";
+    import TextualSearchInput from '../../components/other/textual-search-input.vue';
+    import { CancelToken, isCancel } from '../../js/axios/axios';
     import { mapActions, mapGetters } from 'vuex';
 
     export default {
         name: 'TaxonomyPage',
         components: {
-            TaxonomiesList
+            TaxonomiesList,
+            TextualSearchInput
         },
         data(){
             return {
@@ -338,7 +335,8 @@
                     { label: this.$i18n.get('label_creation_date'), value: 'date' },
                 ],
                 maxTaxonomiesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96,
-                repositoryTaxonomiesURL: tainacan_plugin.theme_taxonomy_list_url
+                repositoryTaxonomiesURL: tainacan_plugin.theme_taxonomy_list_url,
+                searchCancel: undefined
             }
         },
         computed: {
@@ -458,19 +456,29 @@
             load() {
                 this.isLoading = true;
 
+                if ( this.searchCancel != undefined )
+                    this.searchCancel.cancel( 'Taxonomies search canceled.' );
+
+                const source = CancelToken.source();
+                this.searchCancel = source;
+
                 this.fetch({ 
                     page: this.page, 
                     taxonomiesPerPage: this.taxonomiesPerPage, 
                     status: this.status ? this.status : 'publish,private,pending',
                     order: this.order,
                     orderby: this.orderBy,
-                    search: this.searchQuery
+                    search: this.searchQuery,
+                    cancelToken: source.token
                 })
                     .then((res) => {
                         this.isLoading = false;
                         this.total = res.total;
                     })
-                    .catch(() => {
+                    .catch((error) => {
+                        if ( isCancel( error ) )
+                            return;
+
                         this.isLoading = false;
                     });
             },
@@ -478,7 +486,10 @@
                 let last = (Number(this.taxonomiesPerPage * (this.page - 1)) + Number(this.taxonomiesPerPage));
                 return last > this.total ? this.total : last;
             },
-            searchTaxonomies() {
+            searchTaxonomies(query) {
+                if ( typeof query === 'string' )
+                    this.searchQuery = query;
+
                 this.page = 1;
                 this.load();
             }

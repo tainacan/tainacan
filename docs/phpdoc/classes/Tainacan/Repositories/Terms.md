@@ -15,24 +15,6 @@ updates, deletion, and querying with proper validation and logging.
 ```mermaid
 classDiagram
     direction TB
-    class Terms {
-        +entities_type : mixed
-        #init()
-        #_get_map()
-        +get_default_properties(map)
-        +insert(term)
-        +get_mapped_property(entity, prop)
-        +fetch(args, taxonomies)
-        +update(object, args)
-        +delete_child_terms(parentTerm, permanent)
-        +delete(term, permanent)
-        +term_exists(searched_term, taxonomy, parent, return_term)
-        +register_post_type()
-        +can_edit(term, user)
-        +can_read(term, user)
-        +can_delete(term, user)
-        +can_publish(term, user)
-    }
     class Repository {
         +entities_type : string
         #use_logs : bool
@@ -47,7 +29,7 @@ classDiagram
         +get_name()
         +insert(obj)
         +insert_metadata(obj, prop, diffs)
-        +maybe_add_slashes(value)
+        +maybe_add_slashes(value, remove_links)
         +fetch_output(WP_Query, output)
         +parse_fetch_args(args)
         +get_default_properties(map)
@@ -68,7 +50,26 @@ classDiagram
         -insert_thumbnail(obj, diffs)
         +get_descendants_ids(id, depth)
         +get_capabilities()
-        #sanitize_value(content)
+        #sanitize_value(content, remove_links)
+    }
+    class Terms {
+        +entities_type : mixed
+        #init()
+        #_get_map()
+        +get_default_properties(map)
+        +insert(term)
+        +get_mapped_property(entity, prop)
+        +fetch(args, taxonomies)
+        +fetch_one(args, taxonomies)
+        +update(object, args)
+        +delete_child_terms(parentTerm, permanent)
+        +delete(term, permanent)
+        +term_exists(searched_term, taxonomy, parent, return_term)
+        +register_post_type()
+        +can_edit(term, user)
+        +can_read(term, user)
+        +can_delete(term, user)
+        +can_publish(term, user)
     }
     Repository ..> Repository
     Repository ..> Terms
@@ -212,6 +213,27 @@ You can pass the Taxonomy ID or object, or an Array of IDs or taxonomies objects
 **Return Value:**
 
 of Entities\Term objects || Entities\Term
+
+***
+
+### fetch_one
+
+Fetch one Term entity based on query args.
+
+```php
+public fetch_one(array $args = [], array $taxonomies = []): false|\Tainacan\Entities\Term
+```
+
+**Parameters:**
+
+| Parameter     | Type      | Description                                                                                                       |
+|---------------|-----------|-------------------------------------------------------------------------------------------------------------------|
+| `$args`       | **array** | Query args as expected by get_terms()                                                                             |
+| `$taxonomies` | **array** | Array Entities\Taxonomy \|\| Array int taxonomies IDs \|\| int taxonomy id \|\| Entities\Taxonomy taxonomy object |
+
+**Return Value:**
+
+The Term entity or false if none was found
 
 ***
 
@@ -529,14 +551,15 @@ on error
 ### maybe_add_slashes
 
 ```php
-public maybe_add_slashes(mixed $value): mixed
+public maybe_add_slashes(mixed $value, mixed $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type      | Description |
-|-----------|-----------|-------------|
-| `$value`  | **mixed** |             |
+| Parameter       | Type      | Description |
+|-----------------|-----------|-------------|
+| `$value`        | **mixed** |             |
+| `$remove_links` | **mixed** |             |
 
 ***
 
@@ -951,15 +974,18 @@ Object with all the capabilities as member variables.
 
 ### sanitize_value
 
+Sanitize post HTML, optionally removing anchor tags while keeping their text.
+
 ```php
-protected sanitize_value(mixed $content): mixed
+protected sanitize_value(mixed $content, bool $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter  | Type      | Description |
-|------------|-----------|-------------|
-| `$content` | **mixed** |             |
+| Parameter       | Type      | Description                          |
+|-----------------|-----------|--------------------------------------|
+| `$content`      | **mixed** | Value to sanitize.                   |
+| `$remove_links` | **bool**  | Whether anchor tags must be removed. |
 
 ***
 

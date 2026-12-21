@@ -1,11 +1,11 @@
-import axios from '../../../axios';
+import axios from '../../../axios/axios';
 import qs from 'qs';
 
 /**
  * Dispatches `activity/fetchActivities`.
  * @returns {*} Action result.
  */
-export const fetchActivities = ({ commit }, { page, activitiesPerPage, search, searchDates, authorId} ) => {
+export const fetchActivities = ({ commit }, { page, activitiesPerPage, search, searchDates, authorId, cancelToken } ) => {
 
     let endpoint = `/logs?paged=${page}&perpage=${activitiesPerPage}&context=edit&orderby=id&order=desc`;
 
@@ -28,8 +28,10 @@ export const fetchActivities = ({ commit }, { page, activitiesPerPage, search, s
     if (authorId != undefined && authorId != null)
         endpoint += '&authorid=' + authorId;
 
+    const requestConfig = cancelToken ? { cancelToken } : undefined;
+
     return new Promise((resolve, reject) => {
-        axios.tainacanApi.get(endpoint)
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let activities = res.data;
 
@@ -48,7 +50,7 @@ export const fetchActivities = ({ commit }, { page, activitiesPerPage, search, s
  * Dispatches `activity/fetchCollectionActivities`.
  * @returns {*} Action result.
  */
-export const fetchCollectionActivities = ({ commit }, { page, activitiesPerPage, collectionId, search, searchDates, authorId }) => {
+export const fetchCollectionActivities = ({ commit }, { page, activitiesPerPage, collectionId, search, searchDates, authorId, cancelToken }) => {
 
     let endpoint = `/collection/${collectionId}/logs?paged=${page}&perpage=${activitiesPerPage}&context=edit&orderby=id&order=desc`;
 
@@ -71,8 +73,10 @@ export const fetchCollectionActivities = ({ commit }, { page, activitiesPerPage,
     if (authorId != undefined && authorId != null)
         endpoint += '&authorid=' + authorId;
 
+    const requestConfig = cancelToken ? { cancelToken } : undefined;
+
     return new Promise((resolve, reject) => {
-        axios.tainacanApi.get(endpoint)
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let activities = res.data;
 
@@ -91,7 +95,7 @@ export const fetchCollectionActivities = ({ commit }, { page, activitiesPerPage,
  * Dispatches `activity/fetchItemActivities`.
  * @returns {*} Action result.
  */
-export const fetchItemActivities = ({ commit }, { page, activitiesPerPage, itemId, metadatumId, search, searchDates, authorId }) => {
+export const fetchItemActivities = ({ commit }, { page, activitiesPerPage, itemId, metadatumId, search, searchDates, authorId, cancelToken }) => {
 
     let endpoint = metadatumId
         ? `/item/${itemId}/metadata/${metadatumId}/logs?paged=${page}&perpage=${activitiesPerPage}&context=edit&orderby=id&order=desc&format_diffs=true`
@@ -116,8 +120,10 @@ export const fetchItemActivities = ({ commit }, { page, activitiesPerPage, itemI
         endpoint += '&' + qs.stringify(dateQuery);
     }
 
+    const requestConfig = cancelToken ? { cancelToken } : undefined;
+
     return new Promise((resolve, reject) => {
-        axios.tainacanApi.get(endpoint)
+        axios.tainacanApi.get(endpoint, requestConfig)
             .then(res => {
                 let activities = res.data;
 

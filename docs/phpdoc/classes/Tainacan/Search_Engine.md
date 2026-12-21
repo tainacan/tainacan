@@ -25,13 +25,15 @@ classDiagram
         -query_instance : WP_Query
         -taxonomies : array
         -relationships : array
+        -metadata_ids : int[]
         -is_tainacan_search : bool
         -is_inner_query : bool
         +__construct(ajax_query)
         +search_hooks()
         +get_search_terms()
         +init_tainacan_search_vars()
-        -get_searchable_taxonomies(collection_id)
+        -get_searchable_metadata(collection_id)
+        -get_searchable_taxonomies(metadata)
         +get_where_to_title_and_content()
         +get_where_to_term_taxonomies()
         +get_where_to_postmeta()
@@ -104,6 +106,17 @@ private array $relationships
 
 ***
 
+### metadata_ids
+
+Ids of the metadata the current user can read in the collections being searched, control
+metadata included. Searches only match the values of these metadata.
+
+```php
+private int[] $metadata_ids
+```
+
+***
+
 ### is_tainacan_search
 
 Whether this is a Tainacan-specific search.
@@ -168,27 +181,43 @@ public init_tainacan_search_vars(): mixed
 
 ***
 
-### get_searchable_taxonomies
+### get_searchable_metadata
 
-Lists the taxonomies whose terms the current user may match through the search.
+Lists the metadata whose values the current user may match through the search.
 
 ```php
-private get_searchable_taxonomies(int $collection_id): string[]
+private get_searchable_metadata(int $collection_id): \Tainacan\Entities\Metadatum[]
 ```
 
-Only taxonomies used by Taxonomy metadata the user can read are returned, so terms of a
-private metadatum are not matched for users without the read_private_metadata capability
-of the collection (or of the repository, for repository-level metadata). This mirrors the
-post_status check get_where_to_postmeta() applies to text values. Metadata nested in
-compound metadata are included.
-
-Metadata::fetch_by_collection() already restricts statuses by capability.
+Metadata::fetch_by_collection() already restricts them by capability: a private metadatum
+and a metadatum in a private section are only returned to users who can read them, and
+the children of a compound are only reached through a compound the user can read.
+Disabled metadata are included, as their values were always searchable, and so are the
+control metadata (document type, thumbnail and collection), which fetch_by_collection()
+leaves out unless asked.
 
 **Parameters:**
 
 | Parameter        | Type    | Description                |
 |------------------|---------|----------------------------|
 | `$collection_id` | **int** | Collection being searched. |
+
+***
+
+### get_searchable_taxonomies
+
+Lists the taxonomies whose terms the current user may match through the search: those
+used by Taxonomy metadata the user can read.
+
+```php
+private get_searchable_taxonomies(\Tainacan\Entities\Metadatum[] $metadata): string[]
+```
+
+**Parameters:**
+
+| Parameter   | Type                               | Description                 |
+|-------------|------------------------------------|-----------------------------|
+| `$metadata` | **\Tainacan\Entities\Metadatum[]** | Metadata the user can read. |
 
 **Return Value:**
 

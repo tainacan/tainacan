@@ -30,7 +30,13 @@
                 <div
                         v-if="documentSectionLabel"
                         class="section-label">
-                    <label>{{ documentSectionLabel }}</label>
+                    <label :class="{ 'has-text-danger': documentErrorMessage }">{{ documentSectionLabel }}</label>
+                    <span
+                            v-if="requireDocument == 'yes'"
+                            class="required-metadatum-asterisk"
+                            :class="documentErrorMessage ? 'is-danger' : ''">
+                        *
+                    </span>
                     <help-button
                             v-if="!hideHelpButtons && !helpInfoBellowLabel && $i18n.getHelperMessage('items', 'document')"
                             :title="$i18n.getHelperTitle('items', 'document')"
@@ -213,6 +219,11 @@
                             <p>{{ $i18n.get('label_url') }}</p>
                         </li>
                     </ul>
+                    <p
+                            v-if="documentErrorMessage && form.document_type != 'attachment'"
+                            class="help is-danger">
+                        {{ documentErrorMessage }}
+                    </p>
                 </div>
 
             </template>
@@ -656,7 +667,7 @@
                     <b-checkbox
                             v-model="userHasAgreedToTerms"
                             size="is-medium">
-                        <span v-html="termsAgreementMessage" />
+                        <span v-html="safeTermsAgreementMessage" />
                     </b-checkbox>
                 </b-field>
             </div>
@@ -818,6 +829,8 @@
 import { mapActions, mapGetters } from 'vuex';
 import { formHooks } from '../../../admin/js/mixins';
 import { itemMetadataMixin } from '../../../admin/js/item-metadata-mixin';
+import { conditionalSectionsFrom } from '../../../admin/js/conditional-sections';
+import { sanitizeInlineHtml } from './js/sanitize-inline-html';
 
 export default {
     name: 'ItemSubmissionForm',
@@ -880,6 +893,7 @@ export default {
             showThumbnailInput: false,
             couldLoadCollection: true,
             useCaptcha: 'no',
+            requireDocument: 'no',
             captchaSiteKey: tainacan_plugin['item_submission_captcha_site_key'],
             linkToCreatedItem: '',
             userHasAgreedToTerms: false,
@@ -892,6 +906,9 @@ export default {
             'itemSubmission': 'getItemSubmission',
             'itemSubmissionMetadata': 'getItemSubmissionMetadata',
         }),
+        safeTermsAgreementMessage() {
+            return sanitizeInlineHtml( this.termsAgreementMessage );
+        },
         showSteppedLayout() {
             return this.isLayoutSteps;
         },
@@ -967,6 +984,7 @@ export default {
                 this.collectionItemMetadataEnumeration = collection.item_enable_metadata_enumeration;
                 this.collectionMetadataSectionOrder = collection.metadata_section_order;
                 this.useCaptcha = collection.submission_use_recaptcha;
+                this.requireDocument = collection.item_require_document;
 
                 // Initialize clear data from store
                 this.clearItemSubmission();
@@ -996,20 +1014,7 @@ export default {
                  * Creates the conditional metadata set to later watch values
                  * of certain metadata that control sections visibility.
                  */
-                this.conditionalSections = {};
-                for (let metadataSection of metadataSections) {
-                    if ( metadataSection.is_conditional_section == 'yes') { 
-                        const conditionalSectionId = Object.keys(metadataSection.conditional_section_rules);
-                        if ( conditionalSectionId.length ) {
-                            this.conditionalSections[metadataSection.id] = {
-                                sectionId: metadataSection.id,
-                                metadatumId: conditionalSectionId[0],
-                                metadatumValues: metadataSection.conditional_section_rules[conditionalSectionId[0]],
-                                hide: true
-                            };
-                        }
-                    }
-                }
+                this.conditionalSections = conditionalSectionsFrom(metadataSections);
             })
             .catch((error) => {
                 this.isLoadingMetadataSections = false;
@@ -1099,42 +1104,35 @@ export default {
 
                                 this.linkToCreatedItem = item.url;
                             })
-                            .catch((errors) => {
-                                if (errors.errors) {
-                                    for (let error of errors.errors) {
-                                        for (let metadatum of Object.keys(error)) {
-                                            this.errors.push({
-                                                metadatum_id: metadatum,
-                                                errors: error[metadatum]
-                                            });
-                                        }
-                                    }
-                                }
-                                this.formErrorMessage = errors.error_message;
-                                
-                                this.isSubmitting =  false;
-                                this.hasSentForm = false;
-                                this.isUploading = false;
-                            });
+                            .catch((errors) => this.onSubmissionError(errors));
+                    } else {
+                        this.onSubmissionError();
                     }
                 })
-                .catch((errors) => {
-                    if (errors.errors) {
-                        for (let error of errors.errors) {
-                            for (let metadatum of Object.keys(error)) {
-                                this.errors.push({
-                                    metadatum_id: metadatum,
-                                    errors: error[metadatum]
-                                });
-                            }
-                        }
+                .catch((errors) => this.onSubmissionError(errors));
+        },
+        /**
+         * Returns the form to its editable state and shows why the submission failed.
+         * A rejection without a message (no server response, a response without
+         * JSON, an invalid submission id) still gets the generic one, so the form
+         * never comes back with no feedback.
+         */
+        onSubmissionError(errors) {
+            if (errors && Array.isArray(errors.errors)) {
+                for (let error of errors.errors) {
+                    for (let metadatum of Object.keys(error)) {
+                        this.errors.push({
+                            metadatum_id: metadatum,
+                            errors: error[metadatum]
+                        });
                     }
-                    this.formErrorMessage = errors.error_message;
+                }
+            }
+            this.formErrorMessage = (errors && errors.error_message) ? errors.error_message : this.$i18n.get('error_other');
 
-                    this.isSubmitting =  false;
-                    this.hasSentForm = false;
-                    this.isUploading = false;
-                });
+            this.isSubmitting =  false;
+            this.hasSentForm = false;
+            this.isUploading = false;
         },
         hasErrorsOnForm(hasErrors) {
             if (hasErrors) {

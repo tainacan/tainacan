@@ -24,8 +24,6 @@ class REST_Facets_Controller extends REST_Controller {
 	 */
 	public function __construct() {
 		$this->rest_base = 'facets';
-		$this->total_pages = 0;
-		$this->total_items = 0;
 		parent::__construct();
         add_action('init', array(&$this, 'init_objects'), 11);
 	}
@@ -107,6 +105,12 @@ class REST_Facets_Controller extends REST_Controller {
 			}
 			$query_args = $this->prepare_filters($query_args);
 
+			// current_query is not a registered REST argument, so sentence arrives as the
+			// query-string value. The string "false" must not be treated as a phrase search.
+			if ( is_array( $query_args ) && array_key_exists( 'sentence', $query_args ) ) {
+				$query_args['sentence'] = rest_sanitize_boolean( $query_args['sentence'] );
+			}
+
 			if ( isset($request['hideempty']) && $request['hideempty'] == 0 ) {
 				$query_args = false;
 			}
@@ -126,23 +130,28 @@ class REST_Facets_Controller extends REST_Controller {
 					$metadatum_options = $metadatum->get_metadata_type_options();
 					$taxonomy_id = $metadatum_options['taxonomy_id'];
 					$taxonomy_slug = Repositories\Taxonomies::get_instance()->get_db_identifier_by_id($taxonomy_id);
-					if( isset($request['current_query']['taxquery']) ){
+					if( isset($request['current_query']['taxquery']) && is_array($request['current_query']['taxquery']) ){
 						foreach( $request['current_query']['taxquery'] as $taxquery ){
-							if( $taxquery['taxonomy'] === $taxonomy_slug ){
-								$include = $taxquery['terms'];
+							if( is_array($taxquery) && isset($taxquery['taxonomy']) && isset($taxquery['terms']) && $taxquery['taxonomy'] === $taxonomy_slug && $this->clause_selects_values( $taxquery, 'operator' ) ){
+								// several clauses on the same taxonomy (e.g. joined by OR): select all their terms
+								$include = array_merge( $include, (array) $taxquery['terms'] );
 							}
 						}
 					}
 				} else {
-					if( isset($request['current_query']['metaquery']) ){
+					if( isset($request['current_query']['metaquery']) && is_array($request['current_query']['metaquery']) ){
 						foreach( $request['current_query']['metaquery'] as $metaquery ){
-							if( $metaquery['key'] == $metadatum_id ){
-								$include = $metaquery['value'];
+							if( is_array($metaquery) && isset($metaquery['key']) && isset($metaquery['value']) && $metaquery['key'] == $metadatum_id && $this->clause_selects_values( $metaquery, 'compare' ) ){
+								// several clauses on the same metadatum (e.g. joined by OR): select all their values.
+								// A scalar value becomes a one-element array, since the repository only includes arrays.
+								$include = array_merge( $include, (array) $metaquery['value'] );
 							}
 						}
 					}
 				}
 			}
+
+			$include = array_values( array_unique( $include ) );
 
 			$parent_id = 0;
 			if ( isset($request['parent']) ) {
@@ -168,6 +177,9 @@ class REST_Facets_Controller extends REST_Controller {
 			];
 
 			$all_values = $this->metadatum_repository->fetch_all_metadatum_values( $metadatum_id, $args );
+			if ( is_wp_error( $all_values ) ) {
+				return $all_values;
+			}
 
 			if (isset($request['context']) && $request['context'] == 'extended') {
 
@@ -179,7 +191,12 @@ class REST_Facets_Controller extends REST_Controller {
 							$second_arg = $val['taxonomy'];
 						}
 						$entity = $metadatum_type_object->get_repository()->fetch( (int) $val['value'], $second_arg );
-						
+
+						// The referenced entity may no longer exist (e.g. a deleted item still indexed as a value).
+						if ( ! $entity instanceof Entities\Entity || ! $entity->get_id() ) {
+							return $val;
+						}
+
 						$add_attt_item = function($array_item, $item) {
 							$array_item['thumbnail'] = $item->get_thumbnail();
 							return $array_item;
@@ -189,7 +206,7 @@ class REST_Facets_Controller extends REST_Controller {
 						remove_filter( 'tainacan-item-to-array', $add_attt_item, 10);
 
 						return $val;
-						
+
 					}, $all_values['values']);
 				}
 
@@ -265,6 +282,13 @@ class REST_Facets_Controller extends REST_Controller {
 								'type' => 'string',
 								'description' => __( 'Parent term id, if coming from a Taxonomy metadata type that has hierarchy.', 'tainacan' ),
 							],
+							'ancestors' => [
+								'type' => 'array',
+								'description' => __( 'Ancestor term ids, nearest parent first, when the facet comes from a hierarchical taxonomy.', 'tainacan' ),
+								'items' => [
+									'type' => 'integer',
+								],
+							],
 							'total_items' => [
 								'type' => 'integer',
 								'description' => __( 'Total of items of the facet', 'tainacan' ),
@@ -290,6 +314,24 @@ class REST_Facets_Controller extends REST_Controller {
 		return $schema;
     }
 
+	/**
+	 * Whether a clause of the current query picks values of the facet, so they can be listed as
+	 * selected options. Only `=`, `IN` and no comparator do (WordPress defaults a meta clause to
+	 * `=` and a taxonomy clause to `IN`). The text of a `LIKE`, `NOT LIKE`, `!=`, `>` or `<`
+	 * criterion of the advanced search is not an option of the facet.
+	 *
+	 * @param array  $clause         A clause of metaquery or taxquery, as sent in current_query.
+	 * @param string $comparator_key 'compare' for metaquery, 'operator' for taxquery. A taxonomy
+	 *                               clause with no `operator` falls back to `compare`, which is
+	 *                               what the checkbox filters store.
+	 *
+	 * @return bool
+	 */
+	private function clause_selects_values( array $clause, $comparator_key ) {
+		$comparator = isset( $clause[ $comparator_key ] ) ? $clause[ $comparator_key ] : ( isset( $clause['compare'] ) ? $clause['compare'] : '' );
+
+		return is_string( $comparator ) && in_array( strtoupper( trim( $comparator ) ), [ '', '=', 'IN' ], true );
+	}
 }
 
 ?>

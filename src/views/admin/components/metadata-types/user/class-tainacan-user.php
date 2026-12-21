@@ -193,5 +193,34 @@ class User extends Metadata_Type {
 			 */
 			apply_filters( 'tainacan-item-metadata-get-value-as-html--type-user', $return, $item_metadata );
 	}
+
+	/**
+	 * Display names joined by the plain multivalue separator.
+	 *
+	 * @param \Tainacan\Entities\Item_Metadata_Entity $item_metadata
+	 * @return string
+	 */
+	public function get_value_as_string( \Tainacan\Entities\Item_Metadata_Entity $item_metadata ) {
+		$values = $item_metadata->get_value();
+		$parts = array();
+
+		if ( ! empty( $values ) ) {
+			foreach ( (array) $values as $value ) {
+				$name = get_the_author_meta( 'display_name', $value );
+				if ( ! is_string( $name ) || $name === '' ) {
+					continue;
+				}
+				$name = wp_strip_all_tags( (string) apply_filters( 'tainacan-item-get-author-name', $name, $this ) );
+				if ( $name === '' ) {
+					continue;
+				}
+				$parts[] = $name;
+			}
+		}
+
+		$return = implode( $item_metadata->get_multivalue_separator_as_string(), $parts );
+
+		return apply_filters( 'tainacan-item-metadata-get-value-as-string', $return, $item_metadata );
+	}
 	
 }

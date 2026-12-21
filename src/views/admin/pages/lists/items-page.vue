@@ -148,7 +148,22 @@
             <!-- Text simple search -->
             <div class="search-control-item search-control-item--search">
                 <div class="search-area">
+                    <!-- Search-as-you-type: plain input (no multi-word dropdown; matching UX lives in empty state). -->
+                    <b-input
+                            v-if="searchAsYouTypeEnabled"
+                            size="is-small"
+                            :placeholder="textualSearchPlaceholder"
+                            type="search"
+                            :aria-label="textualSearchPlaceholder"
+                            :model-value="searchQuery"
+                            :loading="isLoadingItems && !!(searchQuery || futureSearchQuery)"
+                            icon="magnify"
+                            :disabled="openAdvancedSearch"
+                            @update:model-value="typeFutureSearch"
+                            @keyup.enter="updateSearch()" />
+                    <!-- Enter mode: dropdown explains matching, offers per-word mode and advanced search. -->
                     <b-dropdown
+                            v-else
                             ref="tainacan-textual-search-input"
                             v-a11y-dropdown
                             :trigger-tabindex="-1"
@@ -159,9 +174,9 @@
                         <template #trigger>
                             <b-input
                                     size="is-small"
-                                    :placeholder="$i18n.get('instruction_search_and_press_enter')"
+                                    :placeholder="textualSearchPlaceholder"
                                     type="search"
-                                    :aria-label="$i18n.get('instruction_search_and_press_enter')"
+                                    :aria-label="textualSearchPlaceholder"
                                     :model-value="searchQuery"
                                     icon-right="magnify"
                                     icon-right-clickable
@@ -170,11 +185,11 @@
                                     @keyup.enter="updateSearch()"
                                     @icon-right-click="updateSearch()" />
                         </template>
-                        <b-dropdown-item 
+                        <b-dropdown-item
                                 :focusable="false"
                                 @click="updateSearch()">
                             <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
-                            <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(futureSearchQuery) : ('"' + futureSearchQuery + '"') }}.</em>
+                            <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(displayedSearchQuery) : ('"' + displayedSearchQuery + '"') }}.</em>
                         </b-dropdown-item>
                         <b-dropdown-item
                                 v-if="!isPerWordSearchByDefault"
@@ -363,7 +378,7 @@
                         </div>
                         <div class="sorting-options-container-orderby">
                             <template 
-                                    v-for="metadatum of sortingMetadata"
+                                    v-for="metadatum of sortingOptions"
                                     :key="metadatum.slug">
                                 <b-dropdown-item
                                         v-if="metadatum != undefined"
@@ -619,8 +634,6 @@
                 aria-labelledby="filters-label-landmark"
                 custom-class="tainacan-modal tainacan-form filters-menu"
                 :close-button-aria-label="$i18n.get('close')"
-                @after-leave="filtersModalStateHasChanged = !filtersModalStateHasChanged"
-                @after-enter="filtersModalStateHasChanged = !filtersModalStateHasChanged"
                 @close="onFiltersModalClose()">
             <filters-items-list
                     id="filters-items-list"
@@ -655,6 +668,9 @@
             <items-status-tabs 
                     v-if="!$adminOptions.hideItemsListStatusTabs"
                     :is-repository-level="isRepositoryLevel" />
+
+            <unmanaged-items-warning
+                    v-if="!isRepositoryLevel" />
 
             <!-- FILTERS TAG LIST-->
             <template v-if="hasFiltered && !openAdvancedSearch">
@@ -737,7 +753,6 @@
                         :is-on-trash="status == 'trash'"
                         :view-mode="adminViewMode"
                         :is-repository-level="isRepositoryLevel"
-                        :filters-modal-state-has-changed="filtersModalStateHasChanged"
                         @update-is-loading="(newIsLoadingState) => isLoadingItems = newIsLoadingState" />
 
                 <!-- Empty Placeholder -->
@@ -755,7 +770,7 @@
                                 <i class="tainacan-icon tainacan-icon-30px tainacan-icon-items" />
                             </span>
                         </p>
-                        <p v-if="status == undefined || status == '' || status == 'publish,private,pending,draft'">
+                        <p v-if="status == undefined || status == '' || status == $statusHelper.getManagedItemStatusesQuery()">
                             {{ (hasFiltered || openAdvancedSearch || searchQuery) ? $i18n.get('info_no_item_found_filter') : (isSortingByCustomMetadata ? $i18n.get('info_no_item_found') : ( ($route.name == 'CollectionMyItemsPage' || $route.name == 'RepositoryMyItemsPage') ? $i18n.get('info_no_item_found_by_you') : $i18n.get('info_no_item_created') )) }}
                         </p>
                         <p v-else>
@@ -809,7 +824,7 @@
                                     <br>
                                     <b-checkbox 
                                             :model-value="isPerWordSearchMode"
-                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event); updateSearch();">
+                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event)">
                                         {{ $i18n.get('label_use_search_separated_words') }}
                                     </b-checkbox>
                                 </template>
@@ -841,6 +856,11 @@
     import CollectionsModal from '../../components/modals/collections-modal.vue';
     import CustomDialog from '../../components/other/custom-dialog.vue';
     import { mapActions, mapGetters } from 'vuex';
+    import {
+        isSearchAsYouTypeEnabled,
+        shouldCommitSearchQuery,
+        createSearchAsYouTypeDebounce
+    } from '../../js/search-as-you-type.js';
     export default {
         name: 'ItemsPage',
         components: {
@@ -848,6 +868,7 @@
             FiltersTagsList: defineAsyncComponent(() => import('../../components/search/filters-tags-list.vue')),
             FiltersItemsList: defineAsyncComponent(() => import('../../components/search/filters-items-list.vue')),
             ItemsStatusTabs: defineAsyncComponent(() => import('../../components/other/items-status-tabs.vue')),
+            UnmanagedItemsWarning: defineAsyncComponent(() => import('../../components/other/unmanaged-items-warning.vue')),
             ItemsPagination,
             AdvancedSearch: defineAsyncComponent(() => import('../../components/search/advanced-search.vue'))
         },
@@ -862,7 +883,7 @@
                 isLoadingItems: false,
                 isLoadingMetadata: false,
                 hasFiltered: false,
-                futureSearchQuery: '',
+                futureSearchQuery: null,
                 localDisplayedMetadata: [],
                 registeredViewModes: tainacan_plugin.registered_view_modes,
                 openAdvancedSearch: false,
@@ -876,8 +897,9 @@
                 windowWidth: null,
                 newOrder: 'DESC',
                 newOrderBy: 'date',
-                filtersModalStateHasChanged: false,
-                repositoryItemsURL: tainacan_plugin.theme_items_list_url
+                repositoryItemsURL: tainacan_plugin.theme_items_list_url,
+                searchAsYouTypeEnabled: isSearchAsYouTypeEnabled(),
+                debouncedUpdateSearch: null
             }
         },
         computed: {
@@ -900,7 +922,16 @@
                 'metaKey': 'getMetaKey'
             }),
             isSortingByCustomMetadata() {
-                return (this.orderBy != undefined && this.orderBy != '' && this.orderBy != 'title' && this.orderBy != 'date' && this.orderBy != 'modified');
+                return (this.orderBy != undefined && this.orderBy != '' && this.orderBy != 'title' && this.orderBy != 'date' && this.orderBy != 'modified' && this.orderBy != 'relevance');
+            },
+            sortingOptions() {
+                if (!this.searchQuery || !this.$eventBusSearch.isSearchRelevanceEnabled())
+                    return this.sortingMetadata;
+
+                return [{
+                    name: this.$i18n.get('label_relevance'),
+                    slug: 'relevance'
+                }].concat(this.sortingMetadata);
             },
             showLoading() {
                 return this.isLoadingItems || this.isLoadingMetadata;
@@ -924,6 +955,13 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
+            /**
+             * Typed draft when present; otherwise the committed search. Keeps the
+             * multi-word dropdown preview correct after Enter resets the draft to null.
+             */
+            displayedSearchQuery() {
+                return this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+            },
             hasExecutedSearchByMoreThanOneWord() {
                 return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
             },
@@ -933,6 +971,11 @@
             },
             isAdminIframeMode() {
                 return this.$adminOptions.itemsSingleSelectionMode || this.$adminOptions.itemsMultipleSelectionMode || this.$adminOptions.itemsSearchSelectionMode;
+            },
+            textualSearchPlaceholder() {
+                return this.searchAsYouTypeEnabled
+                    ? this.$i18n.get('instruction_type_to_search')
+                    : this.$i18n.get('instruction_search_and_press_enter');
             }
         },
         watch: {
@@ -974,32 +1017,13 @@
                     }
                     
                     // Order By (required extra work to deal with custom metadata ordering)
-                    if (this.$route.query.orderby == undefined || (to.params.collectionId != from.params.collectionId)) {
-                        let orderByKey = (this.collectionId != undefined ? 'order_by_' + this.collectionId : 'order_by');
-                        let orderBy = this.$userPrefs.get(orderByKey) ? this.$userPrefs.get(orderByKey) : this.defaultOrderBy;
-                    
-                        if (orderBy && orderBy != 'name') {
-                        
-                            // Previously was stored as a metadata object, now it is a orderby object
-                            if (orderBy.slug || typeof orderBy == 'string')
-                                orderBy = this.$orderByHelper.getOrderByForMetadatum(orderBy);
-
-                            if (orderBy.orderby)
-                                Object.keys(orderBy).forEach((paramKey) => {
-                                    this.$route.query[paramKey] = orderBy[paramKey];
-                                });
-                            else
-                                this.$route.query.orderby = 'date'
-                            
-                        } else {
-                            this.$route.query.orderby = 'date';
-                            this.$userPrefs.set(orderByKey, { 
-                                slug: 'creation_date',
-                                name: this.$i18n.get('label_creation_date')
-                            }).catch(() => { });
-                        }
+                    const orderByWasMissing = this.$route.query.orderby == undefined;
+                    if (orderByWasMissing || (to.params.collectionId != from.params.collectionId)) {
+                        this.assignOrderByFromPreference();
                     } else if ( this.$route.query.orderby == 'creation_date' ) { // Fixes old usage of creation_date
                         this.$route.query.orderby = 'date'
+                    } else if ( this.$route.query.orderby == 'modification_date' ) {
+                        this.$route.query.orderby = 'modified'
                     }
                     
                     // Admin View Modes
@@ -1021,6 +1045,8 @@
                     // Passes the current URL to store
                     this.$store.dispatch('search/setPostQuery', JSON.parse(JSON.stringify(this.$route.query)));
                     this.$eventBusSearch.applyPerWordSearchDefaultIfNeeded();
+                    if (this.$eventBusSearch.syncRelevanceWithRoute(from && from.query, this.$route.query, orderByWasMissing))
+                        this.$eventBusSearch.updateURLQueries();
 
                     // Advanced Search
                     if (this.$route.query && this.$route.query.advancedSearch)
@@ -1068,10 +1094,15 @@
                 },
                 deep: true
             },
+            searchQuery() {
+                // Drop a stale draft when the committed search changes elsewhere
+                // (filter-tag clear, clear all, back button, or a finished SAYT commit).
+                this.futureSearchQuery = null;
+            },
             openAdvancedSearch(newValue) {
                 if (newValue == false){
                     this.$eventBusSearchEmitter.emit('closeAdvancedSearch');
-                    this.futureSearchQuery = '';
+                    this.futureSearchQuery = null;
                     
                     if ( !this.isMobileScreen )
                         this.isFiltersModalActive = !this.startWithFiltersHidden;
@@ -1097,6 +1128,9 @@
         },
         created() {
             this.isRepositoryLevel = (this.collectionId === undefined);
+            this.debouncedUpdateSearch = createSearchAsYouTypeDebounce( ( query ) => {
+                this.$eventBusSearch.setSearchQuery( query );
+            } );
 
             this.$eventBusSearch.setTotalItems(null);
             this.$eventBusSearch.setCollectionId(this.collectionId);
@@ -1104,29 +1138,24 @@
 
             let currentQuery = JSON.parse(JSON.stringify(this.$route.query));
 
+            // The watcher compares the route just left with the route just entered, so it
+            // does not run for the route that created this page. The first items fetch
+            // reads the store before addFetchOnly's URL replace reaches that watcher.
+            // A search link with no sort becomes relevance here. The saved sort is
+            // written first so clearing the search can restore it.
+            if (!currentQuery.orderby && this.$eventBusSearch.hasTextSearch(currentQuery)) {
+                this.assignOrderByFromPreference();
+                this.$eventBusSearch.updateStoreFromURL();
+                if (this.$eventBusSearch.switchToSearchRelevance(true))
+                    this.$eventBusSearch.updateURLQueries();
+            }
+
             if (currentQuery && currentQuery.advancedSearch)
                 this.openAdvancedSearch = !!currentQuery.advancedSearch;
 
-            this.$emitter.on('openAdvancedSearch', (openAdvancedSearch) => {
-                this.openAdvancedSearch = openAdvancedSearch;
-            });
-
-            this.$eventBusSearchEmitter.on('isLoadingItems', isLoadingItems => {
-                
-                if (isLoadingItems != this.isLoadingItems && this.$refs['items-page-container'] && this.$refs['search-control']) {
-
-                    if ((this.$refs['search-control'].classList.contains('floating-search-control')))
-                        this.$refs['search-control'].classList.remove('floating-search-control');
-                    
-                    this.$refs['items-page-container'].scrollTo({ top: 0, behavior: 'smooth'});
-                }
-
-                this.isLoadingItems = isLoadingItems;
-            });
-
-            this.$eventBusSearchEmitter.on('hasFiltered', hasFiltered => {
-                this.hasFiltered = hasFiltered;
-            });
+            this.$emitter.on('openAdvancedSearch', this.onOpenAdvancedSearch);
+            this.$eventBusSearchEmitter.on('isLoadingItems', this.onIsLoadingItems);
+            this.$eventBusSearchEmitter.on('hasFiltered', this.onHasFiltered);
 
         },
         mounted() {  
@@ -1169,6 +1198,9 @@
         beforeUnmount() {
             this.removeEventListeners();
 
+            if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                this.debouncedUpdateSearch.cancel();
+
             // Cancels previous Metadata Request
             if (this.metadataSearchCancel != undefined)
                 this.metadataSearchCancel.cancel('Metadata search Canceled.');
@@ -1179,6 +1211,23 @@
 
         },
         methods: {
+            onOpenAdvancedSearch(openAdvancedSearch) {
+                this.openAdvancedSearch = openAdvancedSearch;
+            },
+            onIsLoadingItems(isLoadingItems) {
+                if (isLoadingItems != this.isLoadingItems && this.$refs['items-page-container'] && this.$refs['search-control']) {
+
+                    if ((this.$refs['search-control'].classList.contains('floating-search-control')))
+                        this.$refs['search-control'].classList.remove('floating-search-control');
+                    
+                    this.$refs['items-page-container'].scrollTo({ top: 0, behavior: 'smooth'});
+                }
+
+                this.isLoadingItems = isLoadingItems;
+            },
+            onHasFiltered(hasFiltered) {
+                this.hasFiltered = hasFiltered;
+            },
             ...mapActions('collection', [
                 'fetchCollectionBasics'
             ]),
@@ -1252,7 +1301,44 @@
                 });
             },
             updateSearch() {
-                this.$eventBusSearch.setSearchQuery(this.futureSearchQuery);
+                if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                    this.debouncedUpdateSearch.cancel();
+
+                // null means the visitor has not typed yet — keep the committed URL/store query.
+                // '' means they cleared the field and want an empty search.
+                const query = this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
+                this.$eventBusSearch.setSearchQuery( query == null ? '' : String( query ) );
+            },
+            /**
+             * Writes the saved orderby onto the route query when the URL did not carry one.
+             * The route watcher and the first load of a search link both use this.
+             */
+            assignOrderByFromPreference() {
+                let orderByKey = (this.collectionId != undefined ? 'order_by_' + this.collectionId : 'order_by');
+                let orderBy = this.$userPrefs.get(orderByKey) ? this.$userPrefs.get(orderByKey) : this.defaultOrderBy;
+
+                if (orderBy && orderBy != 'name') {
+
+                    // Previously was stored as a metadata object, now it is a orderby object
+                    if (orderBy.slug || typeof orderBy == 'string')
+                        orderBy = this.$orderByHelper.getOrderByForMetadatum(orderBy);
+
+                    if (orderBy.orderby)
+                        Object.keys(orderBy).forEach((paramKey) => {
+                            this.$route.query[paramKey] = orderBy[paramKey];
+                        });
+                    else if (typeof orderBy == 'string')
+                        this.$route.query.orderby = orderBy;
+                    else
+                        this.$route.query.orderby = 'date'
+
+                } else {
+                    this.$route.query.orderby = 'date';
+                    this.$userPrefs.set(orderByKey, {
+                        slug: 'creation_date',
+                        name: this.$i18n.get('label_creation_date')
+                    }).catch(() => { });
+                }
             },
             /**
              * First items fetch must wait for fetch_only (set by prepareMetadata / addFetchOnly).
@@ -1617,15 +1703,35 @@
                 }
             },
             typeFutureSearch(value) {
-                this.futureSearchQuery = value;
-                
-                // If we have more than one word and the dropdown is not active, open it
-                if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                this.futureSearchQuery = value == null ? '' : String( value );
 
-                // If we don't have more than one word any more and the dropdown is still active, close it
-                if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
-                    this.$refs['tainacan-textual-search-input'].toggle();
+                // Enter mode only: open/close the multi-word helper dropdown while typing.
+                if ( ! this.searchAsYouTypeEnabled ) {
+                    if ( this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && !this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
+                    if ( !this.hasSearchByMoreThanOneWord && this.$refs['tainacan-textual-search-input'] && this.$refs['tainacan-textual-search-input'].isActive && typeof this.$refs['tainacan-textual-search-input'].toggle === 'function' )
+                        this.$refs['tainacan-textual-search-input'].toggle();
+
+                    return;
+                }
+
+                if ( this.futureSearchQuery === '' ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    this.$eventBusSearch.setSearchQuery( '' );
+                    return;
+                }
+
+                if ( ! shouldCommitSearchQuery( this.futureSearchQuery ) ) {
+                    if ( this.debouncedUpdateSearch && this.debouncedUpdateSearch.cancel )
+                        this.debouncedUpdateSearch.cancel();
+
+                    return;
+                }
+
+                this.debouncedUpdateSearch( this.futureSearchQuery );
             },
             openMetatadaSortingWarningDialog({ offerCheckbox }) {
                 const modalTrigger = this.$modalFocusA11y.captureTrigger();
@@ -1719,15 +1825,13 @@
                 
             }, 750),
             removeEventListeners() {
-                // Component
-                this.$emitter.off();
                 // Window
                 window.removeEventListener('resize', this.hideFiltersOnMobile);
                 // $root
-                this.$emitter.off('openAdvancedSearch');
+                this.$emitter.off('openAdvancedSearch', this.onOpenAdvancedSearch);
                 // $eventBusSearch
-                this.$eventBusSearchEmitter.off('isLoadingItems');
-                this.$eventBusSearchEmitter.off('hasFiltered');
+                this.$eventBusSearchEmitter.off('isLoadingItems', this.onIsLoadingItems);
+                this.$eventBusSearchEmitter.off('hasFiltered', this.onHasFiltered);
             }
         }
     }

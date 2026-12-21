@@ -10,6 +10,7 @@
 classDiagram
     direction TB
     class Exporter_Handler_Cell {
+        +validate_options()
         +str_putcsv(input, delimiter, enclosure)
         +get_thumbnail_cell(item)
         +get_document_cell(item)
@@ -22,6 +23,13 @@ classDiagram
 
 ## Methods
 
+### validate_options
+
+```php
+public validate_options(): mixed
+```
+
+***
 ### str_putcsv
 
 ```php

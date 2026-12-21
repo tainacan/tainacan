@@ -7,13 +7,15 @@ classDiagram
         -query_instance : WP_Query
         -taxonomies : array
         -relationships : array
+        -metadata_ids : int[]
         -is_tainacan_search : bool
         -is_inner_query : bool
         +__construct(ajax_query)
         +search_hooks()
         +get_search_terms()
         +init_tainacan_search_vars()
-        -get_searchable_taxonomies(collection_id)
+        -get_searchable_metadata(collection_id)
+        -get_searchable_taxonomies(metadata)
         +get_where_to_title_and_content()
         +get_where_to_term_taxonomies()
         +get_where_to_postmeta()

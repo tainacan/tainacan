@@ -343,8 +343,7 @@ import TermDeletionDialog from '../other/term-deletion-dialog.vue';
 import TermParentSelectionDialog from '../other/term-parent-selection-dialog.vue';
 import TermMultipleInsertionDialog from '../other/term-multiple-insertion-dialog.vue';
 
-import { tainacanApi } from '../../js/axios';
-
+import { tainacanApi } from '../../js/axios/axios';
 export default {
     name: 'TermsListHierarchical',
     components: {
@@ -361,6 +360,7 @@ export default {
     emits: [
         'on-update-selected-column-index',
         'on-update-selected-terms',
+        'searching',
     ],
     data() {
         return {
@@ -387,13 +387,20 @@ export default {
             handler(newValue, oldValue) {
                 if (newValue != oldValue) 
                     this.resetTermsListUI();
-                
+
+                this.emitSearchingState();
             },
             immediate: true
         },
         isHierarchical(newValue, oldValue) {
             if (newValue != oldValue)
                 this.resetTermsListUI();
+        },
+        isColumnLoading: {
+            handler() {
+                this.emitSearchingState();
+            },
+            immediate: true
         }
     },
     created() {
@@ -413,6 +420,10 @@ export default {
             'changeTermsParent',
             'multipleTermsInsertion'
         ]),
+        emitSearchingState() {
+            const hasSearch = this.searchString != null && String( this.searchString ).length > 0;
+            this.$emit( 'searching', !! this.isColumnLoading && hasSearch );
+        },
         renderTermHierarchyLabel(term) {
             if ( term.hierarchy_path ) 
                 return '<span style="color: var(--tainacan-info-color);">' + term.hierarchy_path.replace(/>/g, '&nbsp;<span class="hierarchy-separator"> &gt; </span>&nbsp;') + '</span>' + term.name;
@@ -597,7 +608,11 @@ export default {
                         .then(() => {
                             this.onTermRemovalFinished(term);
                         })
-                        .catch(() => undefined);
+                        .catch((error) => {
+                            const data = error.response && error.response.data;
+                            if (data && data.error_message)
+                                this.$showApiError(error, data.error_message);
+                        });
                     }
                 },
                 trapFocus: true,
@@ -627,7 +642,11 @@ export default {
                         .then(() => {
                             this.resetTermsListUI();
                         })
-                        .catch(() => undefined);
+                        .catch((error) => {
+                            const data = error.response && error.response.data;
+                            if (data && data.error_message)
+                                this.$showApiError(error, data.error_message);
+                        });
                     }
                 },
                 trapFocus: true,
@@ -656,7 +675,11 @@ export default {
                         .then(() => {
                             this.resetTermsListUI();
                         })
-                        .catch(() => undefined);
+                        .catch((error) => {
+                            const data = error.response && error.response.data;
+                            if (data && data.error_message)
+                                this.$showApiError(error, data.error_message);
+                        });
                     }
                 },
                 trapFocus: true,
@@ -817,30 +840,26 @@ export default {
                                 queue: false
                             });
                         })
-                        .catch((errors) => {
-                            const detail = errors?.[0]?.errors?.[0]?.name
-                                || errors?.[0]?.error_message
+                        .catch((error) => {
+                            const errors = error.response && error.response.data;
+                            if (!Array.isArray(errors))
+                                return;
+
+                            const detail = errors[0]?.errors?.[0]?.name
+                                || errors[0]?.error_message
                                 || '';
-                            const namedErrors = Array.isArray(errors)
-                                ? errors.filter(error => error && error.term_name)
-                                : [];
+                            const namedErrors = errors.filter(termError => termError && termError.term_name);
 
                             let errorMessage = detail;
                             if (namedErrors.length) {
-                                const wrongValues = namedErrors.map(error => error.term_name).join(', ');
+                                const wrongValues = namedErrors.map(termError => termError.term_name).join(', ');
                                 errorMessage = (namedErrors.length > 1
                                     ? this.$i18n.getWithVariables('info_terms_creation_failed_due_to_values_%s', [ wrongValues ])
                                     : this.$i18n.getWithVariables('info_terms_creation_failed_due_to_value_%s', [ wrongValues ]))
                                     + (detail ? ' ' + detail : '');
                             }
 
-                            this.$buefy.snackbar.open({
-                                message: this.$htmlSanitizer.sanitize(errorMessage),
-                                type: 'is-danger',
-                                position: 'is-bottom-right',
-                                pauseOnHover: true,
-                                queue: false
-                            });
+                            this.$showApiError(error, errorMessage);
                         }); 
                     }
                 },

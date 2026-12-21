@@ -139,7 +139,17 @@
                                         :message="$i18n.getHelperMessage('metadata', 'description')"
                                         :extra-classes="isRepositoryLevel ? 'tainacan-repository-tooltip' : ''" />
                             </label>
+                            <component
+                                    :is="'tainacan-rich-text-editor'"
+                                    v-if="isRichTextEditorAllowed"
+                                    id="tainacan-metadatum-description"
+                                    v-model="form.description"
+                                    name="description"
+                                    :invalid="formErrors['description'] != undefined"
+                                    @focus="clearErrors('description')" />
                             <b-input
+                                    v-else
+                                    id="tainacan-metadatum-description"
                                     v-model="form.description"
                                     type="textarea"
                                     name="description"
@@ -223,33 +233,16 @@
                             </b-field>
 
                             <b-field
-                                    v-if="form.metadata_type_object.component != 'tainacan-compound'"
-                                    :type="formErrors['collection_key'] != undefined ? 'is-danger' : ''"
-                                    :message="formErrors['collection_key'] != undefined ? formErrors['collection_key'] : ''">
-                                <b-checkbox
-                                        v-model="form.collection_key"
-                                        true-value="yes"
-                                        false-value="no"
-                                        name="collection_key"
-                                        @update:model-value="clearErrors('collection_key')">
-                                    {{ $i18n.get('label_unique_value') }}
-                                    <help-button
-                                            :title="$i18n.getHelperTitle('metadata', 'collection_key')"
-                                            :message="$i18n.getHelperMessage('metadata', 'collection_key')"
-                                            :extra-classes="isRepositoryLevel ? 'tainacan-repository-tooltip' : ''" />
-                                </b-checkbox>
-                            </b-field>
-
-                            <b-field
                                     v-if="!originalMetadatum.metadata_type_object.core && form.parent == 0"
                                     :type="formErrors['multiple'] != undefined ? 'is-danger' : ''"
-                                    :message="formErrors['multiple'] != undefined ? formErrors['multiple'] : ''">
+                                    :message="multipleFieldMessage">
                                 <b-checkbox
                                         v-model="form.multiple"
                                         true-value="yes"
                                         false-value="no"
                                         name="multiple"
-                                        @update:model-value="clearErrors('multiple')">
+                                        :disabled="isMultipleDisabled"
+                                        @update:model-value="clearErrors('multiple'); clearErrors('collection_key')">
                                     {{ $i18n.get('label_allow_multiple') }}
                                     <help-button
                                             :title="$i18n.getHelperTitle('metadata', 'multiple')"
@@ -352,6 +345,25 @@
                                     </transition>
                                 </b-field>
                             </transition>
+
+                            <b-field
+                                    v-if="form.metadata_type_object.component != 'tainacan-compound'"
+                                    :type="(formErrors['collection_key'] != undefined || hasBothMultipleAndCollectionKey) ? 'is-danger' : ''"
+                                    :message="collectionKeyFieldMessage">
+                                <b-checkbox
+                                        v-model="form.collection_key"
+                                        true-value="yes"
+                                        false-value="no"
+                                        name="collection_key"
+                                        :disabled="isCollectionKeyDisabled"
+                                        @update:model-value="clearErrors('collection_key'); clearErrors('multiple')">
+                                    {{ $i18n.get('label_unique_value') }}
+                                    <help-button
+                                            :title="$i18n.getHelperTitle('metadata', 'collection_key')"
+                                            :message="$i18n.getHelperMessage('metadata', 'collection_key')"
+                                            :extra-classes="isRepositoryLevel ? 'tainacan-repository-tooltip' : ''" />
+                                </b-checkbox>
+                            </b-field>
 
                         </b-field>
 
@@ -506,9 +518,9 @@
                     {{ $i18n.get('cancel') }}
                 </button>
             </div>
-            <p class="help is-danger">
+            <span class="help is-danger">
                 {{ formErrorMessage }}
-            </p>
+            </span>
             <div class="control">
                 <b-button
                         :loading="isUpdating"
@@ -525,7 +537,6 @@
     import { nextTick } from 'vue';
     import {mapActions} from 'vuex';
     import { formHooks } from "../../js/mixins";
-
     import FormText from '../metadata-types/text/FormText.vue';
     import FormTextarea from '../metadata-types/textarea/FormTextarea.vue';
     import FormRelationship from '../metadata-types/relationship/FormRelationship.vue';
@@ -576,7 +587,35 @@
                 hideMetadataTypeOptions: false,
                 showAdvancedOptions: false,
                 showCardinalityOptions: false,
+                isRichTextEditorAllowed: tainacan_plugin.tainacan_allow_rich_text_editor === '1',
                 showHTMLFormattingOptions: false
+            }
+        },
+        computed: {
+            hasBothMultipleAndCollectionKey() {
+                return this.form.multiple == 'yes' && this.form.collection_key == 'yes';
+            },
+            isMultipleDisabled() {
+                return this.form.collection_key == 'yes' && this.form.multiple != 'yes';
+            },
+            isCollectionKeyDisabled() {
+                return this.form.multiple == 'yes' && this.form.collection_key != 'yes';
+            },
+            multipleFieldMessage() {
+                if (this.formErrors['multiple'] != undefined)
+                    return this.formErrors['multiple'];
+                if (this.isMultipleDisabled)
+                    return this.$i18n.get('info_multiple_disabled_by_collection_key');
+                return '';
+            },
+            collectionKeyFieldMessage() {
+                if (this.formErrors['collection_key'] != undefined)
+                    return this.formErrors['collection_key'];
+                if (this.hasBothMultipleAndCollectionKey)
+                    return this.$i18n.get('info_collection_key_and_multiple_error');
+                if (this.isCollectionKeyDisabled)
+                    return this.$i18n.get('info_collection_key_disabled_by_multiple');
+                return '';
             }
         },
         watch: {
@@ -637,16 +676,20 @@
 
                             this.$emit('on-edition-finished');
                         })
-                        .catch((errors) => {
+                        .catch((error) => {
                             this.isUpdating = false;
-                            for (let error of errors.errors) {
-                                for (let attribute of Object.keys(error))
-                                    this.formErrors[attribute] = error[attribute];
-                            }
-                            this.formErrorMessage = errors.error_message;
+                            const errors = error.response && error.response.data;
+                            if (errors && errors.errors) {
+                                this.$claimApiError(error);
+                                for (let fieldError of errors.errors) {
+                                    for (let attribute of Object.keys(fieldError))
+                                        this.formErrors[attribute] = fieldError[attribute];
+                                }
+                                this.formErrorMessage = errors.error_message;
 
-                            this.form.formErrors = this.formErrors;
-                            this.form.formErrorMessage = this.formErrorMessage;
+                                this.form.formErrors = this.formErrors;
+                                this.form.formErrorMessage = this.formErrorMessage;
+                            }
                         });
                 } else {
                     let formElement = document.getElementById('metadatumEditForm');
@@ -686,18 +729,21 @@
 
                             this.$emit('on-edition-finished');
                         })
-                        .catch((errors) => {
+                        .catch((error) => {
                             this.isUpdating = false;
+                            const errors = error.response && error.response.data;
+                            if (errors && errors.errors) {
+                                this.$claimApiError(error);
+                                for (let fieldError of errors.errors) {
+                                    for (let attribute of Object.keys(fieldError))
+                                        this.formErrors[attribute] = fieldError[attribute];
+                                }
+                                this.formErrorMessage = errors.error_message;
+                                this.$emit('on-error-found');
 
-                            for (let error of errors.errors) {
-                                for (let attribute of Object.keys(error))
-                                    this.formErrors[attribute] = error[attribute];
+                                this.form.formErrors = this.formErrors;
+                                this.form.formErrorMessage = this.formErrorMessage;
                             }
-                            this.formErrorMessage = errors.error_message;
-                            this.$emit('on-error-found');
-
-                            this.form.formErrors = this.formErrors;
-                            this.form.formErrorMessage = this.formErrorMessage;
                         });
                 }
             },
@@ -869,5 +915,3 @@
     }
 
 </style>
-
-

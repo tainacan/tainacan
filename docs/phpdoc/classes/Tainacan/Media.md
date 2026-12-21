@@ -15,7 +15,7 @@ including custom image sizes, attachment pages, and content indexing.
 classDiagram
     direction TB
     class Media {
-        -file_name : string|null
+        -file_name : string
         -attachment_html_url_base : string
         +content_index_meta : string
         +content_index_last : string
@@ -625,15 +625,29 @@ public index_pdf_content(mixed $file, mixed $item_id): mixed
 
 ### get_attachment_html_url
 
+Returns the URL of the viewer used to display an attachment (for example, in the gallery lightbox).
+
 ```php
-public get_attachment_html_url(mixed $attachment_id): mixed
+public get_attachment_html_url(int $attachment_id): string
 ```
+
+Integrations may replace the URL with the `tainacan-get-attachment-html-url` filter.
+The value is printed inside HTML attributes (src="..."), so it is escaped with esc_url().
+If the filter returns something that is not a string, or that esc_url() rejects
+(for example, a javascript: URL), the default Tainacan viewer URL is used.
+
+A replacement URL must not expose a file the current user cannot read.
+Core does not re-validate replacement URLs.
 
 **Parameters:**
 
-| Parameter        | Type      | Description |
-|------------------|-----------|-------------|
-| `$attachment_id` | **mixed** |             |
+| Parameter        | Type    | Description    |
+|------------------|---------|----------------|
+| `$attachment_id` | **int** | Attachment ID. |
+
+**Return Value:**
+
+Escaped viewer URL.
 
 ***
 

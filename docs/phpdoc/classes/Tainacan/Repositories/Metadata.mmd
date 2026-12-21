@@ -14,7 +14,7 @@ classDiagram
         +get_name()
         +insert(obj)
         +insert_metadata(obj, prop, diffs)
-        +maybe_add_slashes(value)
+        +maybe_add_slashes(value, remove_links)
         +fetch_output(WP_Query, output)
         +parse_fetch_args(args)
         +get_default_properties(map)
@@ -35,7 +35,7 @@ classDiagram
         -insert_thumbnail(obj, diffs)
         +get_descendants_ids(id, depth)
         +get_capabilities()
-        #sanitize_value(content)
+        #sanitize_value(content, remove_links)
     }
     class Metadata {
         +entities_type : mixed
@@ -70,6 +70,14 @@ classDiagram
         +get_core_title_metadatum(collection)
         +get_core_description_metadatum(collection)
         +insert_array_metadatum(data)
+        -remove_current_clause_from_query(query, field, current)
+        -build_items_ids_request(items_filter, collection_id)
+        -items_sql_for_counts(items_query, collection_id)
+        -union_derived_table(selects)
+        -get_count_rows(sql)
+        -count_direct_term_children(term_ids)
+        -count_items_for_terms(term_ids, taxonomy, items_sql)
+        -count_items_for_metadatum_values(metadatum_id, values, items_sql)
         +fetch_all_metadatum_values(metadatum_id, args)
         +_process_terms_tree(tree, search_value, search_type)
         -pre_update_taxonomy_metadatum(metadatum)

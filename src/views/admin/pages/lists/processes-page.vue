@@ -8,17 +8,10 @@
             <b-field 
                     class="header-item"
                     style="margin-inline-end: auto; margin-inline-start: 0;">
-                <b-input
+                <textual-search-input
                         v-model="searchQuery"
-                        :placeholder="$i18n.get('instruction_search_and_press_enter')"
-                        type="search"
-                        size="is-small"
-                        :aria-label="$i18n.get('instruction_search_and_press_enter')"
-                        autocomplete="on"
-                        icon-right="magnify"
-                        icon-right-clickable
-                        @keyup.enter="searchProcesses()"
-                        @icon-right-click="searchProcesses" />
+                        :searching="isLoading"
+                        @search="searchProcesses" />
             </b-field>
 
             <b-field class="header-item">
@@ -152,6 +145,8 @@
 
 <script>
     import ProcessesList from "../../components/lists/processes-list.vue";
+    import TextualSearchInput from '../../components/other/textual-search-input.vue';
+    import { CancelToken, isCancel } from '../../js/axios/axios';
     import { dateInter } from "../../js/mixins";
     import { mapActions, mapGetters } from 'vuex';
     import moment from 'moment'
@@ -160,6 +155,7 @@
         name: 'ProcessesPage',
         components: {
             ProcessesList,
+            TextualSearchInput
         },
         mixins: [ dateInter ],
         data() {
@@ -170,7 +166,8 @@
                 totalProcesses: 0,
                 searchQuery: '',
                 searchDates: [],
-                maxProcessesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96
+                maxProcessesPerPage: tainacan_plugin.api_max_items_per_page ? Number(tainacan_plugin.api_max_items_per_page) : 96,
+                searchCancel: undefined
             }
         },
         computed: {
@@ -237,8 +234,12 @@
             onPageChange() {
                 this.loadProcesses();
             },
-            searchProcesses() {
-              this.loadProcesses();
+            searchProcesses(query) {
+                if ( typeof query === 'string' )
+                    this.searchQuery = query;
+
+                this.processesPage = 1;
+                this.loadProcesses();
             },
             clearSearchDates() {
                 this.searchDates = null;
@@ -246,6 +247,13 @@
             },
             loadProcesses() {
                 this.isLoading = true;
+
+                if ( this.searchCancel != undefined )
+                    this.searchCancel.cancel( 'Processes search canceled.' );
+
+                const source = CancelToken.source();
+                this.searchCancel = source;
+
                 let dateFormat = 'YYYY-MM-DD';
                 let fromDate = this.searchDates && this.searchDates[0] ? moment(this.searchDates[0]).format(dateFormat) : null;
                 let toDate = this.searchDates && this.searchDates[1] ? moment(this.searchDates[1]).format(dateFormat) : null;
@@ -255,13 +263,17 @@
                     processesPerPage: this.processesPerPage,
                     searchDates: [fromDate, toDate],
                     search: this.searchQuery,
-                    shouldUpdateStore: true
+                    shouldUpdateStore: true,
+                    cancelToken: source.token
                 })
                     .then(res => {
                         this.isLoading = false;
                         this.totalProcesses = res.total;
                     })
-                    .catch(() => {
+                    .catch((error) => {
+                        if ( isCancel( error ) )
+                            return;
+
                         this.isLoading = false;
                     });
             },

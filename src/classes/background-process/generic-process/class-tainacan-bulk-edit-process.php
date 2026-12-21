@@ -247,6 +247,15 @@ class Bulk_Edit_Process extends Generic_Process {
 
 	private function get_total_items() {
 		if (!$this->get_group_id()) return 0;
+
+		// An explicit ID list is the number of iterations, including items whose
+		// status is not registered. Query-based edits keep the post count, so a
+		// duplicate control-metadata row does not change their progress total.
+		$params = $this->get_options();
+		if ( is_array( $params ) && isset( $params['items_ids'] ) && is_array( $params['items_ids'] ) ) {
+			return count( array_filter( $params['items_ids'], 'is_integer' ) );
+		}
+
 		$args = [
 			'post_status' => array('publish', 'pending', 'draft', 'auto-draft', 'future', 'private', 'inherit', 'trash'),
 			'meta_query' => array(
@@ -338,7 +347,7 @@ class Bulk_Edit_Process extends Generic_Process {
 		$metadatum = $this->metadatum_repository->fetch($this->bulk_edit_data['metadatum_id']);
 		$parent_meta_id = $this->get_parent_meta_id($item, $metadatum);
 		$item_metadata = new Entities\Item_Metadata_Entity( $item, $metadatum, null, $parent_meta_id );
-		$item_metadata->set_value("");
+		$item_metadata->set_value( $item_metadata->is_multiple() ? array() : '' );
 		return $this->save_item_metadata($item_metadata, $item);
 	}
 
@@ -368,9 +377,15 @@ class Bulk_Edit_Process extends Generic_Process {
 			$unique = !$compoundItem->is_multiple();
 			$compoundValue = $compoundItem->get_value();
 			if ( $unique && !empty($compoundValue) ) {
-				$key = array_keys($compoundValue)[0]; // get the first metadata ID, if the argument metadata does not exist
-				$parent_meta_id = $compoundValue[$key]->get_parent_meta_id();
-				return $parent_meta_id;
+				$child_id = $metadatum->get_id();
+				// A split unique compound keeps each child in its own row (#711). The first
+				// child in the merged value can belong to a different row from this one.
+				if ( isset( $compoundValue[ $child_id ] ) && $compoundValue[ $child_id ] instanceof Entities\Item_Metadata_Entity ) {
+					$parent_meta_id = (int) $compoundValue[ $child_id ]->get_parent_meta_id();
+					return $parent_meta_id > 0 ? $parent_meta_id : null;
+				}
+				// No value for this child yet. insert() joins the last inserted compound row.
+				return null;
 			} // elseif ((is_array($compoundValue) && sizeof($compoundValue) > 0))
 		}
 		return null;

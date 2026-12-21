@@ -943,6 +943,51 @@ html {
     }
 }
 
+/* Keep the WordPress toolbar visible while hiding only its side menu.
+   Pin from the viewport origin. A non-zero top becomes the containing
+   block for position:absolute layers appended to body (Buefy dropdowns
+   and autocompletes), and those layers position from viewport coordinates,
+   so they render shifted by exactly the admin bar height. Clear the bar
+   on #wpwrap instead, which does not move that origin. */
+.tainacan-pages-container.tainacan-pages-container--toolbar-only {
+    position: fixed;
+    top: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 100dvh;
+
+    #wpwrap {
+        z-index: 1;
+        box-sizing: border-box;
+        height: 100%;
+        padding-top: var(--wp-admin--admin-bar--height, 32px);
+    }
+    #adminmenumain {
+        display: none;
+    }
+    #wpcontent,
+    #wpfooter {
+        margin-inline-start: 0;
+    }
+    #wpadminbar {
+        z-index: 99999;
+
+        #wp-admin-bar-menu-toggle {
+            display: none !important;
+        }
+    }
+
+    /* Below 600px the toolbar is position:absolute and WordPress clears it
+       with #wpbody padding. The menu toggler adds the same offset because
+       it is positioned against #wpcontent, outside that padding. Another
+       #wpwrap padding here would stack a second gap of the bar height. */
+    @media screen and (max-width: 600px) {
+        #wpwrap {
+            height: auto;
+            padding-top: 0;
+        }
+    }
+}
 
 /* Fullscreen mode */
 .tainacan-pages-container.tainacan-pages-container--fullscreen {
@@ -1004,7 +1049,9 @@ html {
 /* Iframe Mode (is used with fullscreen) */
 .tainacan-pages-container.tainacan-pages-container--iframe-mode {
     #wpadminbar,
-    #adminmenumain {
+    #adminmenumain,
+    #screen-meta,
+    #screen-meta-links {
         display: none;
     }
     #wpbody {

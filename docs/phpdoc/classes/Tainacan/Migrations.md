@@ -222,3 +222,38 @@ feature was introduced.
 
 * This method is **static**.
 ***
+
+### tainacan_queue_legacy_logs_migration
+
+Queues the legacy logs migration (wp_posts -> tainacan_logs) in background.
+
+```php
+public static tainacan_queue_legacy_logs_migration(): mixed
+```
+
+Logs are now always read from the tainacan_logs table, so sites that were
+using the legacy repository would see an empty activity history until the
+migration runs. When there are legacy logs pending, this queues the
+"Legacy logs migration" Management Tool, without purging the wp_posts records.
+
+Must stay declared after tainacan_create_logs_table(), since migrations run
+in declaration order. It runs only once: if queuing fails, the migration can
+still be run from the Management Tools screen or with `wp tainacan logs migrate`.
+
+* This method is **static**.
+***
+
+### remove_public_routes_for_filters_and_metadata_sections
+
+Drops public routes for filters and metadata sections.
+
+```php
+public static remove_public_routes_for_filters_and_metadata_sections(): mixed
+```
+
+These post types are configuration records, like metadata. They no longer
+have a public archive or public singles. Existing sites keep the old
+rewrite rules until they are flushed.
+
+* This method is **static**.
+***

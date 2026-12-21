@@ -23,6 +23,7 @@ classDiagram
         +get_items(request)
         +get_items_permissions_check(request)
         +get_schema()
+        -clause_selects_values(clause, comparator_key)
     }
 ```
 
@@ -99,6 +100,28 @@ public get_items_permissions_check(\WP_REST_Request $request): bool|\WP_Error
 ```php
 public get_schema(): mixed
 ```
+
+***
+
+### clause_selects_values
+
+Whether a clause of the current query picks values of the facet, so they can be listed as
+selected options. Only `=`, `IN` and no comparator do (WordPress defaults a meta clause to
+`=` and a taxonomy clause to `IN`). The text of a `LIKE`, `NOT LIKE`, `!=`, `>` or `<`
+criterion of the advanced search is not an option of the facet.
+
+```php
+private clause_selects_values(array $clause, string $comparator_key): bool
+```
+
+**Parameters:**
+
+| Parameter         | Type       | Description                                                                                                                                               |
+|-------------------|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `$clause`         | **array**  | A clause of metaquery or taxquery, as sent in current_query.                                                                                              |
+| `$comparator_key` | **string** | 'compare' for metaquery, 'operator' for taxquery. A taxonomy
+clause with no `operator` falls back to `compare`, which is
+what the checkbox filters store. |
 
 ***
 
@@ -212,15 +235,18 @@ public add_support_to_tax_query_like(mixed $args): mixed
 
 ### sanitize_value
 
+Sanitize query values as post HTML. Anchor tags are removed unless the field stores rich text.
+
 ```php
-protected sanitize_value(mixed $value): mixed
+protected sanitize_value(mixed $value, bool $remove_links = true): mixed
 ```
 
 **Parameters:**
 
-| Parameter | Type      | Description |
-|-----------|-----------|-------------|
-| `$value`  | **mixed** |             |
+| Parameter       | Type      | Description                          |
+|-----------------|-----------|--------------------------------------|
+| `$value`        | **mixed** | Value to sanitize.                   |
+| `$remove_links` | **bool**  | Whether anchor tags must be removed. |
 
 ***
 
