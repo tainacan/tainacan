@@ -1476,10 +1476,10 @@ function tainacan_the_items_carousel($args = []) {
 
 	/**
 	 * Note to code reviewers: This line doesn't need to be escaped.
-	 * The output is escaped by the get_tainacan_items_carousel function.
+	 * The output is escaped by the items_carousel_template_tag function.
 	 */
 	/* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */
-	echo \Tainacan\Theme_Helper::get_instance()->get_tainacan_items_carousel($args);
+	echo \Tainacan\Theme_Helper::get_instance()->items_carousel_template_tag($args);
 }
 
 /**

@@ -38,7 +38,11 @@ export default function ({ attributes }) {
                 { ...blockProps }
                 data-module="carousel-items-list"
                 data-search-url={ searchURL }
-                data-selected-items={ JSON.stringify(selectedItems) }
+                data-selected-items={ JSON.stringify(
+                    loadStrategy === 'parent'
+                        ? (selectedItems || []).map((item) => (item && typeof item === 'object' ? item.id : item))
+                        : selectedItems
+                ) }
                 data-arrows-position={ arrowsPosition }
                 data-load-strategy={ loadStrategy }
                 data-collection-id={ collectionId }  

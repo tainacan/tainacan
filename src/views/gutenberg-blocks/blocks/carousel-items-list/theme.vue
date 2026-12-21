@@ -147,6 +147,7 @@
 import { nextTick } from 'vue';
 import axios from 'axios';
 import qs from 'qs';
+import { resolveTainacanApiRoot } from '../../js/compatibility/tainacan-blocks-parent-items.js';
 import Swiper from 'swiper';
 import { Autoplay, Navigation, A11y } from 'swiper/modules';
 
@@ -200,7 +201,7 @@ export default {
     },
     created() {
         
-        this.apiRoot = (tainacan_blocks && tainacan_blocks.root && !this.tainacanApiRoot) ? tainacan_blocks.root : this.tainacanApiRoot;
+        this.apiRoot = resolveTainacanApiRoot(this.tainacanApiRoot);
             
         this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
         if (tainacan_blocks && tainacan_blocks.nonce)
