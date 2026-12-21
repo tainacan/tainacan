@@ -180,6 +180,8 @@ function tainacan_autoload($class_name) {
 
 \Tainacan\Mappers_Handler::get_instance();
 
+\Tainacan\Telemetry::get_instance();
+
 $Tainacan_Search_Engine = new \Tainacan\Search_Engine();
 
 \Tainacan\Integrations\Elastic_Press::get_instance();
