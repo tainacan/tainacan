@@ -750,6 +750,10 @@ return apply_filters( 'tainacan-i18n', [
 	'label_from_a_mapper'					 		 => __( 'From a metadata mapper', 'tainacan' ),
 	'label_using_a_preset'					 		 => __( 'Using a preset', 'tainacan' ),
 	'label_use_search_separated_words'				 => __( 'Search each word separately', 'tainacan' ),
+	'label_search_match_all_words'					 => __( 'All words', 'tainacan' ),
+	'label_search_match_any_word'					 => __( 'Any word', 'tainacan' ),
+	'label_search_match_phrase'						 => __( 'Exact phrase', 'tainacan' ),
+	'label_search_matching_mode'					 => __( 'Matching mode', 'tainacan' ),
 	'label_map'										 => __( 'Map', 'tainacan' ),
 	'label_show_item_location_on_map'				 => __( 'Show item location on map', 'tainacan' ),
 	/* translators: This appears before a select where you choose possible geocoordinate metadata */

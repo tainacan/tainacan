@@ -65,6 +65,13 @@ export const dynamicFilterTypeMixin = {
         }
     },
     methods: {
+        withEffectiveSearchMode(currentQuery) {
+            if ( currentQuery && (currentQuery.search || currentQuery.s) && this.$store )
+                currentQuery.search_mode = this.$store.getters['search/getEffectiveSearchMode'];
+            if ( currentQuery )
+                delete currentQuery.sentence;
+            return currentQuery;
+        },
         tryRestoreFocus() {
             if (!this.$eventBusSearch || !this.filter || !this.filter.id)
                 return;
@@ -102,6 +109,7 @@ export const dynamicFilterTypeMixin = {
                     //         delete currentQuery.fetch_only[key];
                     // }
                 }
+                currentQuery = this.withEffectiveSearchMode(currentQuery);
                 let query_items = { 'current_query': currentQuery };
 
                 let url = '';
@@ -183,6 +191,7 @@ export const dynamicFilterTypeMixin = {
                 let currentQuery = JSON.parse(JSON.stringify(this.query));
                 if (currentQuery.fetch_only != undefined)
                     delete currentQuery.fetch_only;
+                currentQuery = this.withEffectiveSearchMode(currentQuery);
                 const query_items = { 'current_query': currentQuery };
                 if (search !== undefined && search !== null)
                     query_items.search = search;
@@ -226,6 +235,7 @@ export const dynamicFilterTypeMixin = {
                 let currentQuery = JSON.parse(JSON.stringify(this.query));
                 if (currentQuery.fetch_only != undefined)
                     delete currentQuery.fetch_only;
+                currentQuery = this.withEffectiveSearchMode(currentQuery);
                 const query_items = { 'current_query': currentQuery };
                 const parentId = parent !== undefined ? parent : 0;
                 const offsetValue = offset !== undefined ? offset : 0;
@@ -291,6 +301,7 @@ export const dynamicFilterTypeMixin = {
                     //         delete currentQuery.fetch_only[key];
                     // }
                 }
+                currentQuery = this.withEffectiveSearchMode(currentQuery);
                 let query_items = { 'current_query': currentQuery };
 
                 let url = '';

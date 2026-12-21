@@ -160,13 +160,10 @@ export default {
                 app.config.globalProperties.$store.dispatch('search/setPerWordSearchMode', perWordSearchMode);
                 this.updateURLQueries();
             },
-            applyPerWordSearchDefaultIfNeeded() {
-                const postquery = app.config.globalProperties.$store.getters['search/getPostQuery'];
-                const isPerWordSearchByDefault = app.config.globalProperties.$store.getters['search/getIsPerWordSearchByDefault'];
-
-                if ( isPerWordSearchByDefault && (postquery.search || postquery.s) && postquery.sentence === undefined ) {
-                    app.config.globalProperties.$store.dispatch('search/setPerWordSearchMode', true);
-                }
+            setSearchMode(searchMode) {
+                const defaultMode = app.config.globalProperties.$store.getters['search/getDefaultSearchMode'];
+                app.config.globalProperties.$store.dispatch('search/setSearchMode', searchMode === defaultMode ? '' : searchMode);
+                this.updateURLQueries();
             },
             setSearchQuery(searchQuery) {
                 const store = app.config.globalProperties.$store;
@@ -359,7 +356,6 @@ export default {
             },
             updateStoreFromURL() {
                 app.config.globalProperties.$store.dispatch('search/setPostQuery', JSON.parse(JSON.stringify(app.config.globalProperties.$route.query)));
-                this.applyPerWordSearchDefaultIfNeeded();
             },
             loadItems() {
                 // Forces fetch_only to be filled before any search happens

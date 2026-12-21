@@ -296,21 +296,24 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		$search_collection_poemas = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $this->collection_poemas->get_id() . '/items' );
 		$search_items = new \WP_REST_Request( 'GET', $this->namespace . '/items' );
 
-		// Phrase default: omitted sentence behaves like sentence=true
-		delete_option( 'tainacan_option_search_each_word_by_default' );
+		update_option( 'tainacan_option_search_match_mode', 'phrase' );
 		$search_collection_poemas->set_query_params( [ 'search' => 'Vinícius de Moraes' ] );
 		$search_response = $this->server->dispatch( $search_collection_poemas );
 		$items = $search_response->get_data()['items'];
 		$this->assertCount( 2, $items );
 
-		// Per-word default: omitted sentence behaves like sentence=false
-		update_option( 'tainacan_option_search_each_word_by_default', true );
+		update_option( 'tainacan_option_search_match_mode', 'any' );
 		$search_items->set_query_params( [ 'search' => 'texto poesia' ] );
 		$search_response = $this->server->dispatch( $search_items );
 		$items = $search_response->get_data()['items'];
 		$this->assertCount( 4, $items );
 
-		// Explicit sentence=true overrides per-word default (phrase match: 1 item, not 4)
+		update_option( 'tainacan_option_search_match_mode', 'all' );
+		$search_items->set_query_params( [ 'search' => 'texto poesia' ] );
+		$search_response = $this->server->dispatch( $search_items );
+		$items = $search_response->get_data()['items'];
+		$this->assertCount( 2, $items );
+
 		$search_items->set_query_params( [ 'search' => 'texto poesia', 'sentence' => true ] );
 		$search_response = $this->server->dispatch( $search_items );
 		$items = $search_response->get_data()['items'];
@@ -321,6 +324,12 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		$items = $search_response->get_data()['items'];
 		$this->assertCount( 4, $items );
 
+		$search_items->set_query_params( [ 'search' => 'texto poesia', 'search_mode' => 'all', 'sentence' => false ] );
+		$search_response = $this->server->dispatch( $search_items );
+		$items = $search_response->get_data()['items'];
+		$this->assertCount( 2, $items );
+
+		delete_option( 'tainacan_option_search_match_mode' );
 		delete_option( 'tainacan_option_search_each_word_by_default' );
 	}
 
@@ -366,6 +375,29 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 			[ 'Lei 456' ],
 			$this->facet_title_labels( $collection_id, $metadatum_id, 'Lei', 'Lei 456', 'true' )
 		);
+
+		$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $collection_id . '/facets/' . $metadatum_id );
+		$request->set_query_params(
+			[
+				'search'        => 'Lei',
+				'offset'        => 0,
+				'number'        => 20,
+				'count_items'   => 0,
+				'current_query' => [
+					'search'      => 'Lei 456',
+					'search_mode' => 'all',
+				],
+			]
+		);
+		$response = $this->server->dispatch( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$all_labels = array_map(
+			function ( $value ) {
+				return $value['label'];
+			},
+			$response->get_data()['values']
+		);
+		$this->assertSame( [ 'Lei 456' ], $all_labels );
 	}
 
 	/**

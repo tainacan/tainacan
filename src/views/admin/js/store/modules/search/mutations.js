@@ -266,6 +266,23 @@ export const setSearchQuery = ( state, searchQuery ) => {
  */
 export const setPerWordSearchMode = ( state, perWordSearchMode ) => {
     Object.assign(state.postquery, { 'sentence': !perWordSearchMode });
+    delete state.postquery.search_mode;
+};
+
+/**
+ * Commits `search/setSearchMode` state changes.
+ * @param {Object} state - Module state.
+ * @param {string} searchMode - Matching mode: phrase, all or any.
+ * @returns {void} No return value.
+ */
+export const setSearchMode = ( state, searchMode ) => {
+    const mode = ( searchMode === 'phrase' || searchMode === 'all' || searchMode === 'any' ) ? searchMode : '';
+    delete state.postquery.sentence;
+
+    if ( ! mode )
+        delete state.postquery.search_mode;
+    else
+        Object.assign(state.postquery, { 'search_mode': mode });
 };
 
 /**

@@ -232,7 +232,7 @@
                         else if (this.filter.collection_id == 'default' && this.currentCollectionId)
                             endpoint = `/collection/${this.currentCollectionId}/facets/${this.filter.metadatum.metadatum_id}?getSelected=1&offset=0&number=1&count_items=0`;
 
-                        let currentQuery = JSON.parse(JSON.stringify(this.query));
+                        let currentQuery = this.withEffectiveSearchMode(JSON.parse(JSON.stringify(this.query)));
                         if (currentQuery.fetch_only != undefined)
                             delete currentQuery.fetch_only;
 

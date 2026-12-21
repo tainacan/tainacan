@@ -713,7 +713,8 @@
 
                 this.isLoadingSearch = true;
 
-                let query_items = { 'current_query': this.query };
+                let currentQuery = this.withEffectiveSearchMode(JSON.parse(JSON.stringify(this.query || {})));
+                let query_items = { 'current_query': currentQuery };
                 let query = `?order=asc&number=${this.maxNumSearchResultsShow}&search=${this.optionName}&${qs.stringify(query_items)}&${this.isUsingElasticSearch ? 'last_term' : 'offset'}=${this.checkboxListOffset}`;
 
                 let route = `/collection/${this.collectionId}/facets/${this.metadatumId}${query}`;
@@ -851,7 +852,8 @@
             },
             getOptionChildren(option, key, index) {
                 
-                let query_items = { 'current_query': this.query };
+                let currentQuery = this.withEffectiveSearchMode(JSON.parse(JSON.stringify(this.query || {})));
+                let query_items = { 'current_query': currentQuery };
 
                 if (key != undefined)
                     this.addToHierarchicalPath(key, index, option);
@@ -891,7 +893,8 @@
                 if (finderColumn.children && finderColumn.children.length > 0) {
                     let parent = finderColumn.children[0].parent;
                     let offset = finderColumn.children.length;
-                    let query_items = { 'current_query': this.query };
+                    let currentQuery = this.withEffectiveSearchMode(JSON.parse(JSON.stringify(this.query || {})));
+                    let query_items = { 'current_query': currentQuery };
 
                     let query = `?order=asc&parent=${parent}&number=${this.maxNumOptionsCheckboxFinderColumns}&offset=${offset}&${qs.stringify(query_items)}`
 

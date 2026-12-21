@@ -113,7 +113,7 @@ class Elastic_Press {
 		add_filter('ep_post_sync_args', [$this, 'ep_post_sync_args'], 10, 2);
 		
 		// Modify the formatted arguments for search
-		add_filter('ep_formatted_args', [$this, 'modify_formatted_args'], 10, 1);
+		add_filter('ep_formatted_args', [$this, 'modify_formatted_args'], 10, 3);
 		
 		// Debug log for queries (uncomment for debugging)
 		// add_action('ep_add_query_log', function($query) {
@@ -175,7 +175,7 @@ class Elastic_Press {
 	 * @param array $formatted_args The arguments already formatted by ElasticPress
 	 * @return array Modified arguments
 	 */
-	public function modify_formatted_args($formatted_args) {
+	public function modify_formatted_args($formatted_args, $args = null, $query = null) {
 		// Ensure we track total hits for accurate pagination
 		$formatted_args['track_total_hits'] = true;
 		
@@ -207,6 +207,9 @@ class Elastic_Press {
 			// Remove the original should clause
 			unset($formatted_args['query']['bool']['should']);
 		}
+
+		$mode_source    = ( $query instanceof \WP_Query ) ? $query : $args;
+		$formatted_args = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted_args, $mode_source );
 		
 		// Handle private content visibility for logged-in users
 		if (is_user_logged_in() && !isset($formatted_args['post_status'])) {

@@ -177,18 +177,28 @@ class Settings extends Pages {
 			'default' => false,
 		) );
 
+		$search_mode_forced = null;
+		if ( defined( 'TAINACAN_SEARCH_MATCH_MODE' ) ) {
+			$search_mode_forced = \Tainacan\Search_Engine::sanitize_search_mode( TAINACAN_SEARCH_MATCH_MODE );
+			if ( '' === $search_mode_forced ) {
+				$search_mode_forced = null;
+			}
+		} elseif ( defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' ) ) {
+			$search_mode_forced = TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT ? 'any' : 'all';
+		}
+
 		$this->create_tainacan_setting( array(
-			'id' => 'search_each_word_by_default',
+			'id' => 'search_match_mode',
 			'section' => 'tainacan_settings_search_and_performance',
 			'title' => __( 'Search matching mode', 'tainacan' ),
-			'label' => __( 'Search each word separately by default', 'tainacan' ),
-			'description' => __( 'When enabled, text search matches each word independently (OR logic) instead of the full phrase. Users can still use quotes to search for an exact phrase.', 'tainacan' ),
-			'type' => 'boolean',
-			'input_type' => 'checkbox',
-			'input_disabled' => defined('TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT'),
-			'sanitize_callback' => 'rest_sanitize_boolean',
-			'default' => defined('TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT') ? TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT : false,
-			'forced_value' => defined('TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT') ? TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT : null
+			'description' => __( 'How a multi-word text search matches items. All words requires every word, in any searched field. Any word matches at least one word. Exact phrase requires the words together, in that order. Visitors can still switch mode for a search, and quotes keep a group of words together.', 'tainacan' ),
+			'type' => 'string',
+			'input_type' => 'select',
+			'input_inner_html' => '<option value="all">' . esc_html__( 'All words', 'tainacan' ) . '</option><option value="any">' . esc_html__( 'Any word', 'tainacan' ) . '</option><option value="phrase">' . esc_html__( 'Exact phrase', 'tainacan' ) . '</option>',
+			'input_disabled' => null !== $search_mode_forced,
+			'sanitize_callback' => array( $this, 'sanitize_search_match_mode' ),
+			'default' => null !== $search_mode_forced ? $search_mode_forced : \Tainacan\Search_Engine::get_default_search_mode(),
+			'forced_value' => $search_mode_forced
 		) );
 
 		$this->create_tainacan_setting( array(
@@ -861,6 +871,17 @@ class Settings extends Pages {
 		<?php endif;
 	}	
 
+
+	/**
+	 * Sanitizes the search matching mode setting.
+	 *
+	 * @param mixed $value Raw setting value.
+	 * @return string
+	 */
+	public function sanitize_search_match_mode( $value ) {
+		$mode = \Tainacan\Search_Engine::sanitize_search_mode( is_string( $value ) ? $value : '' );
+		return '' !== $mode ? $mode : \Tainacan\Search_Engine::SEARCH_MODE_ALL;
+	}
 
 	/**
 	 * Sanitizes the document content index maximum character length setting.

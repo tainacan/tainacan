@@ -143,6 +143,10 @@ class Search_Engine {
 	 */
 	private $is_inner_query = false;
 
+	const SEARCH_MODE_PHRASE = 'phrase';
+	const SEARCH_MODE_ALL    = 'all';
+	const SEARCH_MODE_ANY    = 'any';
+
 	/**
 	 * Constructor for the Search_Engine class.
 	 *
@@ -154,13 +158,205 @@ class Search_Engine {
 		$this->ajax_request = $ajax_query ? true : false;
 		$this->options = [];
 
+		add_filter( 'query_vars', array( $this, 'register_search_query_vars' ) );
+
 		if ( !(
 				defined('TAINACAN_DISABLE_DEFAULT_SEARCH_ENGINE') 
 					? ( true === TAINACAN_DISABLE_DEFAULT_SEARCH_ENGINE )
 					: !get_option('tainacan_option_enable_default_search_engine', true) 
 		) ) {
 			$this->search_hooks();
+		} else {
+			// Native WordPress search already ANDs words. Phrase and any still need
+			// the query vars normalized, and any needs the OR rewrite.
+			add_action( 'pre_get_posts', array( &$this, 'normalize_search_sentence' ) );
+			add_filter( 'posts_search', array( &$this, 'native_any_search' ), 10, 2 );
 		}
+	}
+
+	/**
+	 * Keep search_mode on WP_Query when it arrives from the query string.
+	 *
+	 * @param string[] $vars Public query vars.
+	 * @return string[]
+	 */
+	public function register_search_query_vars( $vars ) {
+		$vars[] = 'search_mode';
+		return $vars;
+	}
+
+	/**
+	 * Allowed matching modes.
+	 *
+	 * @return string[]
+	 */
+	public static function get_search_match_modes() {
+		return array( self::SEARCH_MODE_PHRASE, self::SEARCH_MODE_ALL, self::SEARCH_MODE_ANY );
+	}
+
+	/**
+	 * Return a known matching mode, or an empty string.
+	 *
+	 * @param mixed $mode Candidate mode.
+	 * @return string
+	 */
+	public static function sanitize_search_mode( $mode ) {
+		if ( ! is_string( $mode ) ) {
+			return '';
+		}
+		$mode = strtolower( trim( $mode ) );
+		return in_array( $mode, self::get_search_match_modes(), true ) ? $mode : '';
+	}
+
+	/**
+	 * Site default matching mode.
+	 *
+	 * A saved mode wins. The old each-word setting still means any until the
+	 * new option exists. Otherwise the default is all.
+	 *
+	 * @return string
+	 */
+	public static function get_default_search_mode() {
+		$mode = '';
+
+		if ( defined( 'TAINACAN_SEARCH_MATCH_MODE' ) ) {
+			$mode = self::sanitize_search_mode( TAINACAN_SEARCH_MATCH_MODE );
+		}
+
+		if ( '' === $mode && defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' ) ) {
+			$mode = TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT ? self::SEARCH_MODE_ANY : self::SEARCH_MODE_ALL;
+		}
+
+		if ( '' === $mode ) {
+			$mode = self::sanitize_search_mode( get_option( 'tainacan_option_search_match_mode', '' ) );
+		}
+
+		if ( '' === $mode && (bool) get_option( 'tainacan_option_search_each_word_by_default', false ) ) {
+			$mode = self::SEARCH_MODE_ANY;
+		}
+
+		if ( '' === $mode ) {
+			$mode = self::SEARCH_MODE_ALL;
+		}
+
+		$mode = self::sanitize_search_mode( apply_filters( 'tainacan-default-search-mode', $mode ) );
+		if ( '' === $mode ) {
+			$mode = self::SEARCH_MODE_ALL;
+		}
+
+		$sentence          = ( self::SEARCH_MODE_PHRASE === $mode );
+		$filtered_sentence = apply_filters( 'tainacan-default-search-sentence', $sentence );
+		if ( (bool) $filtered_sentence !== $sentence ) {
+			$mode = $filtered_sentence ? self::SEARCH_MODE_PHRASE : self::SEARCH_MODE_ANY;
+		}
+
+		return $mode;
+	}
+
+	/**
+	 * Resolve the matching mode for one search.
+	 *
+	 * search_mode wins when it names a known mode. Otherwise sentence true maps
+	 * to phrase and sentence false maps to any. An omitted pair uses the site default.
+	 *
+	 * @param mixed $search_mode           Requested search_mode, if any.
+	 * @param mixed $sentence              Requested sentence, if any.
+	 * @param bool  $sentence_was_provided Whether sentence was present on the request.
+	 * @return string
+	 */
+	public static function resolve_search_mode( $search_mode, $sentence, $sentence_was_provided ) {
+		$mode = self::sanitize_search_mode( is_string( $search_mode ) ? $search_mode : '' );
+		if ( '' !== $mode ) {
+			return $mode;
+		}
+		if ( $sentence_was_provided ) {
+			return rest_sanitize_boolean( $sentence ) ? self::SEARCH_MODE_PHRASE : self::SEARCH_MODE_ANY;
+		}
+		return self::get_default_search_mode();
+	}
+
+	/**
+	 * Apply the resolved matching mode to WP_Query arguments.
+	 *
+	 * @param array $args Query args after REST mapping.
+	 * @param array $raw  Raw request parameters used to detect omitted keys.
+	 * @return array
+	 */
+	public static function apply_search_mode_to_query_args( $args, $raw ) {
+		if ( ! is_array( $args ) ) {
+			return $args;
+		}
+		$search = '';
+		if ( ! empty( $args['s'] ) ) {
+			$search = $args['s'];
+		} elseif ( ! empty( $args['search'] ) ) {
+			$search = $args['search'];
+		}
+		if ( '' === (string) $search ) {
+			return $args;
+		}
+
+		$raw                 = is_array( $raw ) ? $raw : array();
+		$has_mode            = array_key_exists( 'search_mode', $raw );
+		$has_sentence        = array_key_exists( 'sentence', $raw );
+		$mode                = self::resolve_search_mode(
+			$has_mode ? $raw['search_mode'] : '',
+			$has_sentence ? $raw['sentence'] : null,
+			$has_sentence
+		);
+		$args['search_mode'] = $mode;
+		$args['sentence']    = ( self::SEARCH_MODE_PHRASE === $mode );
+
+		return $args;
+	}
+
+	/**
+	 * Map the matching mode onto an ElasticPress formatted query.
+	 *
+	 * Phrase keeps the current phrase_prefix query. All and any use a word
+	 * match with operator and / or.
+	 *
+	 * @param array          $formatted_args ElasticPress query.
+	 * @param \WP_Query|null $query          Query being formatted.
+	 * @return array
+	 */
+	public static function apply_search_mode_to_elasticpress_args( $formatted_args, $query = null ) {
+		if ( empty( $formatted_args['query']['bool']['must'] ) || ! is_array( $formatted_args['query']['bool']['must'] ) ) {
+			return $formatted_args;
+		}
+
+		$search_mode     = '';
+		$sentence        = null;
+		$sentence_given  = false;
+		if ( $query instanceof \WP_Query ) {
+			$search_mode = $query->get( 'search_mode' );
+			$sentence    = $query->get( 'sentence' );
+			$sentence_given = ! ( '' === $sentence || null === $sentence );
+		} elseif ( is_array( $query ) ) {
+			if ( isset( $query['search_mode'] ) ) {
+				$search_mode = $query['search_mode'];
+			}
+			if ( array_key_exists( 'sentence', $query ) && ! ( '' === $query['sentence'] || null === $query['sentence'] ) ) {
+				$sentence       = $query['sentence'];
+				$sentence_given = true;
+			}
+		}
+		$mode = self::resolve_search_mode( $search_mode, $sentence, $sentence_given );
+
+		if ( self::SEARCH_MODE_PHRASE === $mode ) {
+			return $formatted_args;
+		}
+
+		$operator = ( self::SEARCH_MODE_ALL === $mode ) ? 'and' : 'or';
+		foreach ( $formatted_args['query']['bool']['must'] as $index => $clause ) {
+			if ( ! isset( $clause['multi_match'] ) || ! is_array( $clause['multi_match'] ) ) {
+				continue;
+			}
+			$formatted_args['query']['bool']['must'][ $index ]['multi_match']['type']     = 'best_fields';
+			$formatted_args['query']['bool']['must'][ $index ]['multi_match']['operator'] = $operator;
+		}
+
+		return $formatted_args;
 	}
 
 	/**
@@ -184,13 +380,11 @@ class Search_Engine {
 	}
 
 	/**
-	 * Cast the sentence query var before WordPress tokenizes the search.
+	 * Resolve search_mode and cast sentence before WordPress tokenizes the search.
 	 *
 	 * The query string delivers sentence=false as the string "false", which is
-	 * truthy and would make parse_search() keep the whole phrase. An omitted
-	 * sentence is stored as an empty string by fill_query_vars(); that stays
-	 * per-word here, because the items route applies the repository default
-	 * before the query is built.
+	 * truthy and would make parse_search() keep the whole phrase. Phrase keeps
+	 * sentence true. All and any set sentence false so WordPress splits the words.
 	 *
 	 * @param \WP_Query $wp_query Query about to run.
 	 * @return void
@@ -202,7 +396,14 @@ class Search_Engine {
 		if ( ! $this->query_has_only_item_post_types( $wp_query ) ) {
 			return;
 		}
-		$wp_query->set( 'sentence', rest_sanitize_boolean( $wp_query->get( 'sentence' ) ) );
+
+		$search_mode    = $wp_query->get( 'search_mode' );
+		$sentence       = $wp_query->get( 'sentence' );
+		$sentence_given = ! ( '' === $sentence || null === $sentence );
+		$mode           = self::resolve_search_mode( $search_mode, $sentence, $sentence_given );
+
+		$wp_query->set( 'search_mode', $mode );
+		$wp_query->set( 'sentence', self::SEARCH_MODE_PHRASE === $mode );
 	}
 
 	/**
@@ -245,15 +446,12 @@ class Search_Engine {
 		}
 
 		$s = isset( $query_vars['s'] ) ? $query_vars['s'] : '';
-		$sentence = isset( $query_vars['sentence'] )
-			? $query_vars['sentence']
-			: $this->get_default_sentence();
-		$sentence = rest_sanitize_boolean( $sentence );
+		$mode = $this->get_active_search_mode();
 		$search_terms = array();
 
 		if ( ! empty( $s ) ) {
 			$s = stripslashes( $s );
-			if ( $sentence ) {
+			if ( self::SEARCH_MODE_PHRASE === $mode ) {
 				$search_terms = array( $this->trim_search_term( $s ) );
 			} else {
 				preg_match_all( '/".*?("|$)|((?<=[\\s",+])|^)[^\\s",+]+/', $s, $matches );
@@ -888,7 +1086,27 @@ class Search_Engine {
 	}
 
 	/**
-	 * OR of one clause per word. Words with the exclusion prefix are required to miss.
+	 * Matching mode of the query in progress.
+	 *
+	 * @return string
+	 */
+	private function get_active_search_mode() {
+		if ( $this->query_instance instanceof \WP_Query ) {
+			$mode = self::sanitize_search_mode( $this->query_instance->get( 'search_mode' ) );
+			if ( '' !== $mode ) {
+				return $mode;
+			}
+			$sentence = $this->query_instance->get( 'sentence' );
+			if ( ! ( '' === $sentence || null === $sentence ) ) {
+				return rest_sanitize_boolean( $sentence ) ? self::SEARCH_MODE_PHRASE : self::SEARCH_MODE_ANY;
+			}
+		}
+		return self::get_default_search_mode();
+	}
+
+	/**
+	 * One clause per word. All joins those clauses with AND, any with OR.
+	 * Words with the exclusion prefix are required to miss.
 	 *
 	 * @return string SQL boolean expression, or an empty string when there are no words.
 	 */
@@ -913,11 +1131,83 @@ class Search_Engine {
 		if ( empty( $includes ) && empty( $excludes ) ) {
 			return '';
 		}
-		$sql = empty( $includes ) ? '1=1' : '(' . implode( ' OR ', $includes ) . ')';
+		$glue = ( self::SEARCH_MODE_ALL === $this->get_active_search_mode() ) ? ' AND ' : ' OR ';
+		$sql  = empty( $includes ) ? '1=1' : '(' . implode( $glue, $includes ) . ')';
 		foreach ( $excludes as $excluded ) {
 			$sql .= " AND NOT ($excluded)";
 		}
 		return $sql;
+	}
+
+	/**
+	 * OR native title, excerpt and content matches when the engine is disabled.
+	 *
+	 * WordPress ANDs the words. Phrase and all keep that native clause.
+	 *
+	 * @param string    $search   Search SQL from WordPress.
+	 * @param \WP_Query $wp_query Query being built.
+	 * @return string
+	 */
+	public function native_any_search( $search, $wp_query ) {
+		if ( ! $wp_query instanceof \WP_Query || ! strlen( (string) $wp_query->get( 's' ) ) ) {
+			return $search;
+		}
+		if ( ! $this->query_has_only_item_post_types( $wp_query ) ) {
+			return $search;
+		}
+
+		$mode = self::sanitize_search_mode( $wp_query->get( 'search_mode' ) );
+		if ( '' === $mode ) {
+			$sentence = $wp_query->get( 'sentence' );
+			$mode     = ( ! ( '' === $sentence || null === $sentence ) && rest_sanitize_boolean( $sentence ) )
+				? self::SEARCH_MODE_PHRASE
+				: self::SEARCH_MODE_ANY;
+			if ( '' === $sentence || null === $sentence ) {
+				$mode = self::get_default_search_mode();
+			}
+		}
+		if ( self::SEARCH_MODE_ANY !== $mode ) {
+			return $search;
+		}
+
+		global $wpdb;
+		$terms    = $wp_query->get( 'search_terms' );
+		$includes = array();
+		$excludes = array();
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			$terms = array( $wp_query->get( 's' ) );
+		}
+		foreach ( $terms as $term ) {
+			if ( ! is_string( $term ) || '' === $term ) {
+				continue;
+			}
+			list( $excluded, $word ) = $this->strip_exclusion_prefix( $term );
+			$word                    = $this->trim_search_term( $word );
+			if ( '' === $word ) {
+				continue;
+			}
+			$like   = '%' . $wpdb->esc_like( $word ) . '%';
+			$clause = $wpdb->prepare(
+				"({$wpdb->posts}.post_title LIKE %s OR {$wpdb->posts}.post_excerpt LIKE %s OR {$wpdb->posts}.post_content LIKE %s)",
+				$like,
+				$like,
+				$like
+			);
+			if ( $excluded ) {
+				$excludes[] = $clause;
+			} else {
+				$includes[] = $clause;
+			}
+		}
+		if ( empty( $includes ) && empty( $excludes ) ) {
+			return $search;
+		}
+		$sql = empty( $includes ) ? '1=1' : '(' . implode( ' OR ', $includes ) . ')';
+		foreach ( $excludes as $excluded ) {
+			$sql .= " AND NOT ($excluded)";
+		}
+
+		return ' AND (' . $sql . ') ';
 	}
 
 	// add where clause to the search query
@@ -1022,18 +1312,5 @@ class Search_Engine {
 // 		}
 // 		return $join;
 // 	}
-
-	/**
-	 * Default value for the sentence query var when not explicitly set.
-	 *
-	 * @return bool
-	 */
-	private function get_default_sentence() {
-		$search_each_word_by_default = defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' )
-			? TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT
-			: (bool) get_option( 'tainacan_option_search_each_word_by_default', false );
-
-		return apply_filters( 'tainacan-default-search-sentence', ! $search_each_word_by_default );
-	}
 
 }

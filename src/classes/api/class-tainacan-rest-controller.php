@@ -125,7 +125,8 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'excludetree'  => 'exclude_tree',
 			'exclude_tree' => 'exclude_tree',
 			'include'      => 'include',
-			'sentence'     => 'sentence'
+			'sentence'     => 'sentence',
+			'search_mode'  => 'search_mode'
 		];
 
 		$meta_query = [
@@ -553,6 +554,14 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'description'        => __( 'Whether to treat the search string as a single phrase.', 'tainacan' ),
 			'type'               => 'boolean',
 			'default'            => true,
+		);
+
+		$query_params['search_mode'] = array(
+			'description'       => __( 'How to match a multi-word search: phrase, all words, or any word.', 'tainacan' ),
+			'type'              => 'string',
+			'enum'              => array( 'phrase', 'all', 'any' ),
+			'sanitize_callback' => 'sanitize_text_field',
+			'validate_callback' => 'rest_validate_request_arg',
 		);
 
 		$query_params['authorid'] = array(

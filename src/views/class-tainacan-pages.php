@@ -363,6 +363,7 @@ abstract class Pages {
 			'has_permalinks_structure' => get_option('permalink_structure') !== '',
 			'wp_abilities_api_url'     => esc_url_raw( rest_url( 'wp-abilities/v1/' ) ),
 			'default_search_sentence'  => \Tainacan\Theme_Helper::get_instance()->get_default_search_sentence(),
+			'default_search_mode'      => \Tainacan\Theme_Helper::get_instance()->get_default_search_mode(),
 			'search_relevance_enabled' => (
 				defined( 'TAINACAN_DISABLE_SEARCH_RELEVANCE' )
 					? ! TAINACAN_DISABLE_SEARCH_RELEVANCE

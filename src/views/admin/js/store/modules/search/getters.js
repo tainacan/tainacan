@@ -104,15 +104,37 @@ export const getSearchQuery = state => {
     return state.postquery.search || state.postquery.s;
 };
 
-/**
- * Reads the configured default for the sentence search parameter.
- * @returns {boolean} Getter result.
- */
-const getDefaultSearchSentence = () => {
-    if ( typeof tainacan_plugin !== 'undefined' && tainacan_plugin.default_search_sentence !== undefined )
-        return tainacan_plugin.default_search_sentence === true || tainacan_plugin.default_search_sentence === 'true' || tainacan_plugin.default_search_sentence === '1' || tainacan_plugin.default_search_sentence === 1;
+const SEARCH_MATCH_MODES = [ 'phrase', 'all', 'any' ];
 
-    return true;
+/**
+ * Reads the configured default matching mode.
+ * @returns {string} Getter result.
+ */
+export const getDefaultSearchMode = () => {
+    if ( typeof tainacan_plugin !== 'undefined' && SEARCH_MATCH_MODES.indexOf( tainacan_plugin.default_search_mode ) !== -1 )
+        return tainacan_plugin.default_search_mode;
+
+    if ( typeof tainacan_plugin !== 'undefined' && tainacan_plugin.default_search_sentence !== undefined ) {
+        const sentence = tainacan_plugin.default_search_sentence === true || tainacan_plugin.default_search_sentence === 'true' || tainacan_plugin.default_search_sentence === '1' || tainacan_plugin.default_search_sentence === 1;
+        return sentence ? 'phrase' : 'any';
+    }
+
+    return 'all';
+};
+
+/**
+ * Reads derived state from `search/getEffectiveSearchMode`.
+ * @param {Object} state - Module state.
+ * @returns {string} Getter result.
+ */
+export const getEffectiveSearchMode = state => {
+    if ( SEARCH_MATCH_MODES.indexOf( state.postquery.search_mode ) !== -1 )
+        return state.postquery.search_mode;
+
+    if ( state.postquery.sentence !== undefined && state.postquery.sentence !== null && state.postquery.sentence !== '' )
+        return ( state.postquery.sentence === true || state.postquery.sentence === 'true' ) ? 'phrase' : 'any';
+
+    return getDefaultSearchMode();
 };
 
 /**
@@ -121,10 +143,7 @@ const getDefaultSearchSentence = () => {
  * @returns {boolean} Getter result.
  */
 export const getEffectiveSentence = state => {
-    if ( state.postquery.sentence !== undefined && state.postquery.sentence !== null && state.postquery.sentence !== '' )
-        return state.postquery.sentence === true || state.postquery.sentence === 'true';
-
-    return getDefaultSearchSentence();
+    return getEffectiveSearchMode(state) === 'phrase';
 };
 
 /**
@@ -133,7 +152,7 @@ export const getEffectiveSentence = state => {
  * @returns {boolean} Getter result.
  */
 export const getIsPerWordSearchMode = state => {
-    return !getEffectiveSentence(state);
+    return getEffectiveSearchMode(state) !== 'phrase';
 };
 
 /**
@@ -141,7 +160,7 @@ export const getIsPerWordSearchMode = state => {
  * @returns {boolean} Getter result.
  */
 export const getIsPerWordSearchByDefault = () => {
-    return !getDefaultSearchSentence();
+    return getDefaultSearchMode() !== 'phrase';
 };
 
 /**
