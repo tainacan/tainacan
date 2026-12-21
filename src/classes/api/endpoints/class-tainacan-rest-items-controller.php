@@ -1477,6 +1477,64 @@ class REST_Items_Controller extends REST_Controller {
 		}
 	}
 
+	/**
+	 * Image MIME types accepted as a submission thumbnail.
+	 *
+	 * SVG is left out even when a site allows it, because a thumbnail is rendered
+	 * as an image and SVG can carry script.
+	 *
+	 * @return array
+	 */
+	private function get_submission_thumbnail_mimes() {
+		$mimes = array();
+
+		foreach ( get_allowed_mime_types() as $extension => $mime ) {
+			if ( 0 === strpos( $mime, 'image/' ) && 'image/svg+xml' !== $mime ) {
+				$mimes[ $extension ] = $mime;
+			}
+		}
+
+		return $mimes;
+	}
+
+	/**
+	 * Whether an uploaded file's contents match an allowed extension.
+	 *
+	 * @param array      $file  One $_FILES-style entry.
+	 * @param array|null $mimes Allowed MIME types keyed by extension regex, or null for the site list.
+	 * @return bool
+	 */
+	private function submission_upload_matches_type( $file, $mimes = null ) {
+		if ( empty( $file['tmp_name'] ) || ! is_string( $file['tmp_name'] ) || ! file_exists( $file['tmp_name'] ) ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'wp_check_filetype_and_ext' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$name    = isset( $file['name'] ) ? $file['name'] : '';
+		$checked = wp_check_filetype_and_ext( $file['tmp_name'], $name, $mimes );
+
+		return ! empty( $checked['ext'] ) && ! empty( $checked['type'] );
+	}
+
+	/**
+	 * Whether a submission thumbnail is a real image of an allowed type.
+	 *
+	 * @param array $file One $_FILES-style entry.
+	 * @return bool
+	 */
+	private function submission_thumbnail_is_image( $file ) {
+		if ( ! $this->submission_upload_matches_type( $file, $this->get_submission_thumbnail_mimes() ) ) {
+			return false;
+		}
+
+		$image_size = wp_getimagesize( $file['tmp_name'] );
+
+		return is_array( $image_size ) && ! empty( $image_size[0] ) && ! empty( $image_size[1] );
+	}
+
 	public function submission_item_finish ( $request ) {
 		$submission_id = $request['submission_id'];
 		$collection_id = $request['collection_id'];
@@ -1512,30 +1570,44 @@ class REST_Items_Controller extends REST_Controller {
 		$insert_attachments = array();
 		$entities_erros     = array();
 		if ( isset( $files['document'] ) && ! is_array( $files['document']['tmp_name'] ) && $files['document']['size'] > 0 ) {
-			$_FILES['document'] = $files['document'];
-
-			$GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] = $item_id;
-
-			$document_id = media_handle_upload( 'document', $item_id, array(), $upload_overrides );
-			unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
-			if ( is_wp_error( $document_id ) ) {
+			if ( ! $this->submission_upload_matches_type( $files['document'] ) ) {
 				$entities_erros[] = array( 'document' => __( 'Error while creating document', 'tainacan' ) );
 			} else {
-				$item->set_document_type( 'attachment' );
-				$item->set_document( $document_id );
-				$insert_attachments[] = $document_id;
+				$_FILES['document'] = $files['document'];
+
+				$GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] = $item_id;
+
+				$document_id = media_handle_upload( 'document', $item_id, array(), $upload_overrides );
+				unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
+				if ( is_wp_error( $document_id ) ) {
+					$entities_erros[] = array( 'document' => __( 'Error while creating document', 'tainacan' ) );
+				} else {
+					$item->set_document_type( 'attachment' );
+					$item->set_document( $document_id );
+					$insert_attachments[] = $document_id;
+				}
 			}
 		}
 
 		if ( isset( $files['thumbnail'] ) && ! is_array( $files['thumbnail']['tmp_name'] ) && $files['thumbnail']['size'] > 0 ) {
-			$_FILES['thumbnail'] = $files['thumbnail'];
-			unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
-			$thumbnail_id = media_handle_upload( 'thumbnail', 0, array(), $upload_overrides );
-			if ( is_wp_error( $thumbnail_id ) ) {
+			if ( ! $this->submission_thumbnail_is_image( $files['thumbnail'] ) ) {
 				$entities_erros[] = array( 'thumbnail' => __( 'Error while creating thumbnail', 'tainacan' ) );
 			} else {
-				$item->set__thumbnail_id( $thumbnail_id );
-				$insert_attachments[] = $thumbnail_id;
+				$_FILES['thumbnail'] = $files['thumbnail'];
+				unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
+
+				$thumbnail_overrides          = $upload_overrides;
+				$thumbnail_overrides['mimes'] = $this->get_submission_thumbnail_mimes();
+				$thumbnail_id                 = media_handle_upload( 'thumbnail', 0, array(), $thumbnail_overrides );
+				if ( is_wp_error( $thumbnail_id ) || ! wp_attachment_is_image( $thumbnail_id ) ) {
+					if ( ! is_wp_error( $thumbnail_id ) ) {
+						wp_delete_attachment( $thumbnail_id, true );
+					}
+					$entities_erros[] = array( 'thumbnail' => __( 'Error while creating thumbnail', 'tainacan' ) );
+				} else {
+					$item->set__thumbnail_id( $thumbnail_id );
+					$insert_attachments[] = $thumbnail_id;
+				}
 			}
 		} else {
 			$thumbnail_id = $this->items_repository->get_thumbnail_id_from_document( $item );
@@ -1563,12 +1635,17 @@ class REST_Items_Controller extends REST_Controller {
 
 			$GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] = $item_id;
 			foreach ( $attachments_files as $attachment_file ) {
+				$attachment_name = $attachment_file['name'] ?? '';
+				if ( ! $this->submission_upload_matches_type( $attachment_file ) ) {
+					$entities_erros[] = array( 'attachments' => __( 'Error while creating attachment ', 'tainacan' ) . "($attachment_name)" );
+					break;
+				}
+
 				$_FILES['tainacan_submission_attachment'] = $attachment_file;
 
 				$attachment_id = media_handle_upload( 'tainacan_submission_attachment', $item_id, array(), $upload_overrides );
 				unset( $_FILES['tainacan_submission_attachment'] );
 				if ( is_wp_error( $attachment_id ) ) {
-					$attachment_name  = $attachment_file['name'] ?? '';
 					$entities_erros[] = array( 'attachments' => __( 'Error while creating attachment ', 'tainacan' ) . "($attachment_name)" );
 					break;
 				}

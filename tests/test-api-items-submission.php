@@ -476,6 +476,133 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		$this->assertStringContainsString( $expected_item_folder, get_attached_file( $attachments[1]->ID ) );
 	}
 
+	public function test_anonymous_submission_finish_accepts_image_thumbnail() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'thumbnail' => $this->make_submission_file( 'anonymous-thumb.jpg', file_get_contents( './tests/attachment/tainacan.jpg' ), 'image/jpeg' ),
+			)
+		);
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+
+		$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $finish_response->get_data()['id'] );
+		$this->assertInstanceOf( \Tainacan\Entities\Item::class, $item );
+		$this->assertTrue( wp_attachment_is_image( $item->get__thumbnail_id() ) );
+		$this->assertNotFalse( wp_getimagesize( get_attached_file( $item->get__thumbnail_id() ) ) );
+	}
+
+	public function test_anonymous_submission_finish_rejects_non_image_thumbnail() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'thumbnail' => $this->make_submission_file( 'anonymous-thumb.txt', 'not an image', 'text/plain' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'thumbnail' ) );
+	}
+
+	public function test_submission_finish_rejects_thumbnail_whose_contents_are_not_an_image() {
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_logged,
+			array(
+				'thumbnail' => $this->make_submission_file( 'spoofed-thumb.jpg', 'not an image', 'image/jpeg' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'thumbnail' ) );
+	}
+
+	public function test_submission_finish_rejects_document_whose_contents_do_not_match_the_extension() {
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_logged,
+			array(
+				'document' => $this->make_submission_file( 'spoofed-document.jpg', 'not an image', 'image/jpeg' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'document' ) );
+	}
+
+	public function test_submission_finish_rejects_attachment_whose_contents_do_not_match_the_extension() {
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_logged,
+			array(
+				'attachments' => $this->make_submission_file( 'spoofed-attachment.jpg', 'not an image', 'image/jpeg' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'attachments' ) );
+	}
+
+	private function submission_errors_contain( $response, $key ) {
+		$errors = $response->get_data()['errors'];
+		if ( isset( $errors[ $key ] ) ) {
+			return true;
+		}
+
+		foreach ( $errors as $error ) {
+			if ( is_array( $error ) && isset( $error[ $key ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function finish_submission_with_files( $collection, $files ) {
+		$collection_id = $collection->get_id();
+		$metadatums    = $this->collections_metadatum[ $collection_id ];
+
+		$request = new \WP_REST_Request( 'POST', $this->namespace . '/collection/' . $collection_id . '/items/submission' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					'title'       => 'Submission with checked files',
+					'description' => 'Submission used to check uploaded files',
+					'metadata'    => array(
+						array(
+							'metadatum_id' => $metadatums['text'],
+							'value'        => 'Submission with checked files',
+						),
+					),
+				)
+			)
+		);
+		$response = $this->server->dispatch( $request );
+		$this->assertEquals( 201, $response->get_status() );
+
+		$finish_request = new \WP_REST_Request(
+			'POST',
+			$this->namespace . '/collection/' . $collection_id . '/items/submission/' . $response->get_data()['id'] . '/finish'
+		);
+		$finish_request->set_file_params( $files );
+
+		return $this->server->dispatch( $finish_request );
+	}
+
+	private function make_submission_file( $name, $contents, $type ) {
+		$tmp_name = sys_get_temp_dir() . '/' . uniqid( 'tnc-submission-', true ) . '-' . $name;
+		file_put_contents( $tmp_name, $contents );
+
+		return array(
+			'name'     => $name,
+			'type'     => $type,
+			'tmp_name' => $tmp_name,
+			'error'    => 0,
+			'size'     => filesize( $tmp_name ),
+		);
+	}
+
 }
 
 ?>

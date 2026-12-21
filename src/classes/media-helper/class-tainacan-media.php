@@ -419,7 +419,65 @@ class Media {
 	}
 
 
-		/**
+	/**
+	 * Check blob contents against the file name before writing to uploads.
+	 *
+	 * @param string|resource $blob     File contents.
+	 * @param string          $filename File name, including extension.
+	 * @return string|false Sanitized file name on success, false when the contents do not match an allowed type.
+	 */
+	private function validate_attachment_blob_contents( $blob, $filename ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+
+		$filename = sanitize_file_name( $filename );
+		if ( '' === $filename ) {
+			return false;
+		}
+
+		$tmp_file = wp_tempnam( $filename );
+		if ( ! $tmp_file ) {
+			return false;
+		}
+
+		if ( is_resource( $blob ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Copy the blob stream into a local temp file for the type check.
+			$tmp_handle = fopen( $tmp_file, 'wb' );
+			if ( false === $tmp_handle ) {
+				wp_delete_file( $tmp_file );
+				return false;
+			}
+			stream_copy_to_stream( $blob, $tmp_handle );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the temp file written above.
+			fclose( $tmp_handle );
+			if ( stream_get_meta_data( $blob )['seekable'] ) {
+				rewind( $blob );
+			}
+		} elseif ( is_string( $blob ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Write a local temp file so the type check can read the blob from disk.
+			if ( false === file_put_contents( $tmp_file, $blob ) ) {
+				wp_delete_file( $tmp_file );
+				return false;
+			}
+		} else {
+			wp_delete_file( $tmp_file );
+			return false;
+		}
+
+		$checked = wp_check_filetype_and_ext( $tmp_file, $filename );
+		wp_delete_file( $tmp_file );
+
+		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
+			return false;
+		}
+
+		if ( ! empty( $checked['proper_filename'] ) ) {
+			return sanitize_file_name( $checked['proper_filename'] );
+		}
+
+		return $filename;
+	}
+
+	/**
 	 * Insert an attachment from an URL address.
 	 *
 	 * @param  blob $blob bitstream of the attachment
@@ -428,6 +486,12 @@ class Media {
 	 * @return Int|false    Attachment ID. False on failure
 	 */
 	public function insert_attachment_from_blob($blob, $filename, $post_id = null) {
+
+		$validated_filename = $this->validate_attachment_blob_contents( $blob, $filename );
+		if ( false === $validated_filename ) {
+			return false;
+		}
+		$filename = $validated_filename;
 
 		do_action('tainacan-pre-insert-attachment', $blob, $filename, $post_id);
 
