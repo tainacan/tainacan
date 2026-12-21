@@ -59,7 +59,7 @@ class Elastic_Press_lte4 {
 		add_filter( 'ep_config_mapping', [$this, 'elasticpress_config_mapping'], 10, 1 );
 		add_filter( 'ep_post_sync_args', [$this, 'ep_post_sync_args'], 10, 2 );
 
-		add_filter( 'ep_formatted_args', function ( $formatted_args ) {
+		add_filter( 'ep_formatted_args', function ( $formatted_args, $args = null, $query = null ) {
 			$formatted_args['track_total_hits'] = true;
 			//https://www.elasticpress.io/blog/2019/02/custom-search-with-elasticpress-how-to-limit-results-to-full-text-matches/
 			if ( ! empty( $formatted_args['query']['bool']['should'] ) ) {
@@ -80,6 +80,11 @@ class Elastic_Press_lte4 {
 
 				unset( $formatted_args['query']['bool']['should'] );
 			}
+
+			$mode_source    = ( $query instanceof \WP_Query ) ? $query : $args;
+			$formatted_args = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted_args, $mode_source );
+
+			return $formatted_args;
 
 			/**
 			 * @TODO
@@ -104,7 +109,7 @@ class Elastic_Press_lte4 {
 			// }
 
 			return $formatted_args;
-		 } );
+		 }, 10, 3 );
 		 
 		//add_action('ep_add_query_log', function($query) { //using to DEBUG
 		// 	error_log("DEGUG:");

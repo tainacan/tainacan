@@ -61,8 +61,10 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
             if (postQueries.fetch_only_meta == '')
                 dispatch('search/addFetchOnlyMeta', '', { root: true });
 
-            if (postQueries.search || postQueries.s)
-                postQueries.sentence = rootGetters['search/getEffectiveSentence'];
+            if (postQueries.search || postQueries.s) {
+                postQueries.search_mode = rootGetters['search/getEffectiveSearchMode'];
+                delete postQueries.sentence;
+            }
 
             let query = qs.stringify(postQueries);
 

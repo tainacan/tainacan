@@ -103,12 +103,13 @@ class REST_Facets_Controller extends REST_Controller {
 			) {
 				$query_args = is_user_logged_in() && is_admin() ? ["status" =>  ["publish", "private", "draft"]] : [];
 			}
+			$raw_query  = is_array( $query_args ) ? $query_args : array();
 			$query_args = $this->prepare_filters($query_args);
 
 			// current_query is not a registered REST argument, so sentence arrives as the
 			// query-string value. The string "false" must not be treated as a phrase search.
-			if ( is_array( $query_args ) && array_key_exists( 'sentence', $query_args ) ) {
-				$query_args['sentence'] = rest_sanitize_boolean( $query_args['sentence'] );
+			if ( is_array( $query_args ) && ! empty( $query_args['s'] ) ) {
+				$query_args = \Tainacan\Search_Engine::apply_search_mode_to_query_args( $query_args, $raw_query );
 			}
 
 			if ( isset($request['hideempty']) && $request['hideempty'] == 0 ) {

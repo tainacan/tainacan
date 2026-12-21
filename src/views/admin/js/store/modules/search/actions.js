@@ -221,6 +221,14 @@ export const setPerWordSearchMode = ({ commit }, perWordSearchMode ) => {
     commit('setPerWordSearchMode', perWordSearchMode );
 };
 
+/**
+ * Dispatches `search/setSearchMode`.
+ * @returns {*} Action result.
+ */
+export const setSearchMode = ({ commit }, searchMode ) => {
+    commit('setSearchMode', searchMode );
+};
+
 // Set ViewMode (view_mode)
 /**
  * Dispatches `search/setViewMode`.

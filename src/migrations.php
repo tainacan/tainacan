@@ -687,4 +687,21 @@ class Migrations {
 	static function add_nosniff_header_to_items_uploads_htaccess() {
 		\Tainacan\Private_Files::add_htaccess_rules();
 	}
+
+	/**
+	 * Keep any-word matching when that old setting was turned on.
+	 *
+	 * The new option wins when it is already set. A site that never stored
+	 * a matching mode uses the new default, all words.
+	 */
+	static function store_search_match_mode_for_existing_sites() {
+		$stored = \Tainacan\Search_Engine::sanitize_search_mode( get_option( 'tainacan_option_search_match_mode', '' ) );
+		if ( '' !== $stored ) {
+			return;
+		}
+
+		if ( (bool) get_option( 'tainacan_option_search_each_word_by_default', false ) ) {
+			update_option( 'tainacan_option_search_match_mode', \Tainacan\Search_Engine::SEARCH_MODE_ANY );
+		}
+	}
 }
