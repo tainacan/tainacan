@@ -33,3 +33,10 @@ export const getMetadatumTypes = state => {
 export const getMetadatumMappers = state => {
     return state.metadatumMappers;
 }
+export const getMappers = state => {
+    return state.mappers;
+}
+
+export const getMapper = (state) => {
+    return state.mapper;
+}
