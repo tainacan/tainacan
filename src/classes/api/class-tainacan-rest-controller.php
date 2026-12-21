@@ -190,8 +190,382 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		}
 
 		$args['perm'] = 'readable';
-		
+
+		// A metaquery or metakey that names metadata the current user cannot read.
+		// would otherwise reach WP_Query and reveal which items hold that value.
+		// The list matches the request without those clauses. See #1372.
+		$args = $this->omit_metadata_the_current_user_cannot_read( $args, $request );
+
 		return apply_filters('tainacan-api-prepare-items-args', $args, $request);
+	}
+
+	/**
+	 * Drop item-metadata clauses and sorts the current user cannot read.
+	 *
+	 * Applies to a private metadatum (`tnc_col_{id}_read_private_metadata`, or
+	 * `tnc_rep_read_private_metadata` for repository metadata), a metadatum in a
+	 * private section, and a child of a compound the user cannot read. A named key
+	 * that is not a metadatum, such as collection_id, is left in place. Someone who
+	 * can read the metadatum still filters and sorts by it.
+	 *
+	 * A clause or metavalue with no key matches every meta field, so it is removed
+	 * for every user. The value goes with the key. The default meta_compare stays
+	 * while a clause that names a field remains, because WordPress ignores a flat
+	 * clause (`metaquery[key]=`) unless that compare is there to wrap it. A
+	 * meta_value sort is removed only when no key remains, so a sort that belongs
+	 * to a clause that was kept is still sent.
+	 *
+	 * @param array $args    Query arguments built from the request.
+	 * @param mixed $request Request or the query array passed to prepare_filters().
+	 * @return array
+	 */
+	private function omit_metadata_the_current_user_cannot_read( $args, $request ) {
+		$has_meta_query = isset( $args['meta_query'] ) && is_array( $args['meta_query'] );
+		$has_meta_key   = isset( $args['meta_key'] ) && $this->meta_key_is_present( $args['meta_key'] );
+
+		// A value with no key matches every meta field. Compare stays for now:
+		// a flat clause is only applied when meta_compare wraps it.
+		if ( ! $has_meta_key ) {
+			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'] );
+		}
+
+		if ( ! $has_meta_query && ! $has_meta_key ) {
+			unset( $args['meta_compare'] );
+			// A plain list has nothing to strip. A meta_value sort with no key has no column.
+			if ( $this->orderby_names_meta_value( $args ) ) {
+				return $this->drop_sort_by_rejected_meta_key( $args, '' );
+			}
+			return $args;
+		}
+
+		$collection = $this->collection_from_request( $request );
+
+		if ( $has_meta_query ) {
+			$args['meta_query'] = $this->omit_unreadable_meta_query( $args['meta_query'], $collection );
+			if ( ! $this->meta_query_has_clause( $args['meta_query'] ) ) {
+				unset( $args['meta_query'] );
+			}
+		}
+
+		if ( $has_meta_key && ! $this->current_user_may_query_meta_key( $args['meta_key'], $collection ) ) {
+			$rejected_key = $args['meta_key'];
+			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'], $args['meta_compare'] );
+			return $this->drop_sort_by_rejected_meta_key( $args, $rejected_key );
+		}
+
+		if ( ! $has_meta_key && ! $this->meta_query_has_keyed_clause( isset( $args['meta_query'] ) ? $args['meta_query'] : null ) ) {
+			unset( $args['meta_compare'] );
+			return $this->drop_sort_by_rejected_meta_key( $args, '' );
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Whether a meta key names a field.
+	 *
+	 * An empty string matches every field, the same as a missing key. An array is
+	 * present when one of its elements is.
+	 *
+	 * @param mixed $key Meta key from the request.
+	 * @return bool
+	 */
+	private function meta_key_is_present( $key ) {
+		if ( is_array( $key ) ) {
+			foreach ( $key as $one ) {
+				if ( $this->meta_key_is_present( $one ) ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		return is_scalar( $key ) && '' !== trim( (string) $key );
+	}
+
+	/**
+	 * Whether the sort still names meta_value or meta_value_num.
+	 *
+	 * @param array $args Query arguments.
+	 * @return bool
+	 */
+	private function orderby_names_meta_value( $args ) {
+		if ( ! isset( $args['orderby'] ) ) {
+			return false;
+		}
+		if ( is_string( $args['orderby'] ) ) {
+			return in_array( $args['orderby'], array( 'meta_value', 'meta_value_num' ), true );
+		}
+		if ( ! is_array( $args['orderby'] ) ) {
+			return false;
+		}
+		foreach ( array_keys( $args['orderby'] ) as $column ) {
+			if ( in_array( (string) $column, array( 'meta_value', 'meta_value_num' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Collection named on the request, when there is one.
+	 *
+	 * @param \WP_REST_Request|array $request Request or query array.
+	 * @return \Tainacan\Entities\Collection|null
+	 */
+	private function collection_from_request( $request ) {
+		if ( ! isset( $request['collection_id'] ) || ! is_numeric( $request['collection_id'] ) ) {
+			return null;
+		}
+
+		$collection = \Tainacan\Repositories\Collections::get_instance()->fetch( (int) $request['collection_id'] );
+
+		return $collection instanceof \Tainacan\Entities\Collection ? $collection : null;
+	}
+
+	/**
+	 * Meta query without clauses that target metadata the current user cannot read.
+	 *
+	 * A single clause (`metaquery[key]=`) and a list of clauses (`metaquery[0][key]=`)
+	 * are both accepted, including a nested group. `relation` is kept. A clause with
+	 * no key is dropped. A clause whose key was kept is copied unchanged.
+	 *
+	 * @param array                              $meta_query Meta query.
+	 * @param \Tainacan\Entities\Collection|null $collection Collection the list belongs to, when known.
+	 * @return array
+	 */
+	private function omit_unreadable_meta_query( $meta_query, $collection ) {
+		if ( ! is_array( $meta_query ) ) {
+			return array();
+		}
+
+		if ( $this->is_single_meta_query_clause( $meta_query ) ) {
+			if ( ! isset( $meta_query['key'] ) || ! $this->current_user_may_query_meta_key( $meta_query['key'], $collection ) ) {
+				return array();
+			}
+			return $meta_query;
+		}
+
+		$kept = array();
+		foreach ( $meta_query as $index => $clause ) {
+			if ( 'relation' === $index ) {
+				$kept['relation'] = $clause;
+				continue;
+			}
+			if ( ! is_array( $clause ) ) {
+				continue;
+			}
+			$stripped = $this->omit_unreadable_meta_query( $clause, $collection );
+			if ( $this->meta_query_has_clause( $stripped ) ) {
+				$kept[ $index ] = $stripped;
+			}
+		}
+
+		return $kept;
+	}
+
+	/**
+	 * Whether this array is one meta clause rather than a list of clauses.
+	 *
+	 * @param array $meta_query Meta query or clause.
+	 * @return bool
+	 */
+	private function is_single_meta_query_clause( $meta_query ) {
+		foreach ( $meta_query as $index => $value ) {
+			if ( is_int( $index ) && is_array( $value ) ) {
+				return false;
+			}
+		}
+
+		return isset( $meta_query['key'] ) || isset( $meta_query['value'] ) || isset( $meta_query['compare'] );
+	}
+
+	/**
+	 * Whether a meta query still contains a clause.
+	 *
+	 * @param mixed $meta_query Meta query.
+	 * @return bool
+	 */
+	private function meta_query_has_clause( $meta_query ) {
+		if ( ! is_array( $meta_query ) ) {
+			return false;
+		}
+		foreach ( $meta_query as $index => $clause ) {
+			if ( 'relation' !== $index ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a meta query still contains a clause that names a field.
+	 *
+	 * @param mixed $meta_query Meta query.
+	 * @return bool
+	 */
+	private function meta_query_has_keyed_clause( $meta_query ) {
+		if ( ! is_array( $meta_query ) ) {
+			return false;
+		}
+		if ( $this->is_single_meta_query_clause( $meta_query ) ) {
+			return isset( $meta_query['key'] ) && $this->meta_key_is_present( $meta_query['key'] );
+		}
+		foreach ( $meta_query as $index => $clause ) {
+			if ( 'relation' === $index || ! is_array( $clause ) ) {
+				continue;
+			}
+			if ( $this->meta_query_has_keyed_clause( $clause ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether every key in this meta_key may be queried by the current user.
+	 *
+	 * A named key that is not a metadatum stays queryable. A blank key does not.
+	 * An array of keys is allowed only when each of them is.
+	 *
+	 * @param mixed                              $key        Meta key from the request.
+	 * @param \Tainacan\Entities\Collection|null $collection Collection the list belongs to, when known.
+	 * @return bool
+	 */
+	private function current_user_may_query_meta_key( $key, $collection ) {
+		if ( is_array( $key ) ) {
+			if ( ! $key ) {
+				return false;
+			}
+			foreach ( $key as $one ) {
+				if ( ! $this->current_user_may_query_meta_key( $one, $collection ) ) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		if ( ! is_scalar( $key ) || '' === trim( (string) $key ) ) {
+			return false;
+		}
+
+		if ( ! ctype_digit( (string) $key ) ) {
+			return true;
+		}
+
+		if ( \Tainacan\Entities\Metadatum::get_post_type() !== get_post_type( (int) $key ) ) {
+			return true;
+		}
+
+		$metadatum = \Tainacan\Repositories\Metadata::get_instance()->fetch( (int) $key );
+		if ( ! $metadatum instanceof \Tainacan\Entities\Metadatum ) {
+			return true;
+		}
+
+		return $this->current_user_can_read_metadatum_values( $metadatum, $collection, array() );
+	}
+
+	/**
+	 * Whether the current user may match or sort by this metadatum's values.
+	 *
+	 * @param \Tainacan\Entities\Metadatum       $metadatum  Metadatum.
+	 * @param \Tainacan\Entities\Collection|null $collection Collection the list belongs to, when known.
+	 * @param array<int,bool>                    $seen       Metadatum ids already visited, to break a parent cycle.
+	 * @return bool
+	 */
+	private function current_user_can_read_metadatum_values( $metadatum, $collection, $seen ) {
+		$id = (int) $metadatum->get_id();
+		if ( isset( $seen[ $id ] ) ) {
+			return false;
+		}
+		$seen[ $id ] = true;
+
+		if ( ! $metadatum->can_read() ) {
+			return false;
+		}
+
+		$section_ids = array_map( 'intval', array_filter( (array) $metadatum->get_metadata_section_id(), 'is_numeric' ) );
+		foreach ( $section_ids as $section_id ) {
+			$section = \Tainacan\Repositories\Metadata_Sections::get_instance()->fetch( $section_id );
+			if ( ! $section instanceof \Tainacan\Entities\Metadata_Section ) {
+				continue;
+			}
+			if ( $collection instanceof \Tainacan\Entities\Collection && (int) $section->get_collection_id() !== (int) $collection->get_id() ) {
+				continue;
+			}
+			if ( ! $section->can_read() ) {
+				return false;
+			}
+		}
+
+		$parent_id = (int) $metadatum->get_parent();
+		if ( $parent_id < 1 ) {
+			return true;
+		}
+
+		$parent = \Tainacan\Repositories\Metadata::get_instance()->fetch( $parent_id );
+		if ( ! $parent instanceof \Tainacan\Entities\Metadatum ) {
+			return true;
+		}
+
+		return $this->current_user_can_read_metadatum_values( $parent, $collection, $seen );
+	}
+
+	/**
+	 * Remove a sort that still names metadata just dropped from meta_key.
+	 *
+	 * Sorting by meta_value, whether orderby is the string or orderby[meta_value]=ASC,
+	 * would otherwise keep ordering items by the private value. One remaining column
+	 * is written back as a string, which is the form Items::fetch() reads the direction from.
+	 *
+	 * @param array $args         Query arguments, after the rejected key was removed.
+	 * @param mixed $rejected_key Meta key that was removed.
+	 * @return array
+	 */
+	private function drop_sort_by_rejected_meta_key( $args, $rejected_key ) {
+		if ( ! isset( $args['orderby'] ) ) {
+			return $args;
+		}
+
+		$blocked = array( 'meta_value', 'meta_value_num' );
+		if ( is_scalar( $rejected_key ) && '' !== (string) $rejected_key ) {
+			$blocked[] = (string) $rejected_key;
+		}
+
+		if ( is_string( $args['orderby'] ) ) {
+			if ( in_array( $args['orderby'], $blocked, true ) ) {
+				unset( $args['orderby'] );
+			}
+			return $args;
+		}
+
+		if ( ! is_array( $args['orderby'] ) ) {
+			unset( $args['orderby'] );
+			return $args;
+		}
+
+		foreach ( array_keys( $args['orderby'] ) as $column ) {
+			if ( in_array( (string) $column, $blocked, true ) ) {
+				unset( $args['orderby'][ $column ] );
+			}
+		}
+
+		if ( array() === $args['orderby'] ) {
+			unset( $args['orderby'] );
+			return $args;
+		}
+
+		if ( 1 === count( $args['orderby'] ) ) {
+			foreach ( $args['orderby'] as $column => $direction ) {
+				$args['orderby'] = (string) $column;
+				if ( is_string( $direction ) && in_array( strtoupper( $direction ), array( 'ASC', 'DESC' ), true ) ) {
+					$args['order'] = strtoupper( $direction );
+				}
+				break;
+			}
+		}
+
+		return $args;
 	}
 
 	/**
