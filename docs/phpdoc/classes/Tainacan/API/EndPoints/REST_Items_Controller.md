@@ -24,11 +24,13 @@ classDiagram
         -terms_repository : mixed
         -filters_repository : mixed
         -taxonomies_repository : mixed
+        -related_item_edit_context_filter_added : bool
         -new_terms_ids : mixed
         +__construct()
         +init_objects()
         +register_routes()
         -add_metadata_to_item(item_object, item_array, args)
+        -prime_items_attachments_cache(posts)
         +get_context_edit(item)
         +prepare_item_for_response(item, request)
         +get_item(request)
@@ -132,6 +134,17 @@ private $taxonomies_repository
 
 ***
 
+### related_item_edit_context_filter_added
+
+Whether the filter that adds the edit context to related items was already
+registered in this request. It must be registered once, not once per item.
+
+```php
+private bool $related_item_edit_context_filter_added
+```
+
+***
+
 ### new_terms_ids
 
 ```php
@@ -187,6 +200,27 @@ private add_metadata_to_item(mixed $item_object, mixed $item_array, array $args 
 | `$item_object` | **mixed** |             |
 | `$item_array`  | **mixed** |             |
 | `$args`        | **array** |             |
+
+***
+
+### prime_items_attachments_cache
+
+Loads, in a single query, the attachments used by the items of a page.
+
+```php
+private prime_items_attachments_cache(array $posts): void
+```
+
+Each item may point to one attachment as its document and another as its
+thumbnail. Reading them item by item (get_post_mime_type(),
+wp_get_attachment_image_src()) costs one query per item when there is no
+persistent object cache. The item metadata is already cached by WP_Query.
+
+**Parameters:**
+
+| Parameter | Type      | Description                        |
+|-----------|-----------|------------------------------------|
+| `$posts`  | **array** | Posts returned by the items query. |
 
 ***
 

@@ -9,11 +9,13 @@ classDiagram
         -terms_repository : mixed
         -filters_repository : mixed
         -taxonomies_repository : mixed
+        -related_item_edit_context_filter_added : bool
         -new_terms_ids : mixed
         +__construct()
         +init_objects()
         +register_routes()
         -add_metadata_to_item(item_object, item_array, args)
+        -prime_items_attachments_cache(posts)
         +get_context_edit(item)
         +prepare_item_for_response(item, request)
         +get_item(request)
