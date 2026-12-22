@@ -27,6 +27,14 @@ class REST_Items_Controller extends REST_Controller {
 	private $taxonomies_repository;
 
 	/**
+	 * Whether the filter that adds the edit context to related items was already
+	 * registered in this request. It must be registered once, not once per item.
+	 *
+	 * @var bool
+	 */
+	private $related_item_edit_context_filter_added = false;
+
+	/**
 	 * REST_Items_Controller constructor.
 	 * Define the namespace, rest base and instantiate your attributes.
 	 */
@@ -252,6 +260,42 @@ class REST_Items_Controller extends REST_Controller {
 	}
 
 	/**
+	 * Loads, in a single query, the attachments used by the items of a page.
+	 *
+	 * Each item may point to one attachment as its document and another as its
+	 * thumbnail. Reading them item by item (get_post_mime_type(),
+	 * wp_get_attachment_image_src()) costs one query per item when there is no
+	 * persistent object cache. The item metadata is already cached by WP_Query.
+	 *
+	 * @param array $posts Posts returned by the items query.
+	 *
+	 * @return void
+	 */
+	private function prime_items_attachments_cache( $posts ) {
+		if ( empty( $posts ) || ! is_array( $posts ) ) {
+			return;
+		}
+
+		$attachment_ids = [];
+		foreach ( $posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			if ( 'attachment' === get_post_meta( $post->ID, 'document_type', true ) ) {
+				$attachment_ids[] = (int) get_post_meta( $post->ID, 'document', true );
+			}
+			$attachment_ids[] = (int) get_post_meta( $post->ID, '_thumbnail_id', true );
+		}
+
+		$attachment_ids = array_values( array_unique( array_filter( $attachment_ids ) ) );
+		if ( ! empty( $attachment_ids ) ) {
+			// Same call WordPress uses in update_post_thumbnail_cache(); it skips posts
+			// already in the cache and also loads their meta (image sizes, alt text).
+			_prime_post_caches( $attachment_ids, false, true );
+		}
+	}
+
+	/**
 	 * @param \Tainacan\Entities\Item $item|int
 	 *
 	 * @return array
@@ -336,10 +380,13 @@ class REST_Items_Controller extends REST_Controller {
 					$attributes_to_filter .= ',id,collection_id';
 				}
 
-				if ( $request['context'] === 'edit' ) {
+				if ( $request['context'] === 'edit' && ! $this->related_item_edit_context_filter_added ) {
+					// Registered once per request: a closure added for every item of the page
+					// would run N times for each related item (N = items on the page).
 					add_filter( 'tainacan_add_related_item', function( $related_item ) {
 						return array_merge($related_item, $this->get_context_edit($related_item['id']));
-					}, 10, 2 );
+					} );
+					$this->related_item_edit_context_filter_added = true;
 				}
 
 				$item_arr = $this->filter_object_by_attributes($item, $attributes_to_filter);
@@ -731,6 +778,8 @@ class REST_Items_Controller extends REST_Controller {
 		$response['filters_arguments'] = apply_filters('tainacan-api-items-filters-arguments-response', $filters_args, $args);
 
 		$query_end = microtime(true);
+
+		$this->prime_items_attachments_cache( $items->posts );
 
 		$return_template = false;
 
