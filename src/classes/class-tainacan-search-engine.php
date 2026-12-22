@@ -311,6 +311,68 @@ class Search_Engine {
 	}
 
 	/**
+	 * Words of a search as the query used them.
+	 *
+	 * Reads the list WordPress built in parse_search(): `terms` are the words
+	 * that must match, `excluded` the words prefixed with a dash, and `ignored`
+	 * the words WordPress dropped (stopwords and single letters). A phrase, or a
+	 * search WordPress kept whole, has no ignored words. Returns null when the
+	 * query has no parsed terms, as can happen when another engine runs it.
+	 *
+	 * @param \WP_Query $wp_query Query that has already parsed the search.
+	 * @return array|null Array with `terms`, `excluded` and `ignored` lists of strings.
+	 */
+	public static function get_search_terms_summary( $wp_query ) {
+		if ( ! $wp_query instanceof \WP_Query ) {
+			return null;
+		}
+
+		$parsed = $wp_query->get( 'search_terms' );
+		if ( ! is_array( $parsed ) || empty( $parsed ) ) {
+			return null;
+		}
+
+		$terms    = array();
+		$excluded = array();
+		foreach ( $parsed as $term ) {
+			if ( ! is_string( $term ) || '' === $term ) {
+				continue;
+			}
+			if ( '-' === $term[0] && strlen( $term ) > 1 ) {
+				$excluded[] = substr( $term, 1 );
+			} else {
+				$terms[] = $term;
+			}
+		}
+
+		$ignored = array();
+		// WordPress keeps the raw search as a single term when nothing survives or there are too many words.
+		$whole   = 1 === count( $parsed ) && (string) $parsed[0] === (string) $wp_query->get( 's' );
+		if ( ! $whole && ! $wp_query->get( 'sentence' ) ) {
+			preg_match_all( '/".*?("|$)|((?<=[\\s",+])|^)[^\\s",+]+/', stripslashes( (string) $wp_query->get( 's' ) ), $matches );
+			$remaining = $parsed;
+			foreach ( $matches[0] as $token ) {
+				$token = preg_match( '/^".+"$/', $token ) ? trim( $token, "\"'" ) : trim( $token, "\"' " );
+				if ( '' === $token ) {
+					continue;
+				}
+				$position = array_search( $token, $remaining, true );
+				if ( false === $position ) {
+					$ignored[] = $token;
+				} else {
+					unset( $remaining[ $position ] );
+				}
+			}
+		}
+
+		return array(
+			'terms'    => $terms,
+			'excluded' => $excluded,
+			'ignored'  => $ignored,
+		);
+	}
+
+	/**
 	 * Map the matching mode onto an ElasticPress formatted query.
 	 *
 	 * Phrase keeps the current phrase_prefix query. All and any use a word
