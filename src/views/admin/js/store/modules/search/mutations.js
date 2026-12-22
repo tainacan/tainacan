@@ -212,6 +212,16 @@ export const removePostIn = ( state ) => {
 };
 
 /**
+ * Commits `search/setSearchTerms` state changes.
+ * @param {Object} state - Module state.
+ * @param {Object|null} searchTerms - Words of the last search (`terms`, `excluded`, `ignored`), or null when unknown.
+ * @returns {void} No return value.
+ */
+export const setSearchTerms = ( state, searchTerms ) => {
+    state.searchTerms = searchTerms;
+};
+
+/**
  * Commits `search/setTotalItems` state changes.
  * @param {Object} state - Module state.
  * @param {*} total - Mutation payload.

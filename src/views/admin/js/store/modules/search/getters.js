@@ -35,6 +35,15 @@ export const getTaxQuery = state => {
 };
 
 /**
+ * Reads derived state from `search/getSearchTerms`.
+ * @param {Object} state - Module state.
+ * @returns {Object|null} Words of the last search (`terms`, `excluded`, `ignored`), or null when unknown.
+ */
+export const getSearchTerms = state => {
+    return state.searchTerms;
+};
+
+/**
  * Reads derived state from `search/getTotalItems`.
  * @param {Object} state - Module state.
  * @returns {*} Getter result.
