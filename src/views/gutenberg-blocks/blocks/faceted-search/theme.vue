@@ -2064,6 +2064,7 @@
     @use "../../../admin/scss/_buttons.scss" as _buttons; 
     @use "../../../admin/scss/_inputs.scss" as _inputs;
     @use "../../../admin/scss/_checkboxes.scss" as _checkboxes;
+    @use "../../../admin/scss/_radios.scss" as _radios;
     @use "../../../admin/scss/_pagination.scss" as _pagination;
     @use "../../../admin/scss/_tags.scss" as _tags;
     @use "../../../admin/scss/_tabs.scss" as _tabs;
@@ -2092,6 +2093,7 @@
         @include _buttons.tainacan-buttons;
         @include _inputs.tainacan-inputs;
         @include _checkboxes.tainacan-checkboxes;
+        @include _radios.tainacan-radios;
         @include _pagination.tainacan-pagination;
         @include _tags.tainacan-tags;
         @include _tabs.tainacan-tabs;
