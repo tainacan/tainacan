@@ -941,6 +941,60 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 	}
 
 	/**
+	 * The items response lists the words that took part in the search, the excluded
+	 * ones and the ones WordPress ignored, so the UI can explain the result.
+	 */
+	public function test_items_response_reports_search_terms() {
+		$url = $this->namespace . '/collection/' . $this->collection_poemas->get_id() . '/items';
+		$get = function ( $params ) use ( $url ) {
+			$request = new \WP_REST_Request( 'GET', $url );
+			$request->set_query_params( $params );
+			return $this->server->dispatch( $request )->get_data();
+		};
+
+		$data = $get( [ 'search' => 'texto poesia', 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto', 'poesia' ], $data['search']['terms'] );
+		$this->assertSame( [], $data['search']['excluded'] );
+		$this->assertSame( [], $data['search']['ignored'] );
+
+		$data = $get( [ 'search' => 'texto -poesia', 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto' ], $data['search']['terms'] );
+		$this->assertSame( [ 'poesia' ], $data['search']['excluded'] );
+
+		$data = $get( [ 'search' => '"texto poesia"', 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto poesia' ], $data['search']['terms'] );
+		$this->assertSame( [], $data['search']['ignored'] );
+
+		$data = $get( [ 'search' => 'texto poesia', 'search_mode' => 'phrase' ] );
+		$this->assertSame( [], $data['search']['ignored'] );
+
+		$data = $get( [] );
+		$this->assertArrayNotHasKey( 'search', $data );
+
+		$query  = new \WP_Query();
+		$method = new \ReflectionMethod( $query, 'get_search_stopwords' );
+		$method->setAccessible( true );
+		$stopword = '';
+		foreach ( $method->invoke( $query ) as $candidate ) {
+			if ( strlen( $candidate ) > 1 ) {
+				$stopword = $candidate;
+				break;
+			}
+		}
+		if ( '' === $stopword ) {
+			$this->markTestSkipped( 'This locale has no usable stopword.' );
+		}
+
+		$data = $get( [ 'search' => 'texto ' . $stopword, 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto' ], $data['search']['terms'] );
+		$this->assertSame( [ $stopword ], $data['search']['ignored'] );
+
+		// Only stopwords: WordPress keeps the raw search as one term, nothing is reported as ignored.
+		$data = $get( [ 'search' => $stopword . ' ' . $stopword, 'search_mode' => 'all' ] );
+		$this->assertSame( [], $data['search']['ignored'] );
+	}
+
+	/**
 	 * Searches the poems collection through the REST API with an exact sentence.
 	 *
 	 * @param string $search Search sentence.
