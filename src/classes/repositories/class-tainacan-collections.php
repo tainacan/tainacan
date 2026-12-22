@@ -29,33 +29,6 @@ class Collections extends Repository {
 	public $entities_type = '\Tainacan\Entities\Collection';
 
 	/**
-	 * Stores the old collection state for comparison during updates.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @var \Tainacan\Entities\Collection
-	 */
-	private $old_collection;
-
-	/**
-	 * Stores the old core title for comparison during updates.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @var string
-	 */
-	private $old_core_title;
-
-	/**
-	 * Stores the old core description for comparison during updates.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @var string
-	 */
-	private $old_core_description;
-
-	/**
 	 * Initializes the collections repository.
 	 *
 	 * @since 1.0.0
@@ -130,11 +103,13 @@ class Collections extends Repository {
 				'description' => __( 'Collection order. This metadata is used if collections are manually ordered.', 'tainacan' ),
 				//'validation' => v::stringType(),
 			],
+			// Leftover storage from the unfinished collection hierarchy.
+			// Reads still honour a stored post_parent. Writes no longer change it.
 			'parent' => [
 				'map'         => 'post_parent',
 				'title'       => __( 'Parent Collection', 'tainacan' ),
 				'type'        => 'integer',
-				'description' => __( 'Original collection from which features are inherited', 'tainacan' ),
+				'description' => __( 'Unsupported leftover parent collection. New collections cannot set this.', 'tainacan' ),
 				//'validation' => v::stringType(),
 			],
 			'description' => [
@@ -646,8 +621,7 @@ class Collections extends Repository {
 	 * @see \Tainacan\Repositories\Repository::insert()
 	 */
 	public function insert( $collection ) {
-		$this->pre_process( $collection );
-		$this->handle_parent_order_clone( $collection );
+		$this->preserve_stored_parent( $collection );
 
 		$new_collection = parent::insert( $collection );
 
@@ -734,51 +708,35 @@ class Collections extends Repository {
 		return false;
 	}
 
-	function pre_process( $collection ) {
-		$this->old_collection       = $this->fetch( $collection->get_id() );
-		$this->old_core_title       = $collection->get_core_title_metadatum();
-		$this->old_core_description = $collection->get_core_description_metadatum();
+	/**
+	 * Collection parent/child is unsupported leftover storage.
+	 * Keep whatever post_parent is already stored, and ignore incoming writes.
+	 *
+	 * @param \Tainacan\Entities\Collection $collection Collection being saved.
+	 * @return void
+	 */
+	public function preserve_stored_parent( $collection ) {
+		$was_validated = $collection->get_validated();
+		$stored_parent = 0;
+		if ( $collection->get_id() ) {
+			$stored_parent = (int) wp_get_post_parent_id( $collection->get_id() );
+		}
+		$collection->set_parent( $stored_parent );
+		if ( $was_validated ) {
+			$collection->validate();
+		}
 	}
 
 	function handle_core_metadata( $collection ) {
 		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
 
 		$Tainacan_Metadata->register_core_metadata( $collection );
-
-		if ( $this->old_collection instanceof Entities\Collection &&
-			$this->old_collection->get_parent() != $collection->get_parent() &&
-			$this->old_core_title instanceof Entities\Metadatum &&
-			$this->old_core_description instanceof Entities\Metadatum
-		) {
-			$Tainacan_Metadata->maybe_update_core_metadata_meta_keys( $collection, $this->old_collection, $this->old_core_title, $this->old_core_description );
-		}
 	}
 
 	function handle_control_metadata( $collection ) {
 		$Tainacan_Metadata = \Tainacan\Repositories\Metadata::get_instance();
 
 		$Tainacan_Metadata->register_control_metadata( $collection );
-	}
-
-	/**
-	 * This function guarantees that children collections has its own clone 
-	 * of "metadata_order" from the parent collention.
-	 * 
-	 * @param \Tainacan\Entities\Collection $collection, children collection
-	 *
-	 * @return void
-	 */
-	function handle_parent_order_clone( &$collection ) {
-		if ($collection instanceof Entities\Collection && $collection->get_parent() != 0) {
-			$parent_collection = $this->fetch( $collection->get_parent() );
-			$collection->set_metadata_section_order($parent_collection->get_metadata_section_order());
-			$collection->set_metadata_order($parent_collection->get_metadata_order());
-			$collection->set_filters_order($parent_collection->get_filters_order());
-
-			if (!$collection->validate()) {
-				throw new \Exception( esc_html( implode(",", array_map('esc_html', $collection->get_errors()) ) ) );
-			}
-		}
 	}
 
 }

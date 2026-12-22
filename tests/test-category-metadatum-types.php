@@ -397,21 +397,21 @@ class TaxonomyMetadatumTypes extends TAINACAN_UnitTestCase {
 			'collection',
 			array(
 				'name'   => 'test',
-				'parent' => $collection2->get_id(),
 				'status'	 => 'publish',
 			),
 			true
 		);
+		$collection2_c = $this->stamp_leftover_collection_parent( $collection2_c, $collection2->get_id() );
 
 		$collection2_gc = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
 				'name'   => 'test',
-				'parent' => $collection2_c->get_id(),
 				'status'	 => 'publish',
 			),
 			true
 		);
+		$collection2_gc = $this->stamp_leftover_collection_parent( $collection2_gc, $collection2_c->get_id() );
 
 		$tax = $this->tainacan_entity_factory->create_entity(
 			'taxonomy',

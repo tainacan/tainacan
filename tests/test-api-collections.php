@@ -342,6 +342,57 @@ class TAINACAN_REST_Collections_Controller extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 200, $after_failure->get_status() );
 		$this->assertSame( $existing_description, $after_failure->get_data()['description'] );
 	}
+
+	public function test_parent_is_readonly() {
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'ApiParent',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$create = new \WP_REST_Request( 'POST', $this->namespace . '/collections' );
+		$create->set_body(
+			json_encode(
+				array(
+					'name'   => 'ApiChild',
+					'status' => 'publish',
+					'parent' => $parent->get_id(),
+				)
+			)
+		);
+
+		$created = $this->server->dispatch( $create );
+		$this->assertEquals( 201, $created->get_status(), sprintf( 'response: %s', print_r( $created, true ) ) );
+		$this->assertEquals( 0, (int) $created->get_data()['parent'] );
+
+		$child = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'ApiLeftoverChild',
+				'status' => 'publish',
+			),
+			true
+		);
+		$child = $this->stamp_leftover_collection_parent( $child, $parent->get_id(), true );
+
+		$update = new \WP_REST_Request( 'PUT', $this->namespace . '/collections/' . $child->get_id() );
+		$update->set_body(
+			json_encode(
+				array(
+					'name'   => 'ApiLeftoverChild renamed',
+					'parent' => 0,
+				)
+			)
+		);
+
+		$updated = $this->server->dispatch( $update );
+		$this->assertEquals( 200, $updated->get_status(), sprintf( 'response: %s', print_r( $updated, true ) ) );
+		$this->assertEquals( $parent->get_id(), (int) $updated->get_data()['parent'] );
+		$this->assertEquals( $parent->get_id(), (int) wp_get_post_parent_id( $child->get_id() ) );
+	}
 }
 
 ?>

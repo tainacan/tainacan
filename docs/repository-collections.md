@@ -16,7 +16,7 @@ if ( $collection->validate() ) {
 }
 ```
 
-`set_parent()` points at another collection. The child collection inherits that collection's metadata and filters and can add its own. Pass the parent ID.
+Collection parent/child is unsupported leftover storage. `get_parent()` still returns a stored `post_parent` so old child collections keep working. `insert()` ignores `set_parent()` and keeps the stored parent. New collections are saved with parent `0`.
 
 ## Read
 

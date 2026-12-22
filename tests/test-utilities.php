@@ -65,40 +65,40 @@ class TestUtilities extends TAINACAN_UnitTestCase {
 			'collection',
 			array(
 				'name'   => 'test',
-				'parent' => $collection2->get_id(),
 				'status'	 => 'publish',
 			),
 			true
 		);
+		$collection2_c = $this->stamp_leftover_collection_parent( $collection2_c, $collection2->get_id(), true );
 		
 		$collection2_gc = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
 				'name'   => 'test',
-				'parent' => $collection2_c->get_id(),
 				'status'	 => 'publish',
 			),
 			true
 		);
+		$collection2_gc = $this->stamp_leftover_collection_parent( $collection2_gc, $collection2_c->get_id(), true );
 		$collection2_gc2 = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
 				'name'   => 'test',
-				'parent' => $collection2_c->get_id(),
 				'status'	 => 'publish',
 			),
 			true
 		);
+		$collection2_gc2 = $this->stamp_leftover_collection_parent( $collection2_gc2, $collection2_c->get_id(), true );
 		
 		$collection2_ggc = $this->tainacan_entity_factory->create_entity(
 			'collection',
 			array(
 				'name'   => 'test',
-				'parent' => $collection2_gc->get_id(),
 				'status'	 => 'publish',
 			),
 			true
 		);
+		$collection2_ggc = $this->stamp_leftover_collection_parent( $collection2_ggc, $collection2_gc->get_id(), true );
 		
 		$Tainacan_Collections = \Tainacan\Repositories\Collections::get_instance();
 		

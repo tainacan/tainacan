@@ -1016,6 +1016,17 @@ class REST_Collections_Controller extends REST_Controller {
 		return $arg;
 	}
 
+	/**
+	 * Collection parent is leftover storage and cannot be written through REST.
+	 *
+	 * @return string[]
+	 */
+	protected function get_readonly_fields() {
+		$readonly   = parent::get_readonly_fields();
+		$readonly[] = 'parent';
+		return $readonly;
+	}
+
 	function get_schema() {
 		$schema = [
 			'$schema'  => 'http://json-schema.org/draft-04/schema#',
@@ -1025,6 +1036,9 @@ class REST_Collections_Controller extends REST_Controller {
 		];
 
 		$main_schema = parent::get_repository_schema( $this->collections_repository );
+		if ( isset( $main_schema['parent'] ) ) {
+			$main_schema['parent']['readonly'] = true;
+		}
 
 		$schema['properties'] = array_merge(
 			parent::get_base_properties_schema(),

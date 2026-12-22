@@ -292,8 +292,41 @@ class Collections extends TAINACAN_UnitTestCase {
 
 		$col = $Collections->insert($col);
 
-		$this->assertEquals($x->get_id(), $col->get_parent());
+		$this->assertEquals( 0, (int) $col->get_parent() );
+		$this->assertEquals( 0, (int) wp_get_post_parent_id( $col->get_id() ) );
 
+	}
+
+	function test_leftover_collection_parent_is_kept_on_save() {
+		$parent = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'leftover parent',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$child = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'leftover child',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$child = $this->stamp_leftover_collection_parent( $child, $parent->get_id() );
+		$this->assertEquals( $parent->get_id(), $child->get_parent() );
+
+		$Collections = \Tainacan\Repositories\Collections::get_instance();
+		$child->set_parent( 0 );
+		$child->set_name( 'leftover child renamed' );
+		$child->validate();
+		$child = $Collections->insert( $child );
+
+		$this->assertEquals( $parent->get_id(), $child->get_parent() );
+		$this->assertEquals( $parent->get_id(), (int) wp_get_post_parent_id( $child->get_id() ) );
 	}
 
 	function test_order_fields_never_store_or_instantiate_serialized_objects() {

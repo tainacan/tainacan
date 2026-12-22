@@ -251,7 +251,7 @@ class Metadata_Sections extends Repository {
 	public function fetch_by_collection( Entities\Collection $collection, $args = [] ) {
 		$collection_id = $collection->get_id();
 
-		//get parent collections
+		// Leftover collection parent/child. Unsupported, kept for old child collections.
 		$parents = get_post_ancestors( $collection_id );
 
 		//insert the actual collection
