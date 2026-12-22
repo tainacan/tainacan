@@ -103,15 +103,11 @@
                                 @icon-right-click="updateSearch()" />
                     </template>
                     <b-dropdown-item
-                            :focusable="false"
-                            @click="updateSearch()">
-                        <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
-                        <em>{{ formatSearchQueryDisplay(displayedSearchQuery) }}.</em>
-                    </b-dropdown-item>
-                    <b-dropdown-item
                             custom
                             :focusable="false">
-                        <p class="help">{{ $i18n.get('label_search_matching_mode') }}</p>
+                        <p class="help">
+                            {{ $i18n.get('label_search_matching_mode') }}
+                        </p>
                         <b-radio
                                 :model-value="searchMatchMode"
                                 native-value="all"
@@ -775,32 +771,38 @@
                         </p>
 
                         <p v-if="searchQuery">
-                            <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', [formatSearchQueryDisplay(searchQuery)]) }}</span>.
-                            <template v-if="hasExecutedSearchByMoreThanOneWord && !isExecutedSearchWrappedInQuotes">
-                                {{ $i18n.get('info_use_search_separated_words') }}
+                            <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', [searchedTermsDisplay]) }}</span>.
+                            <template
+                                    v-for="(sentence, index) of searchTermsBreakdown"
+                                    :key="index">
                                 <br>
-                                <b-radio
-                                        :model-value="searchMatchMode"
-                                        native-value="all"
-                                        name="theme-empty-search-match-mode"
-                                        @update:model-value="$eventBusSearch.setSearchMode($event)">
-                                    {{ $i18n.get('label_search_match_all_words') }}
-                                </b-radio>
-                                <b-radio
-                                        :model-value="searchMatchMode"
-                                        native-value="any"
-                                        name="theme-empty-search-match-mode"
-                                        @update:model-value="$eventBusSearch.setSearchMode($event)">
-                                    {{ $i18n.get('label_search_match_any_word') }}
-                                </b-radio>
-                                <b-radio
-                                        :model-value="searchMatchMode"
-                                        native-value="phrase"
-                                        name="theme-empty-search-match-mode"
-                                        @update:model-value="$eventBusSearch.setSearchMode($event)">
-                                    {{ $i18n.get('label_search_match_phrase') }}
-                                </b-radio>
+                                <span>{{ sentence }}</span>
                             </template>
+                        </p>
+                        <p v-if="searchQuery && hasExecutedSearchByMoreThanOneWord && !isExecutedSearchWrappedInQuotes">
+                            <span class="help">{{ $i18n.get('label_search_matching_mode') }}</span>
+                            <b-radio
+                                    :model-value="searchMatchMode"
+                                    native-value="all"
+                                    name="theme-empty-search-match-mode"
+                                    @update:model-value="$eventBusSearch.setSearchMode($event)">
+                                {{ $i18n.get('label_search_match_all_words') }}
+                            </b-radio>
+                            <b-radio
+                                    :model-value="searchMatchMode"
+                                    native-value="any"
+                                    name="theme-empty-search-match-mode"
+                                    @update:model-value="$eventBusSearch.setSearchMode($event)">
+                                {{ $i18n.get('label_search_match_any_word') }}
+                            </b-radio>
+                            <b-radio
+                                    :model-value="searchMatchMode"
+                                    native-value="phrase"
+                                    name="theme-empty-search-match-mode"
+                                    @update:model-value="$eventBusSearch.setSearchMode($event)">
+                                {{ $i18n.get('label_search_match_phrase') }}
+                            </b-radio>
+                            <small class="is-small help">{{ $i18n.get('info_use_search_separated_words') }}</small>
                         </p>
                     </div>
                 </section>
@@ -957,6 +959,7 @@
                 'viewMode': 'getViewMode',
                 'totalItems': 'getTotalItems',
                 'searchMatchMode': 'getEffectiveSearchMode',
+                'searchTerms': 'getSearchTerms',
                 'metaKey': 'getMetaKey',
                 'page': 'getPage',
                 'itemsPerPage': 'getItemsPerPage'
@@ -996,15 +999,50 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
-            /**
-             * Typed draft when present; otherwise the committed search. Keeps the
-             * multi-word dropdown preview correct after Enter resets the draft to null.
-             */
-            displayedSearchQuery() {
-                return this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
-            },
             hasExecutedSearchByMoreThanOneWord() {
-                return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
+                if ( !this.searchQuery || !/\s/.test(String(this.searchQuery).trim()) )
+                    return false;
+
+                // The server reports how many words took part in the search, leaving stopwords out.
+                // With a single word left, matching modes would not change the result.
+                // Phrase mode always reports one term, so it keeps the choice available.
+                if ( this.searchMatchMode !== 'phrase' && this.searchTerms && this.searchTerms.terms.length < 2 )
+                    return false;
+
+                return true;
+            },
+            /**
+             * The words the search really used, as the server parsed them (stopwords and
+             * exclusions left out), so the message does not suggest that every typed word
+             * took part. Falls back to the typed query when the server did not report them.
+             */
+            searchedTermsDisplay() {
+                if ( this.searchTerms && this.searchTerms.terms && this.searchTerms.terms.length ) {
+                    const terms = this.searchTerms.terms.map( (term) => '"' + term + '"' );
+                    const glue = this.searchMatchMode === 'any' ? this.$i18n.get('label_or') : this.$i18n.get('label_and');
+                    return terms.join(' ' + glue + ' ');
+                }
+                return this.formatSearchQueryDisplay(this.searchQuery);
+            },
+            /**
+             * Explains the typed words that did not take part in the search: the excluded
+             * ones and the common words WordPress leaves out. Empty when nothing differs.
+             */
+            searchTermsBreakdown() {
+                if ( !this.searchTerms )
+                    return [];
+
+                const excluded = this.searchTerms.excluded || [];
+                const ignored = this.searchTerms.ignored || [];
+                const formatWords = ( words ) => words.map( (word) => '"' + word + '"' ).join(', ');
+                let sentences = [];
+
+                if ( excluded.length )
+                    sentences.push( this.$i18n.getWithVariables('info_search_excluded_words_%s', [ formatWords(excluded) ]) );
+                if ( ignored.length )
+                    sentences.push( this.$i18n.getWithVariables('info_search_ignored_words_%s', [ formatWords(ignored) ]) );
+
+                return sentences;
             },
             isExecutedSearchWrappedInQuotes() {
                 const query = String(this.searchQuery || '').trim();
