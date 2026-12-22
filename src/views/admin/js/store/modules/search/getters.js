@@ -147,6 +147,38 @@ export const getEffectiveSearchMode = state => {
 };
 
 /**
+ * Matching mode used by the current result set and by facets.
+ * The visitor's requested mode stays in getEffectiveSearchMode.
+ * @param {Object} state - Module state.
+ * @returns {string} Getter result.
+ */
+export const getFacetSearchMode = state => {
+    if ( state.searchFallback === 'any' )
+        return 'any';
+
+    return getEffectiveSearchMode(state);
+};
+
+/**
+ * Whether the last items response fell back from all-words to any-word.
+ * @param {Object} state - Module state.
+ * @returns {boolean} Getter result.
+ */
+export const getSearchFallback = state => {
+    return state.searchFallback === 'any';
+};
+
+/**
+ * Whether this search asked to keep empty all-words results empty.
+ * @param {Object} state - Module state.
+ * @returns {boolean} Getter result.
+ */
+export const getIsSearchFallbackDisabled = state => {
+    const value = state.postquery.search_fallback;
+    return value === 0 || value === '0' || value === false || value === 'false';
+};
+
+/**
  * Reads derived state from `search/getEffectiveSentence`.
  * @param {Object} state - Module state.
  * @returns {boolean} Getter result.
