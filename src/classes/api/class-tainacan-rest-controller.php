@@ -564,6 +564,12 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			'validate_callback' => 'rest_validate_request_arg',
 		);
 
+		$query_params['search_fallback'] = array(
+			'description'       => __( 'When false, an empty all-words search is not rerun as any-word.', 'tainacan' ),
+			'type'              => 'boolean',
+			'default'           => true,
+		);
+
 		$query_params['authorid'] = array(
 			'description' => __("Limit result set to objects assigned to specific authors by id.", 'tainacan'),
 			'type'        => 'integer',

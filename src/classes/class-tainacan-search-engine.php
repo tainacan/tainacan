@@ -159,7 +159,6 @@ class Search_Engine {
 		$this->options = [];
 
 		add_filter( 'query_vars', array( $this, 'register_search_query_vars' ) );
-
 		if ( !(
 				defined('TAINACAN_DISABLE_DEFAULT_SEARCH_ENGINE') 
 					? ( true === TAINACAN_DISABLE_DEFAULT_SEARCH_ENGINE )
@@ -370,6 +369,91 @@ class Search_Engine {
 			'excluded' => $excluded,
 			'ignored'  => $ignored,
 		);
+	}
+
+	/**
+	 * Whether an empty all-words items query may rerun as any-word.
+	 *
+	 * The site setting and the tainacan-search-fallback-to-any filter can turn
+	 * this off. A request may also pass search_fallback=0 for one query.
+	 *
+	 * @param bool $request_allows Whether this request still allows the fallback.
+	 * @return bool
+	 */
+	public static function is_search_fallback_to_any_enabled( $request_allows = true ) {
+		if ( ! $request_allows ) {
+			return false;
+		}
+
+		if ( defined( 'TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY' ) && TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY ) {
+			return false;
+		}
+
+		$enabled = (bool) get_option( 'tainacan_option_enable_search_fallback_to_any', true );
+
+		return (bool) apply_filters( 'tainacan-search-fallback-to-any', $enabled );
+	}
+
+	/**
+	 * Count included search terms, ignoring exclusions.
+	 *
+	 * @param \WP_Query $wp_query Query that has already parsed the search.
+	 * @return int
+	 */
+	public static function count_included_search_terms( $wp_query ) {
+		if ( ! $wp_query instanceof \WP_Query ) {
+			return 0;
+		}
+
+		$terms = $wp_query->get( 'search_terms' );
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			return 0;
+		}
+
+		$count = 0;
+		foreach ( $terms as $term ) {
+			if ( ! is_string( $term ) || '' === $term ) {
+				continue;
+			}
+			if ( '-' === $term[0] && strlen( $term ) > 1 ) {
+				continue;
+			}
+			$count++;
+		}
+
+		return $count;
+	}
+
+	/**
+	 * Whether this empty items query should rerun once as any-word.
+	 *
+	 * Fallback applies only to all-words searches with at least two included
+	 * terms. Phrase and any stay as requested. Facet queries must not call this.
+	 *
+	 * @param \WP_Query $wp_query       First items query.
+	 * @param bool      $request_allows Whether this request still allows the fallback.
+	 * @return bool
+	 */
+	public static function items_query_should_fallback_to_any( $wp_query, $request_allows = true ) {
+		if ( ! self::is_search_fallback_to_any_enabled( $request_allows ) ) {
+			return false;
+		}
+		if ( ! $wp_query instanceof \WP_Query ) {
+			return false;
+		}
+		if ( (int) $wp_query->found_posts > 0 ) {
+			return false;
+		}
+		if ( ! strlen( (string) $wp_query->get( 's' ) ) ) {
+			return false;
+		}
+
+		$mode = self::sanitize_search_mode( $wp_query->get( 'search_mode' ) );
+		if ( self::SEARCH_MODE_ALL !== $mode ) {
+			return false;
+		}
+
+		return self::count_included_search_terms( $wp_query ) >= 2;
 	}
 
 	/**

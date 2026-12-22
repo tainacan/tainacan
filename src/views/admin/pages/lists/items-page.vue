@@ -754,6 +754,24 @@
                     </div>
                 </div>
 
+                <!-- Notice when an empty all-words search fell back to any-word -->
+                <div
+                        v-if="searchFallback && !showLoading && totalItems > 0"
+                        class="metadata-alert search-fallback-alert"
+                        role="status"
+                        aria-live="polite">
+                    <p class="text">
+                        {{ $i18n.get('info_search_fallback_to_any') }}
+                    </p>
+                    <div>
+                        <button
+                                class="button"
+                                @click="$eventBusSearch.disableSearchFallback()">
+                            {{ $i18n.get('label_require_all_words') }}
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Admin View Modes-->
                 <items-list
                         v-if="!showLoading && totalItems > 0"
@@ -931,6 +949,7 @@
                 'searchQuery': 'getSearchQuery',
                 'searchMatchMode': 'getEffectiveSearchMode',
                 'searchTerms': 'getSearchTerms',
+                'searchFallback': 'getSearchFallback',
                 'status': 'getStatus',
                 'orderBy': 'getOrderBy',
                 'order': 'getOrder',
@@ -1128,11 +1147,15 @@
                     const oldSearchQuery    = oldQueryArray.filter(queryItem => queryItem.startsWith('search'));
                     const newSearchQuery    = newQueryArray.filter(queryItem => queryItem.startsWith('search'));
                     
+                    const searchIsActive = !!(this.$route.query.search || this.$route.query.s);
                     if (
-                        JSON.stringify(oldMetaQueryArray) != JSON.stringify(newMetaQueryArray) ||
-                        JSON.stringify(oldTaxQueryArray)  != JSON.stringify(newTaxQueryArray) ||
-                        JSON.stringify(oldStatusArray)    != JSON.stringify(newStatusArray) ||
-                        JSON.stringify(oldSearchQuery)    != JSON.stringify(newSearchQuery)
+                        !searchIsActive &&
+                        (
+                            JSON.stringify(oldMetaQueryArray) != JSON.stringify(newMetaQueryArray) ||
+                            JSON.stringify(oldTaxQueryArray)  != JSON.stringify(newTaxQueryArray) ||
+                            JSON.stringify(oldStatusArray)    != JSON.stringify(newStatusArray) ||
+                            JSON.stringify(oldSearchQuery)    != JSON.stringify(newSearchQuery)
+                        )
                     ) {
                         this.$eventBusSearchEmitter.emit('hasToReloadFacets', true);
                     }

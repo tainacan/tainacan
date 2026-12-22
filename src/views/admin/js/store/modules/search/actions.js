@@ -237,6 +237,22 @@ export const setSearchMode = ({ commit }, searchMode ) => {
     commit('setSearchMode', searchMode );
 };
 
+/**
+ * Dispatches `search/setSearchFallback`.
+ * @returns {*} Action result.
+ */
+export const setSearchFallback = ({ commit }, searchFallback ) => {
+    commit('setSearchFallback', searchFallback );
+};
+
+/**
+ * Dispatches `search/disableSearchFallback`.
+ * @returns {*} Action result.
+ */
+export const disableSearchFallback = ({ commit }) => {
+    commit('disableSearchFallback');
+};
+
 // Set ViewMode (view_mode)
 /**
  * Dispatches `search/setViewMode`.

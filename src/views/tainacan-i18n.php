@@ -754,6 +754,7 @@ return apply_filters( 'tainacan-i18n', [
 	'label_search_match_any_word'					 => __( 'Any word', 'tainacan' ),
 	'label_search_match_phrase'						 => __( 'Exact phrase', 'tainacan' ),
 	'label_search_matching_mode'					 => __( 'Matching mode', 'tainacan' ),
+	'label_require_all_words'						 => __( 'Require all words', 'tainacan' ),
 	'label_map'										 => __( 'Map', 'tainacan' ),
 	'label_show_item_location_on_map'				 => __( 'Show item location on map', 'tainacan' ),
 	/* translators: This appears before a select where you choose possible geocoordinate metadata */
@@ -1214,6 +1215,7 @@ return apply_filters( 'tainacan-i18n', [
 	'info_create_collection_from_mapper'			 => __( 'Have the metadata preset by an installed mapper, such as Dublin core, then set the rest manually.', 'tainacan' ),
 	'info_create_collection_from_preset'			 => __( 'Have metadata, taxonomies, terms and related collections preset according to a standard.', 'tainacan' ),
 	'info_use_search_separated_words'				 => __( 'You may wrap words in quotes to search for an exact phrase.', 'tainacan' ),
+	'info_search_fallback_to_any'					 => __( 'No item contains all of these words. Showing items that contain some of them.', 'tainacan' ),
 	/* translators: At the end of this sentence there will be a link for the advanced search */
 	'info_for_more_metadata_search_options_use'		 => __( 'For more options of metadata search, use the', 'tainacan' ),
 	/* translators: %s is the search query */

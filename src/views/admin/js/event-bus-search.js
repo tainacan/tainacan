@@ -165,6 +165,10 @@ export default {
                 app.config.globalProperties.$store.dispatch('search/setSearchMode', searchMode === defaultMode ? '' : searchMode);
                 this.updateURLQueries();
             },
+            disableSearchFallback() {
+                app.config.globalProperties.$store.dispatch('search/disableSearchFallback');
+                this.updateURLQueries();
+            },
             setSearchQuery(searchQuery) {
                 const store = app.config.globalProperties.$store;
                 const previous = store.getters['search/getSearchQuery'];
@@ -376,6 +380,9 @@ export default {
                         resp.request.then((res) => {
                             app.config.globalProperties.$eventBusSearchEmitter.emit( 'isLoadingItems', false);
                             app.config.globalProperties.$eventBusSearchEmitter.emit( 'hasFiltered', res.hasFiltered);
+                            const searchQuery = app.config.globalProperties.$store.getters['search/getSearchQuery'];
+                            if (searchQuery != undefined && String(searchQuery).trim() !== '')
+                                app.config.globalProperties.$eventBusSearchEmitter.emit('hasToReloadFacets', true);
                         })
                         .catch(() => {
                             app.config.globalProperties.$eventBusSearchEmitter.emit( 'isLoadingItems', false);
