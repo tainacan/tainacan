@@ -1516,7 +1516,11 @@ class REST_Items_Controller extends REST_Controller {
 		$name    = isset( $file['name'] ) ? $file['name'] : '';
 		$checked = wp_check_filetype_and_ext( $file['tmp_name'], $name, $mimes );
 
-		return ! empty( $checked['ext'] ) && ! empty( $checked['type'] );
+		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
+			return false;
+		}
+
+		return ! \Tainacan\Media::get_instance()->is_unidentified_content( $file['tmp_name'], $checked['type'], 'submission' );
 	}
 
 	/**

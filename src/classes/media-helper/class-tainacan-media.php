@@ -420,6 +420,50 @@ class Media {
 
 
 	/**
+	 * Whether fileinfo cannot tell what a file is.
+	 *
+	 * wp_check_filetype_and_ext() accepts content that fileinfo reports as
+	 * application/octet-stream under any application/*, video/* or audio/*
+	 * extension. A file that starts with an HTML tag and ends in binary bytes
+	 * passes it as .3gp, .mp4 or .pdf, and a browser that gets it without a
+	 * Content-Type can render it as HTML on the site's origin. A file that
+	 * fileinfo does identify starts with its format's signature, so a browser
+	 * does not sniff it as HTML.
+	 *
+	 * @param string $path    File path.
+	 * @param string $type    MIME type the file will be stored as, from its extension.
+	 * @param string $context Where the file comes from: 'submission' or 'blob'.
+	 * @return bool True when the file must be rejected.
+	 */
+	public function is_unidentified_content( $path, $type, $context ) {
+		if ( ! extension_loaded( 'fileinfo' ) || 'application/octet-stream' === $type ) {
+			return false;
+		}
+
+		$finfo     = finfo_open( FILEINFO_MIME_TYPE );
+		$real_mime = $finfo ? finfo_file( $finfo, $path ) : false;
+
+		if ( 'application/octet-stream' !== $real_mime ) {
+			return false;
+		}
+
+		/**
+		 * Filters whether to store a file whose contents fileinfo does not recognize.
+		 *
+		 * Allowing it lets a file with HTML content be stored under a media or
+		 * document extension. Enable it only for formats the server's libmagic
+		 * does not know, and only when the uploads are served with
+		 * X-Content-Type-Options: nosniff.
+		 *
+		 * @param bool   $allow   Whether to store the file. Default false.
+		 * @param string $path    File path.
+		 * @param string $type    MIME type from the file's extension.
+		 * @param string $context Where the file comes from: 'submission' or 'blob'.
+		 */
+		return ! apply_filters( 'tainacan-allow-unidentified-file-contents', false, $path, $type, $context );
+	}
+
+	/**
 	 * Check blob contents against the file name before writing to uploads.
 	 *
 	 * @param string|resource $blob     File contents.
@@ -464,9 +508,10 @@ class Media {
 		}
 
 		$checked = wp_check_filetype_and_ext( $tmp_file, $filename );
+		$unidentified = ! empty( $checked['type'] ) && $this->is_unidentified_content( $tmp_file, $checked['type'], 'blob' );
 		wp_delete_file( $tmp_file );
 
-		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
+		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) || $unidentified ) {
 			return false;
 		}
 

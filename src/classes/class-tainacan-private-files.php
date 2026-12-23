@@ -523,6 +523,9 @@ class Private_Files {
 	 * This function is used as callback for the register_activation_hook
 	 */
 	public static function add_htaccess_rules() {
+		if ( ! function_exists( 'insert_with_markers' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/misc.php';
+		}
 		if ( function_exists('insert_with_markers') ) {
 			$uploads_dir = wp_upload_dir(); // Uploads directory
 			$htaccess_dir = trailingslashit($uploads_dir['basedir']) . 'tainacan'; // Path to the tainacan folder
@@ -569,7 +572,11 @@ class Private_Files {
 				'# 2. All access files pass to WordPress',
 				'RewriteCond %{REQUEST_FILENAME} !-f',
 				'RewriteCond %{REQUEST_FILENAME} !-d',
-				'RewriteRule ^ /index.php [L,QSA]'
+				'RewriteRule ^ /index.php [L,QSA]',
+				'# 3. Do not let browsers sniff item files as HTML',
+				'<IfModule mod_headers.c>',
+				'Header set X-Content-Type-Options "nosniff"',
+				'</IfModule>'
 			);
 
 			insert_with_markers($private_htaccess_file, $marker, $rules);

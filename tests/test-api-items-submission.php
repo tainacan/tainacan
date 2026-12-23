@@ -544,6 +544,96 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'attachments' ) );
 	}
 
+	/**
+	 * An HTML document followed by binary bytes: fileinfo reports it as
+	 * application/octet-stream, which wp_check_filetype_and_ext() accepts
+	 * under media and application extensions.
+	 */
+	private function html_with_binary_tail() {
+		return "<body onload=\"document.title=origin\">\n" . str_repeat( "\0", 64 ) . str_repeat( "\x01\x02\x03", 32 );
+	}
+
+	/**
+	 * The start of a 3GP file: an ftyp box that fileinfo reports as video/3gpp.
+	 */
+	private function minimal_3gp() {
+		return "\0\0\0\x18ftyp3gp4\0\0\0\0isom3gp4" . str_repeat( "\x01\x02\x03\x04", 256 );
+	}
+
+	public function test_anonymous_submission_finish_rejects_html_thumbnail_named_3gp() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'thumbnail' => $this->make_submission_file( 'clip.3gp', $this->html_with_binary_tail(), 'video/3gpp' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'thumbnail' ) );
+	}
+
+	public function test_anonymous_submission_finish_rejects_html_document_named_3gp() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'document' => $this->make_submission_file( 'clip.3gp', $this->html_with_binary_tail(), 'video/3gpp' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'document' ) );
+	}
+
+	public function test_anonymous_submission_finish_rejects_html_attachment_named_pdf() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'attachments' => $this->make_submission_file( 'report.pdf', $this->html_with_binary_tail(), 'application/pdf' ),
+			)
+		);
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'attachments' ) );
+	}
+
+	public function test_anonymous_submission_finish_accepts_3gp_document() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'document' => $this->make_submission_file( 'clip.3gp', $this->minimal_3gp(), 'video/3gpp' ),
+			)
+		);
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+
+		$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $finish_response->get_data()['id'] );
+		$this->assertEquals( 'attachment', $item->get_document_type() );
+		$this->assertEquals( 'video/3gpp', get_post_mime_type( (int) $item->get_document() ) );
+	}
+
+	public function test_submission_finish_accepts_unidentified_document_when_filter_allows_it() {
+		add_filter( 'tainacan-allow-unidentified-file-contents', '__return_true' );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_logged,
+			array(
+				'document' => $this->make_submission_file( 'clip.3gp', $this->html_with_binary_tail(), 'video/3gpp' ),
+			)
+		);
+
+		remove_filter( 'tainacan-allow-unidentified-file-contents', '__return_true' );
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+	}
+
 	private function submission_errors_contain( $response, $key ) {
 		$errors = $response->get_data()['errors'];
 		if ( isset( $errors[ $key ] ) ) {
