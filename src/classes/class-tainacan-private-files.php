@@ -222,6 +222,46 @@ class Private_Files {
 	 * the permission he/she have to read the related item.
 	 *
 	 */
+	/**
+	 * Headers that describe a private file by its extension, never by its contents.
+	 *
+	 * A type sniffed from the contents would send a file holding HTML as
+	 * text/html whatever its name. The type comes from the extension instead,
+	 * the browser is told not to sniff, and only images (not SVG), audio,
+	 * video and PDF are shown inline. Every other file is downloaded. Except
+	 * for PDF, which browsers cannot display in a sandboxed document, the
+	 * response is sandboxed so it cannot run scripts on the site's origin.
+	 *
+	 * @param string $file Path to the file being served.
+	 * @return array Header values keyed by header name.
+	 */
+	public static function get_file_response_headers( $file ) {
+		$filetype = wp_check_filetype( $file, wp_get_mime_types() );
+		$type     = ! empty( $filetype['type'] ) ? $filetype['type'] : 'application/octet-stream';
+
+		$headers = array(
+			'Content-Type'           => $type,
+			'X-Content-Type-Options' => 'nosniff',
+		);
+
+		$is_inline = ( 0 === strpos( $type, 'image/' ) && 'image/svg+xml' !== $type )
+			|| 0 === strpos( $type, 'audio/' )
+			|| 0 === strpos( $type, 'video/' )
+			|| 'application/pdf' === $type;
+
+		if ( ! $is_inline ) {
+			$filename = str_replace( array( '"', '\\', "\r", "\n" ), '', basename( $file ) );
+
+			$headers['Content-Disposition'] = 'attachment; filename="' . $filename . '"; filename*=UTF-8\'\'' . rawurlencode( basename( $file ) );
+		}
+
+		if ( 'application/pdf' !== $type ) {
+			$headers['Content-Security-Policy'] = 'sandbox';
+		}
+
+		return $headers;
+	}
+
 	function template_redirect() {
 
 		if (is_404()) {
@@ -275,7 +315,6 @@ class Private_Files {
 			if ($existing_file) {
 
 				$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $item_id, (int) $collection_id );
-				$mime_type = \Tainacan\Media::get_instance()->get_mime_content_type($existing_file);
 
 				if ($item instanceof \Tainacan\Entities\Item && $item->can_read()) {
 					$size = \filesize($existing_file);
@@ -327,7 +366,9 @@ class Private_Files {
 					}
 
 					status_header($status);
-					header("Content-type: " . $mime_type);
+					foreach ( self::get_file_response_headers( $existing_file ) as $header_name => $header_value ) {
+						header( $header_name . ': ' . $header_value );
+					}
 					header('Accept-Ranges: bytes');
 					header('Content-Length: ' . $length);
 					if ($status === 206) {

@@ -95,6 +95,24 @@ class TAINACAN_REST_Private_Files extends TAINACAN_UnitApiTestCase {
 		$this->assertStringStartsWith( $folder, $attachment_data['file'] );
 	}
 
+	public function test_file_response_headers_use_wordpress_mime_types() {
+		$jpg = \Tainacan\Private_Files::get_file_response_headers( '/uploads/tainacan-items/1/_x_2/html-content.jpg' );
+		$this->assertSame( 'image/jpeg', $jpg['Content-Type'] );
+		$this->assertSame( 'nosniff', $jpg['X-Content-Type-Options'] );
+		$this->assertSame( 'sandbox', $jpg['Content-Security-Policy'] );
+		$this->assertArrayNotHasKey( 'Content-Disposition', $jpg );
+
+		$pdf = \Tainacan\Private_Files::get_file_response_headers( '/uploads/tainacan-items/1/_x_2/report.pdf' );
+		$this->assertSame( 'application/pdf', $pdf['Content-Type'] );
+		$this->assertArrayNotHasKey( 'Content-Security-Policy', $pdf );
+		$this->assertArrayNotHasKey( 'Content-Disposition', $pdf );
+
+		$html = \Tainacan\Private_Files::get_file_response_headers( '/uploads/tainacan-items/1/_x_2/page "one".html' );
+		$this->assertSame( 'text/html', $html['Content-Type'] );
+		$this->assertSame( 'attachment; filename="page one.html"; filename*=UTF-8\'\'page%20%22one%22.html', $html['Content-Disposition'] );
+		$this->assertSame( 'sandbox', $html['Content-Security-Policy'] );
+	}
+
 }
 
 /**
@@ -109,6 +127,8 @@ class TAINACAN_Private_Files_HTTP_Test extends \PHPUnit\Framework\TestCase {
 	private static $base_url;
 	private static $fixture;
 
+	const HTML_CONTENT = '<html><body><script>document.title = origin;</script></body></html>';
+
 	public static function setUpBeforeClass(): void {
 		self::$directory = sys_get_temp_dir() . '/tainacan-range-' . uniqid();
 		mkdir(self::$directory);
@@ -118,6 +138,9 @@ class TAINACAN_Private_Files_HTTP_Test extends \PHPUnit\Framework\TestCase {
 			mkdir($directory, 0777, true);
 			file_put_contents($directory . '/fixture.mp4', self::$fixture);
 			file_put_contents($directory . '/empty.mp4', '');
+			foreach (['html-content.jpg', 'page.html', 'drawing.svg', 'notes.txt', 'report.pdf', 'no-extension'] as $name) {
+				file_put_contents($directory . '/' . $name, self::HTML_CONTENT);
+			}
 		}
 
 		$router = <<<'PHP'
@@ -143,6 +166,24 @@ namespace {
 	define('ABSPATH', __DIR__ . '/');
 	function is_404() { return true; }
 	function status_header($status) { header($_SERVER['SERVER_PROTOCOL'] . ' ' . $status . ' Test'); }
+	function wp_get_mime_types() {
+		return [
+			'jpg|jpeg|jpe' => 'image/jpeg',
+			'mp4|m4v' => 'video/mp4',
+			'pdf' => 'application/pdf',
+			'txt|asc|c|cc|h|srt' => 'text/plain',
+			'htm|html' => 'text/html',
+			'svg' => 'image/svg+xml',
+		];
+	}
+	function wp_check_filetype($filename, $mimes) {
+		foreach ($mimes as $extensions => $type) {
+			if (preg_match('!\\.(' . $extensions . ')$!i', $filename, $matches)) {
+				return ['ext' => $matches[1], 'type' => $type];
+			}
+		}
+		return ['ext' => false, 'type' => false];
+	}
 	function wp_unslash($value) { return stripslashes($value); }
 	function sanitize_text_field($value) { return trim(strip_tags($value)); }
 	function wp_get_upload_dir() {
@@ -333,5 +374,46 @@ PHP;
 				}
 			}
 		}
+	}
+
+	public static function served_types() {
+		return [
+			'html content named jpg' => ['html-content.jpg', 'image/jpeg', false, true],
+			'video' => ['fixture.mp4', 'video/mp4', false, true],
+			'pdf' => ['report.pdf', 'application/pdf', false, false],
+			'html' => ['page.html', 'text/html', true, true],
+			'svg' => ['drawing.svg', 'image/svg+xml', true, true],
+			'text' => ['notes.txt', 'text/plain', true, true],
+			'unknown extension' => ['no-extension', 'application/octet-stream', true, true],
+		];
+	}
+
+	/** @dataProvider served_types */
+	public function test_private_file_type_comes_from_the_extension($filename, $type, $download, $sandboxed) {
+		foreach (['101/201', '102/202', '103/203'] as $folder) {
+			list($status, $headers) = $this->request($folder, 'GET', [], $filename);
+			$this->assertSame(200, $status, $folder . '/' . $filename);
+			// PHP appends its default charset to text/* types.
+			$this->assertSame($type, explode(';', ($headers['content-type'] ?? ''))[0]);
+			$this->assertSame('nosniff', ($headers['x-content-type-options'] ?? null));
+			if ($download) {
+				$this->assertStringStartsWith('attachment; filename="' . $filename . '"', ($headers['content-disposition'] ?? ''));
+			} else {
+				$this->assertArrayNotHasKey('content-disposition', $headers);
+			}
+			if ($sandboxed) {
+				$this->assertSame('sandbox', ($headers['content-security-policy'] ?? null));
+			} else {
+				$this->assertArrayNotHasKey('content-security-policy', $headers);
+			}
+		}
+	}
+
+	public function test_range_responses_keep_the_safe_headers() {
+		list($status, $headers) = $this->request('101/201', 'GET', ['Range: bytes=0-5'], 'html-content.jpg');
+		$this->assertSame(206, $status);
+		$this->assertSame('image/jpeg', ($headers['content-type'] ?? null));
+		$this->assertSame('nosniff', ($headers['x-content-type-options'] ?? null));
+		$this->assertSame('sandbox', ($headers['content-security-policy'] ?? null));
 	}
 }
