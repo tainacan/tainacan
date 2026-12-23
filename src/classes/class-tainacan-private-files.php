@@ -239,30 +239,35 @@ class Private_Files {
 		if ($item instanceof \Tainacan\Entities\Item) {
 
 			$tainacan_basepath = $this->get_items_uploads_folder();
-			$col_id_url = $item->get_collection_id();
-			$col_id = $item->get_collection_id();
-			$item_id_url = $item->get_id();
-			$item_id = $item->get_id();
+			$col_id_url        = $item->get_collection_id();
+			$item_id_url       = $item->get_id();
+			$subdir            = $this->get_item_upload_subdir( $col_id_url, $item_id_url );
 
-			$col_status = get_post_status_object($item->get_collection()->get_status());
-			$item_status = get_post_status_object($item->get_status());
-
-			if ( ! $col_status->public ) {
-				$col_id = $this->get_private_folder_prefix() . $col_id;
-			}
-			if ( ! $item_status->public ) {
-				$item_id = $this->get_private_folder_prefix() . $item_id;
-			}
-
-			$path['path'] = str_replace($path['subdir'], '', $path['path']); //remove default subdir (year/month)
-			$path['url'] = str_replace($path['subdir'], '/' . $tainacan_basepath . '/' . $col_id_url . '/' . $item_id_url, $path['url']);
-			$path['path'] .= $this->dir_separator . $tainacan_basepath . $this->dir_separator . $col_id . $this->dir_separator . $item_id;
-			$path['subdir'] = $this->dir_separator . $tainacan_basepath . $this->dir_separator . $col_id . $this->dir_separator . $item_id;
+			$path['path']   = str_replace( $path['subdir'], '', $path['path'] ); // Remove the default year/month subdirectory.
+			$path['url']    = str_replace( $path['subdir'], '/' . $tainacan_basepath . '/' . $col_id_url . '/' . $item_id_url, $path['url'] );
+			$path['path']  .= $subdir;
+			$path['subdir'] = $subdir;
 
 		}
 
 		return $path;
 
+	}
+
+	/**
+	 * Resolve the physical directory even when WP-CLI has no current user.
+	 *
+	 * @param int $collection_id Parent collection ID.
+	 * @param int $item_id       Destination item ID.
+	 * @return string Subdirectory relative to uploads, including the leading separator.
+	 */
+	public function get_item_upload_subdir( $collection_id, $item_id ) {
+		$collection_status = get_post_status_object( get_post_status( $collection_id ) );
+		$item_status       = get_post_status_object( get_post_status( $item_id ) );
+		$prefix            = $this->get_private_folder_prefix();
+		return $this->dir_separator . $this->get_items_uploads_folder()
+			. $this->dir_separator . ( empty( $collection_status->public ) ? $prefix : '' ) . $collection_id
+			. $this->dir_separator . ( empty( $item_status->public ) ? $prefix : '' ) . $item_id;
 	}
 
 	/**

@@ -5,6 +5,7 @@ namespace Tainacan\GenericProcess;
 defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 
 use Tainacan\Helpers\Logs_Wp_Posts_Migration;
+use Tainacan\Helpers\Thumbnail_Migration;
 
 /**
  * Background process that runs management commands (e.g. the legacy logs migration).
@@ -49,16 +50,62 @@ class Management_Tools_Process extends Generic_Process {
 	 * Available commands, keyed by id. Each definition has:
 	 * - name        (string)
 	 * - description (string)
-	 * - params      (array) Each entry: name, type (number|boolean|text), label, description,
+	 * - params      (array) Each entry: name, type (number|boolean|radio|text), label, description,
 	 *                       default, required, min, max (for numbers) and destructive (bool).
 	 * - steps       (array) Each entry: name, progress_label, callback (method of this class)
 	 *                       and, optionally, 'if' => param name: the step only runs when that
-	 *                       param is truthy.
+	 *                       param is truthy or matches the specified 'equals' value.
 	 *
 	 * @return array
 	 */
 	public static function get_commands() {
 		return [
+			'thumbnail_migration' => [
+				'name'        => __( 'Migrate legacy item thumbnails', 'tainacan' ),
+				'description' => __( 'Tainacan checks all collections and skips thumbnails already in the right folder. Each other item gets its own copy of the current thumbnail, with the same visibility as the item. Check that you have space for all copies and image sizes, especially if many items share an image.', 'tainacan' ),
+				'params'      => [
+					[
+						'name'     => 'mode',
+						'type'     => 'radio',
+						'label'    => __( 'What should happen to the original files?', 'tainacan' ),
+						'required' => true,
+						'default'  => 'copy',
+						'options'  => [
+							'copy' => [
+								'label'       => __( 'Copy and keep all originals', 'tainacan' ),
+								'description' => __( 'Original URLs keep working. Even for private items, the original images may remain public. A photo already attached to the item may appear twice in its gallery. Copy leaves pending deletions untouched. Running Move later will skip these migrated items.', 'tainacan' ),
+							],
+							'move' => [
+								'label'       => __( 'Move and permanently delete eligible originals', 'tainacan' ),
+								'description' => __( 'After checking all items, Move deletes unattached originals and originals copied for their parent item. It retries pending deletions from earlier Move runs even if no new copies are needed. It keeps images owned by unrelated posts, still used in their own folder or needed after a failed copy. Kept files may remain public. Other posts may lose featured images and old links may break. Back up your database and uploads first.', 'tainacan' ),
+								'confirm'     => __( 'Move permanently deletes eligible original images and their sizes, including pending deletions from earlier Move runs. Other posts may lose featured images and old links may break. Back up your database and uploads first. This cannot be undone. Continue with Move?', 'tainacan' ),
+							],
+						],
+					],
+					[
+						'name'    => 'batch_size',
+						'type'    => 'number',
+						'label'   => __( 'Batch size', 'tainacan' ),
+						'default' => 25,
+						'min'     => 1,
+						'max'     => 1000,
+					],
+				],
+				'steps'       => [
+					[
+						'name'           => __( 'Copy thumbnails', 'tainacan' ),
+						'progress_label' => __( 'Copying thumbnails into item folders', 'tainacan' ),
+						'callback'       => 'thumbnails_copy_step',
+					],
+					[
+						'name'           => __( 'Review and delete originals', 'tainacan' ),
+						'progress_label' => __( 'Deleting eligible original attachments', 'tainacan' ),
+						'callback'       => 'thumbnails_delete_step',
+						'if'             => 'mode',
+						'equals'         => 'move',
+					],
+				],
+			],
 			'logs_migration' => [
 				'name'        => __( 'Legacy logs migration', 'tainacan' ),
 				'description' => __( 'Migrates the legacy activity logs, stored as posts in the wp_posts table, to the dedicated logs table. Already migrated logs are skipped, so it is safe to run it more than once. Optionally, it also deletes the legacy records that were already migrated.', 'tainacan' ),
@@ -133,6 +180,10 @@ class Management_Tools_Process extends Generic_Process {
 
 		$process->set_command( $command_id );
 		$process->set_command_args( $args );
+		if ( 'thumbnail_migration' === $command_id ) {
+			// Persist the marker key before the first worker starts so a retry can find its originals.
+			$process->add_transient( 'thumbnails', $process->thumbnail_migration()->get_state() );
+		}
 		$process->init_objects();
 
 		$bg_process = $handler->add_to_queue( $process, $command['name'] );
@@ -170,6 +221,13 @@ class Management_Tools_Process extends Generic_Process {
 			}
 
 			switch ( $type ) {
+				case 'radio':
+					if ( ! is_string( $value ) || ! isset( $param['options'][ $value ] ) ) {
+						return new \WP_Error( 'tainacan_tool_param_invalid', __( 'Select a valid option.', 'tainacan' ), [ 'status' => 400 ] );
+					}
+					$sanitized[ $name ] = $value;
+					break;
+
 				case 'boolean':
 					$sanitized[ $name ] = filter_var( $value, FILTER_VALIDATE_BOOLEAN );
 					break;
@@ -219,6 +277,9 @@ class Management_Tools_Process extends Generic_Process {
 
 		foreach ( $command['steps'] as $step ) {
 			if ( isset( $step['if'] ) && empty( $this->command_args[ $step['if'] ] ) ) {
+				continue;
+			}
+			if ( isset( $step['equals'] ) && $step['equals'] !== $this->command_args[ $step['if'] ] ) {
 				continue;
 			}
 			// Totals are counted on the first execution of each step (see start_step_count()).
@@ -323,6 +384,15 @@ class Management_Tools_Process extends Generic_Process {
 		$processed = (array) $this->get_transient( 'processed' );
 
 		switch ( $this->command ) {
+			case 'thumbnail_migration':
+				$migration = $this->thumbnail_migration();
+				$state     = $migration->get_state();
+				$output    = $migration->summary() . ' ' . __( 'See the process log for item and attachment IDs.', 'tainacan' );
+				if ( $state['manual_files'] || $state['manual_records'] ) {
+					$output .= ' ' . __( 'The error log lists each remaining file path relative to the uploads directory.', 'tainacan' );
+				}
+				return $output;
+
 			case 'logs_migration':
 				/* translators: %d is the number of logs migrated */
 				$output = sprintf( __( 'Legacy logs migration finished. %d log(s) migrated.', 'tainacan' ), (int) ( $processed['migrated'] ?? 0 ) );
@@ -336,6 +406,48 @@ class Management_Tools_Process extends Generic_Process {
 		$command = self::find_command( (string) $this->command );
 		/* translators: %s is the name of the command */
 		return $command ? sprintf( __( '%s finished.', 'tainacan' ), $command['name'] ) : __( 'Command not found.', 'tainacan' );
+	}
+
+	/** Restore the same migration across background requests. */
+	private function thumbnail_migration() {
+		return new Thumbnail_Migration( $this->command_args['mode'], (array) $this->get_transient( 'thumbnails' ) );
+	}
+
+	/** Scan one batch of current thumbnails in both modes. */
+	public function thumbnails_copy_step() {
+		return $this->thumbnail_step( false );
+	}
+
+	/** Process one batch of marked originals in Move mode. */
+	public function thumbnails_delete_step() {
+		return $this->thumbnail_step( true );
+	}
+
+	/**
+	 * Persist progress and pass attachment decisions to the process logs.
+	 *
+	 * @param bool $cleanup Whether to process originals after copying.
+	 * @return int|false Processed row count, or false at the end of the step.
+	 */
+	private function thumbnail_step( $cleanup ) {
+		$migration = $this->thumbnail_migration();
+		$this->start_step_count( [ $migration, $cleanup ? 'count_originals' : 'count_items' ] );
+		$limit = $this->get_batch_size();
+		try {
+			$count = $cleanup ? $migration->delete_batch( $limit ) : $migration->copy_batch( $limit );
+		} catch ( \RuntimeException $error ) {
+			$this->add_error_log( $error->getMessage() );
+			$this->abort();
+			return false;
+		}
+		$this->add_transient( 'thumbnails', $migration->get_state() );
+		foreach ( $migration->log as $message ) {
+			$this->add_log( $message );
+		}
+		foreach ( $migration->errors as $message ) {
+			$this->add_error_log( $message );
+		}
+		return $count < $limit ? false : $this->get_in_step_count() + $count;
 	}
 
 	/* ---------------------------------------------------------------------

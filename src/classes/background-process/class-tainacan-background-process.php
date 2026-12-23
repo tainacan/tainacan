@@ -502,7 +502,8 @@ abstract class Background_Process extends Background_Process_Base {
 			$this->update( $batch->key, $task );
 			$this->debug('Batch updated');
 		} else {
-			if ($this->has_errors( $batch->key ) && $close_status == 'finished') {
+			// Match the filename used by write_error_log(), including older jobs without a UUID.
+			if ( 'finished' === $close_status && $this->has_errors( $batch->bg_uuid ?? $batch->key ) ) {
 				$close_status = 'finished-errors';
 			}
 			$this->close( $batch->key, $close_status );
