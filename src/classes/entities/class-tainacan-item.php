@@ -92,7 +92,7 @@ class Item extends Entity {
 		$item_id = $this->get_id();
 
 		if (!$exclude) {
-			$to_exclude = [get_post_thumbnail_id( $item_id )];
+			$to_exclude = [];
 			if ($this->get_document_type() == 'attachment') {
 				$to_exclude[] = $this->get_document();
 			}
@@ -109,7 +109,10 @@ class Item extends Entity {
 			'exclude'       	=> $to_exclude,
 		];
 
-		$attachments = get_posts( $attachments_query );
+		// A gallery photo can also be the featured image. Only dedicated previews stay hidden.
+		$attachments = array_values( array_filter( get_posts( $attachments_query ), static function ( $attachment ) {
+			return ! \Tainacan\Media::is_item_thumbnail( $attachment->ID );
+		} ) );
 
 		return apply_filters("tainacan-item-get-attachments", $attachments, $exclude, $this);
 

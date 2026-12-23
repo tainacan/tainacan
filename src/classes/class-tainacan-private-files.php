@@ -23,6 +23,9 @@ class Private_Files {
 	 */
 	public $dir_separator;
 
+	/** Explicit parent during an internal media upload. */
+	private $upload_parent;
+
 	/**
 	 * Initializes the private files functionality.
 	 *
@@ -49,6 +52,8 @@ class Private_Files {
 		add_action('template_redirect', [$this, 'template_redirect']);
 		add_filter('image_get_intermediate_size', [$this, 'image_get_intermediate_size'], 10, 3);
 		add_filter('wp_get_attachment_url', [$this, 'wp_get_attachment_url'], 10, 2);
+		add_filter( 'rest_attachment_query', [ $this, 'filter_media_query' ] );
+		add_filter( 'rest_request_before_callbacks', [ $this, 'protect_thumbnail_response' ], 10, 3 );
 
 		add_action('tainacan-insert', [$this, 'rename_item_and_collection_folder_path']);
 		add_action('tainacan-deleted', [$this, 'rename_item_and_collection_folder_path'], 10, 2);
@@ -56,6 +61,43 @@ class Private_Files {
 		add_action('tainacan-bulk-edit-set-status', [$this, 'bulk_edit'], 10, 4);
 
 
+	}
+
+	/** WordPress treats a published parent as readable even in a private collection. */
+	private function can_read_thumbnail( $attachment ) {
+		if ( ! $attachment->post_parent || ! Media::is_item_thumbnail( $attachment->ID ) ) {
+			return true;
+		}
+		$collection = Repositories\Collections::get_instance()->fetch_by_db_identifier( get_post_type( $attachment->post_parent ) );
+		return $collection && $collection->can_read();
+	}
+
+	public function protect_thumbnail_response( $response, $handler, $request ) {
+		if ( ! is_array( $handler['callback'] ) || ! ( $handler['callback'][0] instanceof \WP_REST_Attachments_Controller )
+			|| 'get_item' !== $handler['callback'][1] ) {
+			return $response;
+		}
+		$attachment = get_post( $request['id'] );
+		if ( $attachment && ! $this->can_read_thumbnail( $attachment ) ) {
+			return new \WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that.', 'tainacan' ), [ 'status' => rest_authorization_required_code() ] );
+		}
+		return $response;
+	}
+
+	/** Check only the requested page of media, with attachment metadata and parents loaded in batches. */
+	public function filter_media_query( $args ) {
+		$args['tainacan_rest_media'] = true;
+		add_filter( 'the_posts', [ $this, 'protect_thumbnail_list' ], 10, 2 );
+		return $args;
+	}
+
+	public function protect_thumbnail_list( $posts, $query ) {
+		if ( ! $query->get( 'tainacan_rest_media' ) || empty( $posts ) ) {
+			return $posts;
+		}
+		update_post_parent_caches( $posts );
+		update_postmeta_cache( wp_list_pluck( $posts, 'ID' ) );
+		return array_values( array_filter( $posts, [ $this, 'can_read_thumbnail' ] ) );
 	}
 
 	/**
@@ -70,8 +112,7 @@ class Private_Files {
 	 */
 	function pre_tainacan_upload($blob, $filename, $post_id) {
 		if (is_numeric($post_id)) {
-			global $TAINACAN_UPLOADING_ATTACHMENT_TO_POST;
-			$TAINACAN_UPLOADING_ATTACHMENT_TO_POST = $post_id;
+			$this->upload_parent = $post_id;
 			add_filter('upload_dir', [$this, 'change_upload_dir']);
 		}
 	}
@@ -87,6 +128,7 @@ class Private_Files {
 	 * @return void
 	 */
 	function post_tainacan_upload($attach_id, $attach_data, $post_id) {
+		$this->upload_parent = null;
 		remove_filter('upload_dir', [$this, 'change_upload_dir']);
 	}
 
@@ -146,6 +188,10 @@ class Private_Files {
 	 *
 	 */
 	function change_upload_dir($path) {
+		if ( $this->upload_parent ) {
+			return $this->get_item_upload_dir( $path, $this->upload_parent );
+		}
+
 		$post_id = false;
 
 		// Regular ajax uploads via Admin Panel will send post_id
@@ -175,6 +221,11 @@ class Private_Files {
 			return $path;
 		}
 
+		return $this->get_item_upload_dir( $path, $post_id );
+	}
+
+	/** Resolve an explicit item's physical directory and public URL. */
+	public function get_item_upload_dir( $path, $post_id ) {
 		$theme_helper = \Tainacan\Theme_Helper::get_instance();
 
 		$post = get_post($post_id);

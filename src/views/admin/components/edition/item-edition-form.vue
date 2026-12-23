@@ -2094,11 +2094,11 @@ export default {
             );
 
             this.thumbnailMediaFrame = new wpMediaFrames.thumbnailControl(
-                'my-thumbnail-media-frame', {
+                'tainacan-item-thumbnail', {
                     button_labels: {
                         frame_title: this.$i18n.get('instruction_select_item_thumbnail'),
                     },
-                    thumbnail: this.form.thumbnail_id,
+                    getThumbnailId: () => this.item.thumbnail_id,
                     relatedPostId: this.itemId,
                     onClose: () => this.$modalFocusA11y.restoreFocus(this._mediaTrigger, this),
                     onSave: (media) => {

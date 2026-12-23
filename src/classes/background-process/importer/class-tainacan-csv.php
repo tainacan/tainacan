@@ -809,13 +809,19 @@ class CSV extends Importer {
 		$TainacanMedia = \Tainacan\Media::get_instance();
 		$replace = $this->get_option('thumbnail_import_mode') === 'replace';
 		$old_thumbnail_id = $item_inserted->get__thumbnail_id();
+		// A gallery photo or shared legacy image must survive thumbnail replacement.
+		$delete_old_file = $replace && $old_thumbnail_id
+			&& (int) wp_get_post_parent_id( $old_thumbnail_id ) === (int) $item_inserted->get_id()
+			&& Tainacan\Media::is_item_thumbnail( $old_thumbnail_id );
 		$column_value = trim( (string) $column_value );
 
 		// empty value: on REPLACE mode removes the current thumbnail, otherwise does nothing
 		if ( empty($column_value) ) {
-			if ( $replace && $old_thumbnail_id ) {
+			if ( $delete_old_file ) {
 				wp_delete_attachment($old_thumbnail_id, true);
 				$this->add_log('Deleted previous Item Thumbnail (empty value on replace mode) ... ');
+			} elseif ( $replace && $old_thumbnail_id ) {
+				delete_post_thumbnail( $item_inserted->get_id() );
 			}
 			return true;
 		}
@@ -823,7 +829,7 @@ class CSV extends Importer {
 		$this->items_repo->disable_logs();
 
 		if (isset(wp_parse_url($column_value)['scheme'] )) {
-			$id = $TainacanMedia->insert_attachment_from_url($column_value);
+			$id = $TainacanMedia->insert_attachment_from_url( $column_value, $item_inserted->get_id(), Tainacan\Media::ITEM_THUMBNAIL_CONTEXT );
 
 			if (!$id){
 				$this->add_error_log('Error in Thumbnail file imported from URL ' . $column_value);
@@ -834,7 +840,7 @@ class CSV extends Importer {
 			$this->add_log('Thumbnail file URL imported from ' . $column_value);
 		} else {
 			$server_path_files = trailingslashit($this->get_option('server_path'));
-			$id = $TainacanMedia->insert_attachment_from_file($server_path_files . $column_value);
+			$id = $TainacanMedia->insert_attachment_from_file( $server_path_files . $column_value, $item_inserted->get_id(), Tainacan\Media::ITEM_THUMBNAIL_CONTEXT );
 
 			if (!$id) {
 				$this->add_error_log('Error in Thumbnail file imported from server ' . $server_path_files . $column_value);
@@ -851,7 +857,7 @@ class CSV extends Importer {
 		}
 
 		//removing the old item thumbnail only after the new one was successfully imported
-		if ( $replace && $old_thumbnail_id && $old_thumbnail_id != $id ) {
+		if ( $delete_old_file && $old_thumbnail_id != $id ) {
 			wp_delete_attachment($old_thumbnail_id, true);
 			$this->add_log('Deleted previous Item Thumbnail ... ');
 		}
@@ -1551,11 +1557,14 @@ class CSV extends Importer {
 			'post_parent'  => $item_id,
 			'post_type'    => 'attachment',
 			'post_status'  => 'any',
-			'post__not_in' => [$item_document]
+			'post__not_in' => [ $item_document, get_post_thumbnail_id( $item_id ) ]
 		];
 		$posts_query  = new \WP_Query();
 		$attachs = $posts_query->query($previous_imgs);
 		foreach ($attachs as $att) {
+			if ( Tainacan\Media::is_item_thumbnail( $att->ID ) ) {
+				continue;
+			}
 			$this->add_log( "Deleting attachment [". $att->ID . "] " . $att->post_title);
 			wp_delete_attachment($att->ID, true);
 		}

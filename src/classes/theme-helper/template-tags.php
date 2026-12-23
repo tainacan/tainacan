@@ -1190,9 +1190,9 @@ function tainacan_the_term_description() {
 /**
  * To be used inside The Loop
  *
- * Return the list of attachments of the current item (by default, excluding the document and the thumbnail)
+ * Return the item attachments excluding dedicated thumbnail files.
  *
- * @param string|array IDs of attachments to be excluded (by default this function already excludes the document and the thumbnail)
+ * @param string|array IDs to exclude. Defaults to the current document.
  * @param int|string $item_id (Optional) The item ID to retrive attachments. Default is the global $post
  * @return array      Array of WP_Post objects. @see https://developer.wordpress.org/reference/functions/get_children/
  */
