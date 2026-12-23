@@ -25,8 +25,14 @@ A special `.htaccess` rule will block access to any URL that has a folder starti
 
 Every time you edit an item or a collection, or even bulk edit items, the folders will be renamed accordingly.
 
+## Item thumbnails
+
+New PDF covers, oEmbed previews, images uploaded specifically as thumbnails and crops are saved as attachments in the item's folder. Tainacan identifies these dedicated files by their WordPress attachment context, `tainacan-item-thumbnail`. They stay out of the public attachment gallery even after the thumbnail changes. Selecting an ordinary item photo without cropping keeps it in the gallery. The current document is still excluded from the default attachment list.
+
+The item thumbnail picker shows the item's images and its current thumbnail, including a legacy thumbnail stored elsewhere. Replacing a legacy thumbnail leaves the original file in place. Previously created files outside item folders can still be publicly accessible. Older thumbnails already attached to the item without the dedicated context can appear as ordinary gallery photos.
+
 > [!WARNING]
-> For now, thumbnails are not considered private files and remain in the default WordPress upload folder.
+> On servers that ignore `.htaccess`, including nginx, block direct requests to prefixed directories and route missing item files to WordPress, including requests for image extensions. Verify that authorized users can load the clean URLs and anonymous visitors cannot load either URL for a private item.
 
 ## Protecting folders
 

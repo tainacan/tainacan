@@ -1564,10 +1564,10 @@ class REST_Items_Controller extends REST_Controller {
 		}
 
 		if( isset($files['thumbnail']) && !is_array($files['thumbnail']['tmp_name']) == 1 && $files['thumbnail']['size'] > 0 ) {
-			$tmp_file_name = sys_get_temp_dir() . DIRECTORY_SEPARATOR . \hexdec(\uniqid()) . '_' . $files['thumbnail']['name'];
+			$tmp_file_name = sys_get_temp_dir() . DIRECTORY_SEPARATOR . \hexdec(\uniqid()) . '_' . sanitize_file_name( $files['thumbnail']['name'] );
 			// phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Keep the upload in the local temp directory under its original filename so Media::insert_attachment_from_file() can read that path. Replacing this with media_handle_upload() is tracked in https://github.com/tainacan/tainacan/issues/1226.
 			move_uploaded_file($files['thumbnail']['tmp_name'], $tmp_file_name);
-			$thumbnail_id = $TainacanMedia->insert_attachment_from_file($tmp_file_name);
+			$thumbnail_id = $TainacanMedia->insert_attachment_from_file( $tmp_file_name, $item_id, \Tainacan\Media::ITEM_THUMBNAIL_CONTEXT );
 			if($thumbnail_id === false) {
 				$entities_erros[] = ["thumbnail" => __('Error while creating thumbnail', 'tainacan')];
 				wp_delete_attachment($thumbnail_id, true);

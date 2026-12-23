@@ -907,6 +907,10 @@ class Items extends Repository {
 	 * @return int|null           The thumbnail ID or null if it was not possible to find a thumbnail
 	 */
 	public function get_thumbnail_id_from_document( Entities\Item $item ) {
+		if ( 'trash' === $item->get_status() ) {
+			return null;
+		}
+
 		/**
 		 * Hook to get thumbnail from document
 		 */
@@ -929,7 +933,7 @@ class Items extends Repository {
 				$TainacanMedia = \Tainacan\Media::get_instance();
 				$thumb_blob    = $TainacanMedia->get_pdf_cover( $filepath );
 				if ( $thumb_blob ) {
-					$thumb_id = $TainacanMedia->insert_attachment_from_blob( $thumb_blob, basename( $filepath ) . '-cover.jpg' );
+					$thumb_id = $TainacanMedia->insert_attachment_from_blob( $thumb_blob, basename( $filepath ) . '-cover.jpg', $item->get_id(), \Tainacan\Media::ITEM_THUMBNAIL_CONTEXT );
 
 					return $thumb_id;
 				}
@@ -947,7 +951,7 @@ class Items extends Repository {
 					return $existing_thumb;
 				} else {
 					$TainacanMedia = \Tainacan\Media::get_instance();
-					$thumb_id      = $TainacanMedia->insert_attachment_from_url( $thumb_url );
+					$thumb_id      = $TainacanMedia->insert_attachment_from_url( $thumb_url, $item->get_id(), \Tainacan\Media::ITEM_THUMBNAIL_CONTEXT );
 					update_post_meta( $item->get_id(), $meta_key, $thumb_id );
 
 					return $thumb_id;

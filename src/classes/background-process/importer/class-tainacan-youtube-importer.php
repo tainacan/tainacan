@@ -321,7 +321,7 @@ class Youtube_Importer extends Importer {
 
         if( isset( $image_url ) && $image_url ){
             $TainacanMedia = \Tainacan\Media::get_instance();
-            $id = $TainacanMedia->insert_attachment_from_url( $image_url, $inserted_item->get_id());
+            $id = $TainacanMedia->insert_attachment_from_url( $image_url, $inserted_item->get_id(), Tainacan\Media::ITEM_THUMBNAIL_CONTEXT );
             $inserted_item->set__thumbnail_id( $id );
         }
 

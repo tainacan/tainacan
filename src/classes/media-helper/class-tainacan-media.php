@@ -15,6 +15,13 @@ defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 class Media {
 	use \Tainacan\Traits\Singleton_Instance;
 
+	/** Only images created specifically as item thumbnails carry this context. */
+	public const ITEM_THUMBNAIL_CONTEXT = 'tainacan-item-thumbnail';
+
+	public static function is_item_thumbnail( $attachment_id ) {
+		return self::ITEM_THUMBNAIL_CONTEXT === get_post_meta( $attachment_id, '_wp_attachment_context', true );
+	}
+
 	/**
 	 * Current file name being processed.
 	 *
@@ -208,6 +215,8 @@ class Media {
 	 * @return void
 	 */
 	protected function init() {
+		add_action( 'wp_ajax_tainacan-crop-item-thumbnail', [ $this, 'crop_item_thumbnail' ] );
+		add_filter( 'ajax_query_attachments_args', [ $this, 'item_thumbnail_query' ] );
 		add_action( 'init', [$this, 'add_attachment_page_rewrite_rule'] );
 
 		add_filter( 'query_vars', [$this, 'attachment_page_add_var'] );
@@ -215,6 +224,92 @@ class Media {
 
 		add_action( 'after_setup_theme', [$this, 'add_image_sizes'] );
 		add_filter( 'image_size_names_choose', [$this, 'add_image_sizes_to_admin'] );
+	}
+
+	/** The core crop action saves beside the source and parents the crop to that image. */
+	public function crop_item_thumbnail() {
+		$source = absint( $_POST['id'] ?? 0 );
+		check_ajax_referer( 'image_editor-' . $source, 'nonce' );
+		$item_id = absint( $_POST['item_id'] ?? 0 );
+		if ( ! $this->can_edit_item_thumbnail( $item_id ) || ! wp_attachment_is_image( $source )
+			|| ! current_user_can( 'edit_post', $source ) || 'trash' === get_post_status( $source )
+			|| ( (int) wp_get_post_parent_id( $source ) !== $item_id && get_post_thumbnail_id( $item_id ) !== $source ) ) {
+			wp_send_json_error();
+		}
+
+		$rect = array_map( 'absint', (array) ( $_POST['cropDetails'] ?? [] ) );
+		$file = get_attached_file( $source );
+		$size = $file && is_file( $file ) ? wp_getimagesize( $file ) : false;
+		if ( ! $size || ! isset( $rect['x1'], $rect['y1'], $rect['width'], $rect['height'] )
+			|| ! $rect['width'] || ! $rect['height']
+			|| $rect['x1'] + $rect['width'] > $size[0] || $rect['y1'] + $rect['height'] > $size[1] ) {
+			wp_send_json_error();
+		}
+
+		$dir = Private_Files::get_instance()->get_item_upload_dir( wp_get_upload_dir(), $item_id );
+		$destination = $dir['path'] . '/cropped-' . wp_basename( $file );
+		$crop = wp_crop_image( $source, $rect['x1'], $rect['y1'], $rect['width'], $rect['height'],
+			$rect['width'], $rect['height'], false, $destination );
+		if ( ! $crop || is_wp_error( $crop ) ) {
+			wp_send_json_error();
+		}
+
+		$data = wp_copy_parent_attachment_properties( $crop, $source, self::ITEM_THUMBNAIL_CONTEXT );
+		$data['guid'] = $dir['url'] . '/' . wp_basename( $crop );
+		if ( ! get_post_field( 'post_content', $source, 'raw' ) ) {
+			$data['post_content'] = $data['guid'];
+		}
+		$id = wp_insert_attachment( $data, $crop, $item_id );
+		if ( ! $id ) {
+			wp_delete_file( $crop );
+			wp_send_json_error();
+		}
+		wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $crop ) );
+		wp_send_json_success( wp_prepare_attachment_for_js( $id ) );
+	}
+
+	private function can_edit_item_thumbnail( $item_id ) {
+		return $item_id && Theme_Helper::get_instance()->is_post_an_item( get_post( $item_id ) )
+			&& 'trash' !== get_post_status( $item_id ) && current_user_can( 'upload_files' )
+			&& current_user_can( 'edit_post', $item_id );
+	}
+
+	/**
+	 * Keep the current thumbnail selectable even when it predates item folders.
+	 * WordPress strips custom query keys before applying ajax_query_attachments_args.
+	 */
+	public function item_thumbnail_query( $args ) {
+		if ( ! isset( $_REQUEST['query']['tainacan_item_thumbnail'] ) ) {
+			return $args;
+		}
+
+		$item_id = absint( $args['post_parent'] ?? 0 );
+		if ( ! $this->can_edit_item_thumbnail( $item_id ) ) {
+			$args['post__in'] = [ 0 ];
+			return $args;
+		}
+
+		// The client value only distinguishes cached media queries. Trust the saved ID.
+		$thumbnail = get_post_thumbnail_id( $item_id );
+		if ( $thumbnail && (int) wp_get_post_parent_id( $thumbnail ) !== $item_id && current_user_can( 'read_post', $thumbnail ) ) {
+			unset( $args['post_parent'] );
+			$args['tainacan_thumbnail_parent'] = $item_id;
+			$args['tainacan_thumbnail_id'] = $thumbnail;
+			add_filter( 'posts_where', [ $this, 'item_thumbnail_where' ], 10, 2 );
+		}
+		return $args;
+	}
+
+	/** Apply the parent exception before search results are counted and paginated. */
+	public function item_thumbnail_where( $where, $query ) {
+		global $wpdb;
+		if ( $query->get( 'tainacan_thumbnail_parent' ) ) {
+			$where .= $wpdb->prepare(
+				" AND ({$wpdb->posts}.post_parent = %d OR {$wpdb->posts}.ID = %d)",
+				$query->get( 'tainacan_thumbnail_parent' ), $query->get( 'tainacan_thumbnail_id' )
+			);
+		}
+		return $where;
 	}
 
 	/**
@@ -360,9 +455,10 @@ class Media {
 	 *
 	 * @param  String $url
 	 * @param  Int    $post_id (optional) the post this attachement should be attached to. empty for none
+	 * @param  string $context WordPress attachment context.
 	 * @return Int|false    Attachment ID. False on failure
 	 */
-	public function insert_attachment_from_url($url, $post_id = null) {
+	public function insert_attachment_from_url($url, $post_id = null, $context = '') {
 		try {
 			$filename = $this->save_remote_file($url);
 
@@ -376,7 +472,7 @@ class Media {
 				return false;
 			}
 
-			return $this->insert_attachment_from_blob($file, $this->get_file_name_from_url($url), $post_id);
+			return $this->insert_attachment_from_blob($file, $this->get_file_name_from_url($url), $post_id, $context);
 		} catch (\Exception $e) {
 			error_log($e);
 			return false;
@@ -389,15 +485,16 @@ class Media {
 	 *
 	 * @param  String $filename The path to the file
 	 * @param  Int    $post_id (optional) the post this attachement should be attached to. empty for none
+	 * @param  string $context WordPress attachment context.
 	 * @return Int|false    Attachment ID. False on failure
 	 */
-	public function insert_attachment_from_file($filename, $post_id = null) {
+	public function insert_attachment_from_file($filename, $post_id = null, $context = '') {
 
 		if( !file_exists($filename) || !is_file($filename) ) {
 			return false;
 		}
 		$this->flush_buffers();
-		return $this->insert_attachment_from_blob(file_get_contents($filename), basename($filename), $post_id);
+		return $this->insert_attachment_from_blob(file_get_contents($filename), basename($filename), $post_id, $context);
 
 	}
 
@@ -425,13 +522,20 @@ class Media {
 	 * @param  blob $blob bitstream of the attachment
 	 * @param  String $filename The filename that will be created
 	 * @param  Int    $post_id (optional) the post this attachement should be attached to. empty for none
+	 * @param  string $context WordPress attachment context.
 	 * @return Int|false    Attachment ID. False on failure
 	 */
-	public function insert_attachment_from_blob($blob, $filename, $post_id = null) {
+	public function insert_attachment_from_blob($blob, $filename, $post_id = null, $context = '') {
 
 		do_action('tainacan-pre-insert-attachment', $blob, $filename, $post_id);
 
-		$upload = wp_upload_bits( $filename, null, $blob );
+		try {
+			$upload = wp_upload_bits( $filename, null, $blob );
+		} finally {
+			if ( ! isset( $upload ) || ! empty( $upload['error'] ) ) {
+				Private_Files::get_instance()->post_tainacan_upload( false, [], $post_id );
+			}
+		}
 		if( !empty( $upload['error'] ) ) {
 			return false;
 		}
@@ -457,6 +561,7 @@ class Media {
 
 		$post_info = array(
 			'guid'				=> $guid,
+			'context'           => $context,
 			'post_mime_type'	=> $file_type['type'],
 			'post_title'		=> $attachment_title,
 			'post_content'		=> '',

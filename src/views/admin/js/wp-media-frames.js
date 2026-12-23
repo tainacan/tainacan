@@ -71,6 +71,17 @@ export default {
 
 			var l10n = wp.media.view.l10n = typeof window._wpMediaViewsL10n === 'undefined' ? {} : window._wpMediaViewsL10n;
 
+			const itemId = this.id === 'tainacan-item-thumbnail' ? Number(this.params.relatedPostId) : null;
+			const library = wp.media.query(itemId ? {
+				type: 'image',
+				uploadedTo: itemId,
+				tainacan_item_thumbnail: Number(this.params.getThumbnailId()) || 0
+			} : { type: 'image' });
+
+			// WordPress skips the upload queue for custom queries. Observe it before rendering.
+			if (itemId && wp.Uploader)
+				library.mirroring.observe(wp.Uploader.queue);
+
 			// Same of WordPress wp.media.controller.CustomizeImageCropper, but without `wp_customize: on`
 			var customImageCropper = wp.media.controller.Cropper.extend({
 
@@ -90,7 +101,8 @@ export default {
 						cropDetails.dst_height = control.params.flex_height ? control.params.width  / ratio : control.params.height;
 					}
 			
-					return wp.ajax.post( 'crop-image', {
+					return wp.ajax.post( itemId ? 'tainacan-crop-item-thumbnail' : 'crop-image', {
+						item_id: itemId,
 						wp_customize: 'off',
 						nonce: attachment.get( 'nonces' ).edit,
 						id: attachment.get( 'id' ),
@@ -101,15 +113,17 @@ export default {
 			});
 
 			wp.media.view.settings.post = {
-				id: null
+				id: itemId
 			}
+			if (itemId)
+				wp.media.model.settings.post.id = itemId;
 
 			this.params.flex_width = 1;
 			this.params.flex_height = 1;
 			this.params.width = 220;
 			this.params.height = 220;
 
-			this.frame = wp.media({
+			const frame = wp.media({
 				frame: 'select',
 				button: {
 					text: l10n.select,
@@ -121,9 +135,7 @@ export default {
 				states: [
 					new wp.media.controller.Library({
 						title: this.params.button_labels.frame_title,
-						library: wp.media.query({ 
-							type: 'image', 
-						}),
+						library,
 						multiple: false,
 						autoSelect: true,
 						date: false,
@@ -133,11 +145,19 @@ export default {
 						uploadedTo: this.params.relatedPostId
 					}),
 					new customImageCropper({
+						canSkipCrop: !!itemId,
 						imgSelectOptions: this.calculateImageSelectOptions,
 						control: this
 					})
 				]
-			}).open();
+			});
+
+			if (itemId && frame.uploader) {
+				// Pass the context only on new uploads. Picking a gallery photo must not change it.
+				frame.uploader.options.uploader.params['post_data[post_type]'] = 'attachment';
+				frame.uploader.options.uploader.params['post_data[context]'] = this.id;
+			}
+			this.frame = frame.open();
 
 			this.frame.$el.addClass( 'tainacan-thumbnail-modal' );
 			this.frame.on( 'select', this.onSelect, this );
@@ -149,9 +169,7 @@ export default {
 		},
 		// Called on both skippedcrop and cropped states
 		setImageFromAttachment: function( attachment ) {
-			wp.media.view.settings.post.id = {
-				id: this.params.relatedPostId
-			}
+			wp.media.view.settings.post.id = this.params.relatedPostId;
 			this.params.attachments = attachment;
 			this.params.onSave(attachment);
 		}
