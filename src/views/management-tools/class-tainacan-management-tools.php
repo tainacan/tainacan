@@ -184,7 +184,32 @@ class Management_Tools extends Pages {
 		$desc_id     = $input_id . '-description';
 		?>
 		<div class="tainacan-management-tool__field<?php echo $destructive ? ' tainacan-management-tool__field--destructive' : ''; ?>">
-			<?php if ( 'boolean' === $type ) : ?>
+			<?php if ( 'radio' === $type ) : ?>
+				<fieldset>
+					<legend class="tainacan-management-tool__label"><?php echo esc_html( $label ); ?></legend>
+					<?php foreach ( $param['options'] as $value => $option ) : ?>
+						<?php $option_id = $input_id . '-' . $value; ?>
+						<div class="tainacan-management-tool__choice<?php echo ! empty( $option['confirm'] ) ? ' tainacan-management-tool__field--destructive' : ''; ?>">
+							<label class="tainacan-management-tool__checkbox" for="<?php echo esc_attr( $option_id ); ?>">
+								<input
+									type="radio"
+									id="<?php echo esc_attr( $option_id ); ?>"
+									name="<?php echo esc_attr( $name ); ?>"
+									value="<?php echo esc_attr( $value ); ?>"
+									<?php checked( $default, $value ); ?>
+									<?php echo $required ? 'required' : ''; ?>
+									<?php if ( ! empty( $option['confirm'] ) ) : ?>
+										data-destructive="1" data-confirm="<?php echo esc_attr( $option['confirm'] ); ?>"
+									<?php endif; ?>
+									aria-describedby="<?php echo esc_attr( $option_id . '-description' ); ?>"
+								>
+								<span><?php echo esc_html( $option['label'] ); ?></span>
+							</label>
+							<p class="description" id="<?php echo esc_attr( $option_id . '-description' ); ?>"><?php echo esc_html( $option['description'] ); ?></p>
+						</div>
+					<?php endforeach; ?>
+				</fieldset>
+			<?php elseif ( 'boolean' === $type ) : ?>
 				<label class="tainacan-management-tool__checkbox" for="<?php echo esc_attr( $input_id ); ?>">
 					<input
 						type="checkbox"

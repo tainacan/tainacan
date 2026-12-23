@@ -34,6 +34,44 @@ The item thumbnail picker shows the item's images and its current thumbnail, inc
 > [!WARNING]
 > On servers that ignore `.htaccess`, including nginx, block direct requests to prefixed directories and route missing item files to WordPress, including requests for image extensions. Verify that authorized users can load the clean URLs and anonymous visitors cannot load either URL for a private item.
 
+### Migrate existing thumbnails
+
+Upgrading Tainacan leaves existing files in place. To migrate them, open **Management Tools → Migrate legacy item thumbnails** as a site administrator, choose **Copy** or **Move**, and select **Run**. You can follow the job on the **Processes** page.
+
+Both modes check the current thumbnail of each item across all collections, including private items and drafts. For each image outside the item's folder, Tainacan copies the image and its sizes into that folder, creates a new attachment and selects it as the thumbnail. A shared image gets one copy per item. Each copy follows its destination item's access rules. Allow space for all copies before you start.
+
+| Mode | What happens to the original |
+| --- | --- |
+| **Copy** | Keeps every original. Existing URLs continue to work and can still expose private images. If the image was already attached to the item, both photos may appear in its gallery. |
+| **Move** | After processing all items, permanently deletes unattached originals and originals copied for their own parent item. Tainacan keeps an original if a copy failed, an item already uses it in its own folder, or the owner did not participate. Retained files may remain public. |
+
+> [!WARNING]
+> Back up the database and uploads before choosing **Move**. Tainacan does not search the rest of the site for other uses of eligible originals. Deletion may remove featured images from other posts and break embedded images or direct links. Copies already in item folders are skipped, so running **Move** after **Copy** will not clean up the originals left by that copy operation.
+
+You can also use WP-CLI. Preview the operation with `--dry-run`, then run **one** of the two modes. The default batch size is 25. Move asks for confirmation unless you supply `--yes`.
+
+```sh
+wp tainacan move-attachments-to-items-folder --thumbnails=move --dry-run
+wp tainacan move-attachments-to-items-folder --thumbnails=copy
+wp tainacan move-attachments-to-items-folder --thumbnails=move --batch-size=25
+```
+
+Without `--thumbnails`, the command runs the separate migration for installations predating version 0.11. Neither thumbnail mode searches for previously replaced images.
+
+### Rerunning the migration
+
+Completed changes remain in place if a job stops. Both modes skip thumbnails already in their item folders and retry copies that failed. Review the final counts and the process log or CLI output for item IDs, attachment IDs and reasons for keeping originals.
+
+- **Pending deletions.** If Move stops after queuing an original or WordPress refuses to delete its attachment, run **Move** again after resolving the problem. Move rechecks the original and its replacement after scanning all items, even if it made no new copies. A Move dry run counts pending deletions without changing anything. **Copy** leaves them pending.
+- **Files without attachment records.** If WordPress deletes a record but leaves files behind, the error log or CLI output lists the former attachment ID and each path relative to the uploads directory. Check whether each file is still needed and remove it manually only if safe. Future runs will never try to delete these files by path.
+- **Records without deletion information.** If WordPress clears the attachment metadata but fails to remove the record, Move can no longer verify the deletion. Review the reported attachment ID and file path manually.
+
+In this example, three items received new thumbnails. Running **Move** again can retry one deletion. Select **See error log** to identify the two cases that need manual review.
+
+![Management Tools showing one pending deletion, one incomplete attachment record and one file left without a record.](./_assets/images/thumbnail-migration-results.png)
+
+For private items, verify that old public URLs no longer serve sensitive images and clear any cached copies.
+
 ## Protecting folders
 
 You need to add a rule to your `.htaccess` to block access to all prefixed folders inside your uploads directory. This could be done with a rule like this:

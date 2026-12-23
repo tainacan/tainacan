@@ -5,6 +5,8 @@ namespace Tainacan;
 defined( 'ABSPATH' ) or die( 'No script kiddies please!' );
 
 use WP_CLI;
+use Tainacan\GenericProcess\Management_Tools_Process;
+use Tainacan\Helpers\Thumbnail_Migration;
 use Tainacan\Repositories;
 
 /**
@@ -23,20 +25,42 @@ class Cli_Move_Attachments {
 	/**
 	 * Moves the items documents and attachments to a $collection_id/$item_id directory structure 
 	 *
-	 * This is only to be used to update the structure of intallations made before version 0.11 of Tainacan, when 
-	 * this structure was implemented.
-	 *
-	 * See (URL to docs) for more information
+	 * Without --thumbnails this runs the original pre-0.11 attachment migration.
+	 * With --thumbnails only current item thumbnails outside their item folders
+	 * are processed. Both modes create one attachment per item, including sizes.
 	 *
 	 * ## OPTIONS 
 	 *
 	 * [--dry-run]
 	 * : Look for attachments but don't move them, just output a report 
-	 *  
+	 *
+	 * [--thumbnails=<mode>]
+	 * : Copy keeps originals, which may remain public. Move permanently deletes
+	 * eligible originals and retries pending deletions from earlier Move runs.
+	 * This can break links and featured images. Files left without an attachment
+	 * record are reported for manual review and are never retried.
+	 * ---
+	 * options:
+	 *   - copy
+	 *   - move
+	 * ---
+	 *
+	 * [--batch-size=<number>]
+	 * : Thumbnails per batch (1 to 1000, default 25).
+	 *
+	 * [--yes]
+	 * : Confirm permanent deletion in thumbnail move mode.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp tainacan move-attachments-to-items-folder --thumbnails=copy --dry-run
+	 *     wp tainacan move-attachments-to-items-folder --thumbnails=move --batch-size=25
 	 */
 	public function __invoke($args, $assoc_args) {
-		
-		$dry_run = isset($assoc_args['dry-run']);
+		if ( array_key_exists( 'thumbnails', $assoc_args ) ) {
+			$this->migrate_thumbnails( $assoc_args );
+			return;
+		}
 		
 		global $wpdb;
 		
@@ -158,6 +182,64 @@ class Cli_Move_Attachments {
 		
 	}
 	
+	/**
+	 * Run only the requested thumbnail operation, using the Management Tools options.
+	 *
+	 * @param array $args WP-CLI named arguments.
+	 */
+	private function migrate_thumbnails( $args ) {
+		$command = Management_Tools_Process::find_command( 'thumbnail_migration' );
+		$params  = Management_Tools_Process::sanitize_args(
+			$command,
+			[
+				'mode'       => $args['thumbnails'],
+				'batch_size' => $args['batch-size'] ?? null,
+			]
+		);
+		if ( is_wp_error( $params ) ) {
+			WP_CLI::error( $params->get_error_message() );
+		}
+
+		$mode    = $params['mode'];
+		$limit   = $params['batch_size'];
+		$dry_run = isset( $args['dry-run'] );
+		$fields  = array_column( $command['params'], null, 'name' );
+		$option  = $fields['mode']['options'][ $mode ];
+		WP_CLI::line( $command['description'] );
+		WP_CLI::warning( $option['label'] . '. ' . $option['description'] );
+		if ( 'move' === $mode && ! $dry_run ) {
+			WP_CLI::confirm( $option['confirm'], $args );
+		}
+
+		$migration = new Thumbnail_Migration( $mode, [], $dry_run );
+		$steps     = [ 'copy_batch' ];
+		if ( 'move' === $mode && ! $dry_run ) {
+			$steps[] = 'delete_batch';
+		}
+		try {
+			foreach ( $steps as $step ) {
+				do {
+					$count = $migration->$step( $limit );
+					foreach ( $migration->log as $line ) {
+						WP_CLI::line( $line );
+					}
+					foreach ( $migration->errors as $error ) {
+						WP_CLI::warning( $error );
+					}
+					// Keep caches bounded across long-running CLI migrations.
+					\WP_CLI\Utils\wp_clear_object_cache();
+				} while ( $count === $limit );
+			}
+		} catch ( \RuntimeException $error ) {
+			WP_CLI::error( $error->getMessage() );
+		}
+		$state = $migration->get_state();
+		if ( $state['failed'] || $state['delete_failed'] || $state['manual_files'] || $state['manual_records'] ) {
+			WP_CLI::error( $migration->summary() );
+		}
+		WP_CLI::success( $migration->summary() );
+	}
+
 	private function is_item_attachment($att) {
 		$ThemeHelper = \Tainacan\Theme_Helper::get_instance();
 		if ($att->post_parent > 0) {

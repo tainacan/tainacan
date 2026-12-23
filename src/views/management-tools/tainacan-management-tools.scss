@@ -67,6 +67,21 @@
         margin-bottom: 0.25rem;
     }
 
+    &__choice {
+        margin-top: 0.625rem;
+
+        input[type="radio"] {
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .description {
+            margin-inline-start: 1.5rem;
+            font-size: 0.875em;
+            line-height: 1.5;
+        }
+    }
+
     &__checkbox {
         display: inline-flex;
         align-items: center;

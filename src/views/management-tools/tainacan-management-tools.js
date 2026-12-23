@@ -92,6 +92,8 @@ function forgetProcessId(command) {
 function getFormValues(form) {
 	const values = {};
 	form.querySelectorAll('input[name], select[name], textarea[name]').forEach(function (input) {
+		if (input.type === 'radio' && !input.checked)
+			return;
 		if (input.type === 'checkbox')
 			values[input.name] = input.checked;
 		else if (input.type === 'number')
@@ -100,12 +102,6 @@ function getFormValues(form) {
 			values[input.name] = input.value;
 	});
 	return values;
-}
-
-function hasDestructiveOptionChecked(form) {
-	return Array.prototype.some.call(form.querySelectorAll('input[data-destructive="1"]'), function (input) {
-		return input.checked;
-	});
 }
 
 function isProcessDone(process) {
@@ -151,7 +147,8 @@ ManagementToolCard.prototype.onSubmit = function (event) {
 	if (!this.form.reportValidity())
 		return;
 
-	if (hasDestructiveOptionChecked(this.form) && !window.confirm(i18n.confirm_destructive || 'This operation cannot be undone. Continue?'))
+	const destructive = this.form.querySelector('input[data-destructive="1"]:checked');
+	if (destructive && !window.confirm(destructive.dataset.confirm || i18n.confirm_destructive || 'This operation cannot be undone. Continue?'))
 		return;
 
 	this.stopPolling();
