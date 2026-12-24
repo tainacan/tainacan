@@ -1563,6 +1563,7 @@ class REST_Items_Controller extends REST_Controller {
 
 		$files          = $request->get_file_params();
 		$original_files = $_FILES;
+		$private_files  = \Tainacan\Private_Files::get_instance();
 
 		$upload_overrides = array(
 			'test_form' => false,
@@ -1579,10 +1580,12 @@ class REST_Items_Controller extends REST_Controller {
 			} else {
 				$_FILES['document'] = $files['document'];
 
-				$GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] = $item_id;
-
-				$document_id = media_handle_upload( 'document', $item_id, array(), $upload_overrides );
-				unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
+				$document_id = $private_files->with_fixed_upload_item(
+					$item_id,
+					function () use ( $item_id, $upload_overrides ) {
+						return media_handle_upload( 'document', $item_id, array(), $upload_overrides );
+					}
+				);
 				if ( is_wp_error( $document_id ) ) {
 					$entities_erros[] = array( 'document' => __( 'Error while creating document', 'tainacan' ) );
 				} else {
@@ -1598,11 +1601,15 @@ class REST_Items_Controller extends REST_Controller {
 				$entities_erros[] = array( 'thumbnail' => __( 'Error while creating thumbnail', 'tainacan' ) );
 			} else {
 				$_FILES['thumbnail'] = $files['thumbnail'];
-				unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
 
 				$thumbnail_overrides          = $upload_overrides;
 				$thumbnail_overrides['mimes'] = $this->get_submission_thumbnail_mimes();
-				$thumbnail_id                 = media_handle_upload( 'thumbnail', 0, array(), $thumbnail_overrides );
+				$thumbnail_id                 = $private_files->with_fixed_upload_item(
+					0,
+					function () use ( $thumbnail_overrides ) {
+						return media_handle_upload( 'thumbnail', 0, array(), $thumbnail_overrides );
+					}
+				);
 				if ( is_wp_error( $thumbnail_id ) || ! wp_attachment_is_image( $thumbnail_id ) ) {
 					if ( ! is_wp_error( $thumbnail_id ) ) {
 						wp_delete_attachment( $thumbnail_id, true );
@@ -1637,7 +1644,6 @@ class REST_Items_Controller extends REST_Controller {
 				$attachments_files[] = $files['attachments'];
 			}
 
-			$GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] = $item_id;
 			foreach ( $attachments_files as $attachment_file ) {
 				$attachment_name = $attachment_file['name'] ?? '';
 				if ( ! $this->submission_upload_matches_type( $attachment_file ) ) {
@@ -1647,7 +1653,12 @@ class REST_Items_Controller extends REST_Controller {
 
 				$_FILES['tainacan_submission_attachment'] = $attachment_file;
 
-				$attachment_id = media_handle_upload( 'tainacan_submission_attachment', $item_id, array(), $upload_overrides );
+				$attachment_id = $private_files->with_fixed_upload_item(
+					$item_id,
+					function () use ( $item_id, $upload_overrides ) {
+						return media_handle_upload( 'tainacan_submission_attachment', $item_id, array(), $upload_overrides );
+					}
+				);
 				unset( $_FILES['tainacan_submission_attachment'] );
 				if ( is_wp_error( $attachment_id ) ) {
 					$entities_erros[] = array( 'attachments' => __( 'Error while creating attachment ', 'tainacan' ) . "($attachment_name)" );
@@ -1655,7 +1666,6 @@ class REST_Items_Controller extends REST_Controller {
 				}
 				$insert_attachments[] = $attachment_id;
 			}
-			unset( $GLOBALS['TAINACAN_UPLOADING_ATTACHMENT_TO_POST'] );
 		}
 
 		$_FILES = $original_files;

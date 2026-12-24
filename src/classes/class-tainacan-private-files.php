@@ -24,6 +24,15 @@ class Private_Files {
 	public $dir_separator;
 
 	/**
+	 * Upload destination fixed by the server, or null when there is none.
+	 *
+	 * Holds an item ID, or 0 for the default WordPress uploads folder.
+	 *
+	 * @var int|null
+	 */
+	private $fixed_upload_item_id = null;
+
+	/**
 	 * Initializes the private files functionality.
 	 *
 	 * Sets up WordPress hooks for file upload handling, access control,
@@ -135,6 +144,29 @@ class Private_Files {
 	}
 
 	/**
+	 * Runs an upload with its destination fixed by the server.
+	 *
+	 * change_upload_dir() normally reads the item from the post_id or post
+	 * request parameters. An endpoint open to anonymous users must not let the
+	 * request choose the folder, because a file meant for a draft item could
+	 * be stored in a public one.
+	 *
+	 * @param int      $item_id Item that owns the file, or 0 for the default WordPress uploads folder.
+	 * @param callable $upload  Function that does the upload.
+	 * @return mixed The return value of $upload.
+	 */
+	public function with_fixed_upload_item( $item_id, callable $upload ) {
+		$previous = $this->fixed_upload_item_id;
+
+		$this->fixed_upload_item_id = (int) $item_id;
+		try {
+			return $upload();
+		} finally {
+			$this->fixed_upload_item_id = $previous;
+		}
+	}
+
+	/**
 	 * Change the upload directory for items attachments and documents
 	 *
 	 * It replaces the default WordPress strucutre, which is YYYY/MM/file
@@ -146,10 +178,15 @@ class Private_Files {
 	 *
 	 */
 	function change_upload_dir($path) {
-		$post_id = false;
+		if ( 0 === $this->fixed_upload_item_id ) {
+			return $path;
+		}
+
+		// A destination fixed by the server wins over the request parameters below.
+		$post_id = null !== $this->fixed_upload_item_id ? $this->fixed_upload_item_id : false;
 
 		// Regular ajax uploads via Admin Panel will send post_id
-		if ( isset( $_REQUEST['post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is a filter hook called by WordPress core after upload validation. WordPress core already handles nonce verification for uploads in wp_handle_upload() and wp_ajax_upload_attachment().
+		if ( false === $post_id && isset( $_REQUEST['post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is a filter hook called by WordPress core after upload validation. WordPress core already handles nonce verification for uploads in wp_handle_upload() and wp_ajax_upload_attachment().
 			$requested_post_id = sanitize_text_field( wp_unslash( $_REQUEST['post_id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is a filter hook called by WordPress core after upload validation. WordPress core already handles nonce verification for uploads in wp_handle_upload() and wp_ajax_upload_attachment().
 			if ( $requested_post_id ) {
 				$post_id = $requested_post_id;

@@ -660,6 +660,57 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 201, $finish_response->get_status() );
 	}
 
+	public static function upload_destination_parameters() {
+		return array(
+			'post_id of a published item' => array( 'post_id', true ),
+			'post_id that does not exist' => array( 'post_id', false ),
+			'post of a published item'    => array( 'post', true ),
+			'post that does not exist'    => array( 'post', false ),
+		);
+	}
+
+	/** @dataProvider upload_destination_parameters */
+	public function test_anonymous_submission_finish_ignores_upload_destination_from_the_request( $parameter, $use_published_item ) {
+		$published_item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Published item',
+				'status'     => 'publish',
+				'collection' => $this->col_user_anonymous,
+			),
+			true
+		);
+		wp_set_current_user( 0 );
+
+		$image            = file_get_contents( './tests/attachment/tainacan.jpg' );
+		$original_request = $_REQUEST;
+
+		$_REQUEST[ $parameter ] = (string) ( $use_published_item ? $published_item->get_id() : PHP_INT_MAX );
+		try {
+			$finish_response = $this->finish_submission_with_files(
+				$this->col_user_anonymous,
+				array(
+					'document'    => $this->make_submission_file( 'draft-document.jpg', $image, 'image/jpeg' ),
+					'thumbnail'   => $this->make_submission_file( 'draft-thumb.jpg', $image, 'image/jpeg' ),
+					'attachments' => $this->make_submission_file( 'draft-attachment.jpg', $image, 'image/jpeg' ),
+				)
+			);
+		} finally {
+			$_REQUEST = $original_request;
+		}
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+
+		$item        = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $finish_response->get_data()['id'] );
+		$item_folder = 'tainacan-items/' . $this->col_user_anonymous->get_id() . '/_x_' . $item->get_id() . '/';
+		$attachments = $item->get_attachments();
+
+		$this->assertStringContainsString( $item_folder, get_attached_file( (int) $item->get_document() ) );
+		$this->assertCount( 1, $attachments );
+		$this->assertStringContainsString( $item_folder, get_attached_file( $attachments[0]->ID ) );
+		$this->assertStringNotContainsString( 'tainacan-items', get_attached_file( (int) $item->get__thumbnail_id() ) );
+	}
+
 	private function submission_errors_contain( $response, $key ) {
 		$errors = $response->get_data()['errors'];
 		if ( isset( $errors[ $key ] ) ) {
