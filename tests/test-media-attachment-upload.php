@@ -71,6 +71,31 @@ class Test_Media_Attachment_Upload extends TAINACAN_UnitTestCase {
 		$this->assertStringContainsString( 'RewriteRule ^(.*/)?_x_\\d+/.+$ - [F,L]', $rules );
 	}
 
+	public function test_migration_adds_nosniff_header_to_existing_items_uploads_htaccess() {
+		$uploads_dir   = wp_upload_dir();
+		$folder        = defined( 'TAINACAN_ITEMS_UPLOADS_DIR' ) ? TAINACAN_ITEMS_UPLOADS_DIR : 'tainacan-items';
+		$htaccess_file = trailingslashit( $uploads_dir['basedir'] ) . $folder . '/.htaccess';
+
+		// The rules a site activated before this change has.
+		wp_mkdir_p( dirname( $htaccess_file ) );
+		insert_with_markers(
+			$htaccess_file,
+			'Tainacan Items Rules',
+			array(
+				'RewriteEngine On',
+				'Options -MultiViews',
+				'RewriteRule ^(.*/)?_x_\d+/.+$ - [F,L]',
+			)
+		);
+		$this->assertStringNotContainsString( 'nosniff', implode( "\n", extract_from_markers( $htaccess_file, 'Tainacan Items Rules' ) ) );
+
+		\Tainacan\Migrations::add_nosniff_header_to_items_uploads_htaccess();
+
+		$rules = implode( "\n", extract_from_markers( $htaccess_file, 'Tainacan Items Rules' ) );
+		$this->assertStringContainsString( 'Header set X-Content-Type-Options "nosniff"', $rules );
+		$this->assertSame( 1, substr_count( file_get_contents( $htaccess_file ), '# BEGIN Tainacan Items Rules' ) );
+	}
+
 	public function test_pdf_cover_is_stored_as_an_image_attachment() {
 		if ( ! class_exists( '\Imagick' ) ) {
 			$this->markTestSkipped( 'Imagick is not available.' );
