@@ -574,6 +574,32 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'thumbnail' ) );
 	}
 
+	public function test_anonymous_submission_finish_rejects_svg_thumbnail_even_when_the_site_allows_svg() {
+		wp_set_current_user( 0 );
+
+		$allow_svg = function ( $mimes ) {
+			$mimes['svg'] = 'image/svg+xml';
+			return $mimes;
+		};
+		add_filter( 'upload_mimes', $allow_svg );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'thumbnail' => $this->make_submission_file(
+					'drawing.svg',
+					'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>document.title=origin</script></svg>',
+					'image/svg+xml'
+				),
+			)
+		);
+
+		remove_filter( 'upload_mimes', $allow_svg );
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertTrue( $this->submission_errors_contain( $finish_response, 'thumbnail' ) );
+	}
+
 	public function test_anonymous_submission_finish_rejects_html_document_named_3gp() {
 		wp_set_current_user( 0 );
 

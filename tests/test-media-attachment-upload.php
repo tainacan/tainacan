@@ -70,4 +70,30 @@ class Test_Media_Attachment_Upload extends TAINACAN_UnitTestCase {
 		$this->assertStringContainsString( 'Header set X-Content-Type-Options "nosniff"', $rules );
 		$this->assertStringContainsString( 'RewriteRule ^(.*/)?_x_\\d+/.+$ - [F,L]', $rules );
 	}
+
+	public function test_pdf_cover_is_stored_as_an_image_attachment() {
+		if ( ! class_exists( '\Imagick' ) ) {
+			$this->markTestSkipped( 'Imagick is not available.' );
+		}
+
+		$pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+			. "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+		$pdf_file = sys_get_temp_dir() . '/' . uniqid( 'tnc-cover-', true ) . '.pdf';
+		file_put_contents( $pdf_file, $pdf );
+
+		$media = \Tainacan\Media::get_instance();
+		$cover = $media->get_pdf_cover( $pdf_file );
+		wp_delete_file( $pdf_file );
+		if ( ! $cover ) {
+			$this->markTestSkipped( 'Imagick could not read the PDF on this server.' );
+		}
+
+		// Items::get_thumbnail_id_from_document() passes the cover object as it comes from get_pdf_cover().
+		$attachment_id = $media->insert_attachment_from_blob( $cover, basename( $pdf_file ) . '-cover.jpg' );
+
+		$this->assertNotFalse( $attachment_id );
+		$this->assertTrue( wp_attachment_is_image( $attachment_id ) );
+
+		wp_delete_attachment( $attachment_id, true );
+	}
 }

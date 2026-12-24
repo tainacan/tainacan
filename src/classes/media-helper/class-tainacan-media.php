@@ -430,20 +430,30 @@ class Media {
 	 * fileinfo does identify starts with its format's signature, so a browser
 	 * does not sniff it as HTML.
 	 *
+	 * Without fileinfo, wp_check_filetype_and_ext() does not check the contents
+	 * of non-image files at all, so only images, confirmed from their own
+	 * header, count as identified.
+	 *
 	 * @param string $path    File path.
 	 * @param string $type    MIME type the file will be stored as, from its extension.
 	 * @param string $context Where the file comes from: 'submission' or 'blob'.
 	 * @return bool True when the file must be rejected.
 	 */
 	public function is_unidentified_content( $path, $type, $context ) {
-		if ( ! extension_loaded( 'fileinfo' ) || 'application/octet-stream' === $type ) {
+		if ( 'application/octet-stream' === $type ) {
 			return false;
 		}
 
-		$finfo     = finfo_open( FILEINFO_MIME_TYPE );
-		$real_mime = $finfo ? finfo_file( $finfo, $path ) : false;
+		$real_mime = false;
+		if ( extension_loaded( 'fileinfo' ) ) {
+			$finfo     = finfo_open( FILEINFO_MIME_TYPE );
+			$real_mime = $finfo ? finfo_file( $finfo, $path ) : false;
+		}
+		if ( ! $real_mime && 0 === strpos( $type, 'image/' ) ) {
+			$real_mime = wp_get_image_mime( $path );
+		}
 
-		if ( 'application/octet-stream' !== $real_mime ) {
+		if ( $real_mime && 'application/octet-stream' !== $real_mime ) {
 			return false;
 		}
 
@@ -531,6 +541,13 @@ class Media {
 	 * @return Int|false    Attachment ID. False on failure
 	 */
 	public function insert_attachment_from_blob($blob, $filename, $post_id = null) {
+
+		// get_pdf_cover() and the tainacan-extract-pdf-cover filter may return an image object, not bytes.
+		if ( $blob instanceof \Imagick ) {
+			$blob = $blob->getImageBlob();
+		} elseif ( is_object( $blob ) && method_exists( $blob, '__toString' ) ) {
+			$blob = (string) $blob;
+		}
 
 		$validated_filename = $this->validate_attachment_blob_contents( $blob, $filename );
 		if ( false === $validated_filename ) {
