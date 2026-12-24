@@ -1320,6 +1320,57 @@ class REST_Items_Controller extends REST_Controller {
 		}
 	}
 
+	/**
+	 * Drops references to existing attachments from a submitted item.
+	 *
+	 * Anonymous users can submit items, so an attachment may only come from a
+	 * file uploaded in the finish step, never from an ID in the request. This
+	 * works on the entity, not on the request keys, because Entity::set() calls
+	 * the setters by name and PHP method names are case-insensitive.
+	 *
+	 * @param Entities\Item $item Item built from the request.
+	 * @return void
+	 */
+	private function remove_submitted_attachment_references( $item ) {
+		if ( ! in_array( $item->get_document_type(), array( 'text', 'url' ), true ) ) {
+			$item->set_document_type( 'empty' );
+			$item->set_document( '' );
+		}
+
+		$item->set__thumbnail_id( '' );
+	}
+
+	/**
+	 * Gets a submission's thumbnail from its document.
+	 *
+	 * @param Entities\Item $item Submission item.
+	 * @return array{0: int|null, 1: bool} Thumbnail ID, and whether this call created the attachment.
+	 */
+	private function get_submission_thumbnail_from_document( $item ) {
+		if ( 'attachment' === $item->get_document_type()
+			&& (int) wp_get_post_parent_id( (int) $item->get_document() ) !== (int) $item->get_id() ) {
+			return array( null, false );
+		}
+
+		$created_ids = array();
+		$track       = function ( $attachment_id ) use ( &$created_ids ) {
+			$created_ids[] = (int) $attachment_id;
+		};
+
+		add_action( 'add_attachment', $track );
+		try {
+			$thumbnail_id = $this->items_repository->get_thumbnail_id_from_document( $item );
+		} finally {
+			remove_action( 'add_attachment', $track );
+		}
+
+		if ( empty( $thumbnail_id ) ) {
+			return array( null, false );
+		}
+
+		return array( (int) $thumbnail_id, in_array( (int) $thumbnail_id, $created_ids, true ) );
+	}
+
 	public function submission_item ($request) {
 		$collection_id = $request['collection_id'];
 		$item          = json_decode($request->get_body(), true);
@@ -1343,6 +1394,7 @@ class REST_Items_Controller extends REST_Controller {
 		try {
 			$item['status'] = 'auto-draft';
 			$item = $this->prepare_item_for_database( [ $item, $collection_id ] );
+			$this->remove_submitted_attachment_references( $item );
 			$data = apply_filters('tainacan-submission-item-data', $item, $metadata);
 			if ( \is_null($data) === false ) {
 				$item = $data;
@@ -1572,6 +1624,7 @@ class REST_Items_Controller extends REST_Controller {
 			$upload_overrides['action'] = 'wp_handle_sideload';
 		}
 
+		// Only attachments created by this request: they are deleted if it fails.
 		$insert_attachments = array();
 		$entities_erros     = array();
 		if ( isset( $files['document'] ) && ! is_array( $files['document']['tmp_name'] ) && $files['document']['size'] > 0 ) {
@@ -1621,10 +1674,12 @@ class REST_Items_Controller extends REST_Controller {
 				}
 			}
 		} else {
-			$thumbnail_id = $this->items_repository->get_thumbnail_id_from_document( $item );
+			list( $thumbnail_id, $thumbnail_created ) = $this->get_submission_thumbnail_from_document( $item );
 			if ( ! is_null( $thumbnail_id ) ) {
-				set_post_thumbnail( $item_id, (int) $thumbnail_id );
-				$insert_attachments[] = $thumbnail_id;
+				set_post_thumbnail( $item_id, $thumbnail_id );
+				if ( $thumbnail_created ) {
+					$insert_attachments[] = $thumbnail_id;
+				}
 			}
 		}
 
