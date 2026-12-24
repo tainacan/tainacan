@@ -96,6 +96,28 @@ class Test_Media_Attachment_Upload extends TAINACAN_UnitTestCase {
 		$this->assertSame( 1, substr_count( file_get_contents( $htaccess_file ), '# BEGIN Tainacan Items Rules' ) );
 	}
 
+	/**
+	 * A PDF that Imagick cannot read, or a server without Ghostscript, must not
+	 * end the request with a fatal error.
+	 */
+	public function test_unreadable_pdf_does_not_leave_a_fatal_error_for_shutdown() {
+		if ( ! class_exists( '\Imagick' ) ) {
+			$this->markTestSkipped( 'Imagick is not available.' );
+		}
+
+		$pdf_file = sys_get_temp_dir() . '/' . uniqid( 'tnc-broken-', true ) . '.pdf';
+		file_put_contents( $pdf_file, "%PDF-1.4\nnot a real document" );
+
+		$media = \Tainacan\Media::get_instance();
+		$this->assertSame( 'application/pdf', $media->get_mime_content_type( $pdf_file ) );
+		$cover = $media->get_pdf_cover( $pdf_file );
+		wp_delete_file( $pdf_file );
+
+		$this->assertNull( $cover );
+		// Throws when get_pdf_cover() left its fatal error flag on.
+		$media->shutdown_function();
+	}
+
 	public function test_pdf_cover_is_stored_as_an_image_attachment() {
 		if ( ! class_exists( '\Imagick' ) ) {
 			$this->markTestSkipped( 'Imagick is not available.' );
