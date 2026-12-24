@@ -1392,8 +1392,9 @@ class REST_Items_Controller extends REST_Controller {
 		}
 
 		try {
-			$item['status'] = 'auto-draft';
 			$item = $this->prepare_item_for_database( [ $item, $collection_id ] );
+			// Set on the entity: a "STATUS" key in the request would override a "status" key set here.
+			$item->set_status( 'auto-draft' );
 			$this->remove_submitted_attachment_references( $item );
 			$data = apply_filters('tainacan-submission-item-data', $item, $metadata);
 			if ( \is_null($data) === false ) {

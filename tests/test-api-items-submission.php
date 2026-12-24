@@ -849,6 +849,32 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 'Submitted text', $item->get_document() );
 	}
 
+	private function submit_anonymously( $body ) {
+		wp_set_current_user( 0 );
+
+		$request = new \WP_REST_Request( 'POST', $this->namespace . '/collection/' . $this->col_user_anonymous->get_id() . '/items/submission' );
+		$request->set_body( wp_json_encode( $body + array( 'metadata' => array( array( 'metadatum_id' => 0 ) ) ) ) );
+		$response = $this->server->dispatch( $request );
+		$this->assertEquals( 201, $response->get_status() );
+
+		return (int) get_transient( 'tnc_transient_submission_' . $response->get_data()['id'] );
+	}
+
+	public static function submitted_statuses() {
+		return array(
+			'status'                          => array( array( 'status' => 'publish' ) ),
+			'status in other case'            => array( array( 'Status' => 'publish' ) ),
+			'both, the other case comes last' => array( array( 'status' => 'draft', 'STATUS' => 'publish' ) ),
+		);
+	}
+
+	/** @dataProvider submitted_statuses */
+	public function test_anonymous_submission_cannot_choose_the_item_status( $body ) {
+		$item_id = $this->submit_anonymously( array( 'title' => 'Submitted item' ) + $body );
+
+		$this->assertSame( 'auto-draft', get_post_status( $item_id ) );
+	}
+
 	private function submission_errors_contain( $response, $key ) {
 		$errors = $response->get_data()['errors'];
 		if ( isset( $errors[ $key ] ) ) {
