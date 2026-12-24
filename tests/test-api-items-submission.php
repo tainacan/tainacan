@@ -711,6 +711,170 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		$this->assertStringNotContainsString( 'tainacan-items', get_attached_file( (int) $item->get__thumbnail_id() ) );
 	}
 
+	public static function submitted_attachment_references() {
+		return array(
+			'document'                 => array( array( 'document_type' => 'attachment' ), 'document' ),
+			'document in other case'   => array( array( 'Document_Type' => 'attachment' ), 'DOCUMENT' ),
+			'document without a type'  => array( array(), 'document' ),
+			'thumbnail'                => array( array(), '_thumbnail_id' ),
+			'thumbnail in other case'  => array( array(), '_THUMBNAIL_ID' ),
+		);
+	}
+
+	/** @dataProvider submitted_attachment_references */
+	public function test_anonymous_submission_cannot_use_or_delete_an_existing_attachment( $body, $id_key ) {
+		$existing_id   = $this->factory->attachment->create_upload_object( './tests/attachment/tainacan.jpg' );
+		$existing_file = get_attached_file( $existing_id );
+		wp_set_current_user( 0 );
+
+		$body[ $id_key ] = (string) $existing_id;
+
+		$failed_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array( 'attachments' => $this->make_submission_file( 'a.xyz', 'x', 'text/plain' ) ),
+			$body
+		);
+
+		$this->assertEquals( 400, $failed_response->get_status() );
+		$this->assertInstanceOf( \WP_Post::class, get_post( $existing_id ) );
+		$this->assertFileExists( $existing_file );
+
+		$finish_response = $this->finish_submission_with_files( $this->col_user_anonymous, array(), $body );
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+		$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $finish_response->get_data()['id'] );
+		$this->assertEquals( 'empty', $item->get_document_type() );
+		$this->assertEmpty( $item->get_document() );
+		$this->assertEmpty( get_post_thumbnail_id( $item->get_id() ) );
+	}
+
+	/**
+	 * The cleanup must hold even if a site's code sets the document itself.
+	 */
+	public function test_failed_submission_keeps_attachment_set_by_a_filter() {
+		$existing_id   = $this->factory->attachment->create_upload_object( './tests/attachment/tainacan.jpg' );
+		$existing_file = get_attached_file( $existing_id );
+		wp_set_current_user( 0 );
+
+		$set_document = function ( $item ) use ( $existing_id ) {
+			$item->set_document_type( 'attachment' );
+			$item->set_document( $existing_id );
+			return $item;
+		};
+		$use_existing = function () use ( $existing_id ) {
+			return $existing_id;
+		};
+		$bad_files    = array( 'attachments' => $this->make_submission_file( 'a.xyz', 'x', 'text/plain' ) );
+
+		add_filter( 'tainacan-submission-item-data', $set_document );
+		$document_response = $this->finish_submission_with_files( $this->col_user_anonymous, $bad_files );
+		remove_filter( 'tainacan-submission-item-data', $set_document );
+
+		add_filter( 'tainacan-get-thumbnail-id-from-document', $use_existing );
+		$thumbnail_response = $this->finish_submission_with_files( $this->col_user_anonymous, $bad_files );
+		remove_filter( 'tainacan-get-thumbnail-id-from-document', $use_existing );
+
+		$this->assertEquals( 400, $document_response->get_status() );
+		$this->assertEquals( 400, $thumbnail_response->get_status() );
+		$this->assertInstanceOf( \WP_Post::class, get_post( $existing_id ) );
+		$this->assertFileExists( $existing_file );
+	}
+
+	public function test_failed_submission_deletes_the_attachments_it_created() {
+		wp_set_current_user( 0 );
+		$count_attachments = function () {
+			return count( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids' ) ) );
+		};
+		$create_thumbnail  = function () {
+			return \Tainacan\Media::get_instance()->insert_attachment_from_file( './tests/attachment/codeispoetrywp.jpg' );
+		};
+		$before            = $count_attachments();
+		$created           = 0;
+		$count_created     = function () use ( &$created ) {
+			++$created;
+		};
+
+		add_action( 'add_attachment', $count_created );
+		add_filter( 'tainacan-get-thumbnail-id-from-document', $create_thumbnail );
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(
+				'document'    => $this->make_submission_file( 'document.jpg', file_get_contents( './tests/attachment/tainacan.jpg' ), 'image/jpeg' ),
+				'attachments' => $this->make_submission_file( 'a.xyz', 'x', 'text/plain' ),
+			)
+		);
+		remove_filter( 'tainacan-get-thumbnail-id-from-document', $create_thumbnail );
+		remove_action( 'add_attachment', $count_created );
+
+		$this->assertEquals( 400, $finish_response->get_status() );
+		$this->assertSame( 2, $created );
+		$this->assertSame( $before, $count_attachments() );
+	}
+
+	public function test_anonymous_submission_uses_its_own_image_document_as_thumbnail() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array( 'document' => $this->make_submission_file( 'document.jpg', file_get_contents( './tests/attachment/tainacan.jpg' ), 'image/jpeg' ) ),
+			// The form also sends the type in the first step, with the file serialized as an empty object.
+			array(
+				'document_type' => 'attachment',
+				'document'      => new \stdClass(),
+			)
+		);
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+		$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $finish_response->get_data()['id'] );
+		$this->assertEquals( 'attachment', $item->get_document_type() );
+		$this->assertNotEmpty( $item->get_document() );
+		$this->assertEquals( $item->get_document(), get_post_thumbnail_id( $item->get_id() ) );
+	}
+
+	public function test_anonymous_submission_keeps_text_document() {
+		wp_set_current_user( 0 );
+
+		$finish_response = $this->finish_submission_with_files(
+			$this->col_user_anonymous,
+			array(),
+			array(
+				'document_type' => 'text',
+				'document'      => 'Submitted text',
+			)
+		);
+
+		$this->assertEquals( 201, $finish_response->get_status() );
+		$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $finish_response->get_data()['id'] );
+		$this->assertEquals( 'text', $item->get_document_type() );
+		$this->assertEquals( 'Submitted text', $item->get_document() );
+	}
+
+	private function submit_anonymously( $body ) {
+		wp_set_current_user( 0 );
+
+		$request = new \WP_REST_Request( 'POST', $this->namespace . '/collection/' . $this->col_user_anonymous->get_id() . '/items/submission' );
+		$request->set_body( wp_json_encode( $body + array( 'metadata' => array( array( 'metadatum_id' => 0 ) ) ) ) );
+		$response = $this->server->dispatch( $request );
+		$this->assertEquals( 201, $response->get_status() );
+
+		return (int) get_transient( 'tnc_transient_submission_' . $response->get_data()['id'] );
+	}
+
+	public static function submitted_statuses() {
+		return array(
+			'status'                          => array( array( 'status' => 'publish' ) ),
+			'status in other case'            => array( array( 'Status' => 'publish' ) ),
+			'both, the other case comes last' => array( array( 'status' => 'draft', 'STATUS' => 'publish' ) ),
+		);
+	}
+
+	/** @dataProvider submitted_statuses */
+	public function test_anonymous_submission_cannot_choose_the_item_status( $body ) {
+		$item_id = $this->submit_anonymously( array( 'title' => 'Submitted item' ) + $body );
+
+		$this->assertSame( 'auto-draft', get_post_status( $item_id ) );
+	}
+
 	private function submission_errors_contain( $response, $key ) {
 		$errors = $response->get_data()['errors'];
 		if ( isset( $errors[ $key ] ) ) {
@@ -726,22 +890,25 @@ class TAINACAN_REST_Items_Submission extends TAINACAN_UnitApiTestCase {
 		return false;
 	}
 
-	private function finish_submission_with_files( $collection, $files ) {
+	private function finish_submission_with_files( $collection, $files, $body = array() ) {
 		$collection_id = $collection->get_id();
 		$metadatums    = $this->collections_metadatum[ $collection_id ];
 
 		$request = new \WP_REST_Request( 'POST', $this->namespace . '/collection/' . $collection_id . '/items/submission' );
 		$request->set_body(
 			wp_json_encode(
-				array(
-					'title'       => 'Submission with checked files',
-					'description' => 'Submission used to check uploaded files',
-					'metadata'    => array(
-						array(
-							'metadatum_id' => $metadatums['text'],
-							'value'        => 'Submission with checked files',
+				array_merge(
+					array(
+						'title'       => 'Submission with checked files',
+						'description' => 'Submission used to check uploaded files',
+						'metadata'    => array(
+							array(
+								'metadatum_id' => $metadatums['text'],
+								'value'        => 'Submission with checked files',
+							),
 						),
 					),
+					$body
 				)
 			)
 		);
