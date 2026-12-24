@@ -24,6 +24,15 @@ class Private_Files {
 	public $dir_separator;
 
 	/**
+	 * Upload destination fixed by the server, or null when there is none.
+	 *
+	 * Holds an item ID, or 0 for the default WordPress uploads folder.
+	 *
+	 * @var int|null
+	 */
+	private $fixed_upload_item_id = null;
+
+	/**
 	 * Initializes the private files functionality.
 	 *
 	 * Sets up WordPress hooks for file upload handling, access control,
@@ -135,6 +144,29 @@ class Private_Files {
 	}
 
 	/**
+	 * Runs an upload with its destination fixed by the server.
+	 *
+	 * change_upload_dir() normally reads the item from the post_id or post
+	 * request parameters. An endpoint open to anonymous users must not let the
+	 * request choose the folder, because a file meant for a draft item could
+	 * be stored in a public one.
+	 *
+	 * @param int      $item_id Item that owns the file, or 0 for the default WordPress uploads folder.
+	 * @param callable $upload  Function that does the upload.
+	 * @return mixed The return value of $upload.
+	 */
+	public function with_fixed_upload_item( $item_id, callable $upload ) {
+		$previous = $this->fixed_upload_item_id;
+
+		$this->fixed_upload_item_id = (int) $item_id;
+		try {
+			return $upload();
+		} finally {
+			$this->fixed_upload_item_id = $previous;
+		}
+	}
+
+	/**
 	 * Change the upload directory for items attachments and documents
 	 *
 	 * It replaces the default WordPress strucutre, which is YYYY/MM/file
@@ -146,10 +178,15 @@ class Private_Files {
 	 *
 	 */
 	function change_upload_dir($path) {
-		$post_id = false;
+		if ( 0 === $this->fixed_upload_item_id ) {
+			return $path;
+		}
+
+		// A destination fixed by the server wins over the request parameters below.
+		$post_id = null !== $this->fixed_upload_item_id ? $this->fixed_upload_item_id : false;
 
 		// Regular ajax uploads via Admin Panel will send post_id
-		if ( isset( $_REQUEST['post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is a filter hook called by WordPress core after upload validation. WordPress core already handles nonce verification for uploads in wp_handle_upload() and wp_ajax_upload_attachment().
+		if ( false === $post_id && isset( $_REQUEST['post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is a filter hook called by WordPress core after upload validation. WordPress core already handles nonce verification for uploads in wp_handle_upload() and wp_ajax_upload_attachment().
 			$requested_post_id = sanitize_text_field( wp_unslash( $_REQUEST['post_id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is a filter hook called by WordPress core after upload validation. WordPress core already handles nonce verification for uploads in wp_handle_upload() and wp_ajax_upload_attachment().
 			if ( $requested_post_id ) {
 				$post_id = $requested_post_id;
@@ -222,6 +259,46 @@ class Private_Files {
 	 * the permission he/she have to read the related item.
 	 *
 	 */
+	/**
+	 * Headers that describe a private file by its extension, never by its contents.
+	 *
+	 * A type sniffed from the contents would send a file holding HTML as
+	 * text/html whatever its name. The type comes from the extension instead,
+	 * the browser is told not to sniff, and only images (not SVG), audio,
+	 * video and PDF are shown inline. Every other file is downloaded. Except
+	 * for PDF, which browsers cannot display in a sandboxed document, the
+	 * response is sandboxed so it cannot run scripts on the site's origin.
+	 *
+	 * @param string $file Path to the file being served.
+	 * @return array Header values keyed by header name.
+	 */
+	public static function get_file_response_headers( $file ) {
+		$filetype = wp_check_filetype( $file, wp_get_mime_types() );
+		$type     = ! empty( $filetype['type'] ) ? $filetype['type'] : 'application/octet-stream';
+
+		$headers = array(
+			'Content-Type'           => $type,
+			'X-Content-Type-Options' => 'nosniff',
+		);
+
+		$is_inline = ( 0 === strpos( $type, 'image/' ) && 'image/svg+xml' !== $type )
+			|| 0 === strpos( $type, 'audio/' )
+			|| 0 === strpos( $type, 'video/' )
+			|| 'application/pdf' === $type;
+
+		if ( ! $is_inline ) {
+			$filename = str_replace( array( '"', '\\', "\r", "\n" ), '', basename( $file ) );
+
+			$headers['Content-Disposition'] = 'attachment; filename="' . $filename . '"; filename*=UTF-8\'\'' . rawurlencode( basename( $file ) );
+		}
+
+		if ( 'application/pdf' !== $type ) {
+			$headers['Content-Security-Policy'] = 'sandbox';
+		}
+
+		return $headers;
+	}
+
 	function template_redirect() {
 
 		if (is_404()) {
@@ -275,7 +352,6 @@ class Private_Files {
 			if ($existing_file) {
 
 				$item = \Tainacan\Repositories\Items::get_instance()->fetch( (int) $item_id, (int) $collection_id );
-				$mime_type = \Tainacan\Media::get_instance()->get_mime_content_type($existing_file);
 
 				if ($item instanceof \Tainacan\Entities\Item && $item->can_read()) {
 					$size = \filesize($existing_file);
@@ -327,7 +403,9 @@ class Private_Files {
 					}
 
 					status_header($status);
-					header("Content-type: " . $mime_type);
+					foreach ( self::get_file_response_headers( $existing_file ) as $header_name => $header_value ) {
+						header( $header_name . ': ' . $header_value );
+					}
 					header('Accept-Ranges: bytes');
 					header('Content-Length: ' . $length);
 					if ($status === 206) {
@@ -523,6 +601,9 @@ class Private_Files {
 	 * This function is used as callback for the register_activation_hook
 	 */
 	public static function add_htaccess_rules() {
+		if ( ! function_exists( 'insert_with_markers' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/misc.php';
+		}
 		if ( function_exists('insert_with_markers') ) {
 			$uploads_dir = wp_upload_dir(); // Uploads directory
 			$htaccess_dir = trailingslashit($uploads_dir['basedir']) . 'tainacan'; // Path to the tainacan folder
@@ -569,7 +650,11 @@ class Private_Files {
 				'# 2. All access files pass to WordPress',
 				'RewriteCond %{REQUEST_FILENAME} !-f',
 				'RewriteCond %{REQUEST_FILENAME} !-d',
-				'RewriteRule ^ /index.php [L,QSA]'
+				'RewriteRule ^ /index.php [L,QSA]',
+				'# 3. Do not let browsers sniff item files as HTML',
+				'<IfModule mod_headers.c>',
+				'Header set X-Content-Type-Options "nosniff"',
+				'</IfModule>'
 			);
 
 			insert_with_markers($private_htaccess_file, $marker, $rules);

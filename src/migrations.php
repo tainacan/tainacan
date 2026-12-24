@@ -675,4 +675,16 @@ class Migrations {
 	static function remove_public_routes_for_filters_and_metadata_sections() {
 		flush_rewrite_rules( false );
 	}
+
+	/**
+	 * Rewrites the uploads .htaccess rules on existing sites.
+	 *
+	 * Private_Files::add_htaccess_rules() runs on plugin activation, which an
+	 * update does not trigger. Running it here adds the
+	 * X-Content-Type-Options: nosniff header for item files on sites that
+	 * were already active.
+	 */
+	static function add_nosniff_header_to_items_uploads_htaccess() {
+		\Tainacan\Private_Files::add_htaccess_rules();
+	}
 }

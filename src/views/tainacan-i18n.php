@@ -1221,6 +1221,7 @@ return apply_filters( 'tainacan-i18n', [
 	'info_try_selecting_all_collections_in_filter'	 => __( 'Try selecting All Collections in the filter above.', 'tainacan' ),
 	'info_details_about_search_by_word'				 => __( 'Words may appear in different metadata or in a different order. You can still wrap words in quotes to group them.', 'tainacan' ),
 	'info_item_submission_draft_status'				 => __( 'Warning: draft items may be submitted even without filling all required metadata.', 'tainacan' ),
+	'info_item_submission_thumbnail_public'			 => __( 'Warning: thumbnail images, including those uploaded in the thumbnail slot and those generated from the document, are stored in the public uploads folder. Anyone with the file URL can open them, even when the item is a draft or private.', 'tainacan' ),
 	'info_empty_geocoordinate_metadata_list'		 => __( 'No geocoordinate metadata was found. Try enabling it in the "displayed metadata" dropdown.', 'tainacan' ),
 	'info_non_located_item'							 => __( 'This item does not have any location based on this metadata.', 'tainacan' ),
 	'info_metadata_section_hidden_conditional'		 => __( 'Section disabled due to a conditional metadatum value.', 'tainacan' ),
