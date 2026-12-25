@@ -408,6 +408,7 @@ function handleUITweakButtons() {
                 const currentUserPrefs = parseTainacanUserPrefs();
                 currentUserPrefs['wordpress_navigation'] = wordpressNavigation;
                 delete currentUserPrefs['is_fullscreen'];
+                tainacan_user.prefs = JSON.stringify( currentUserPrefs );
 
                 fetch( tainacan_user.wp_api_url + 'users/me', {
                     method: 'POST',
@@ -416,18 +417,14 @@ function handleUITweakButtons() {
                         'X-WP-Nonce': tainacan_user.nonce
                     },
                     body: JSON.stringify({
-                        meta: { tainacan_prefs: JSON.stringify( currentUserPrefs ) }
+                        meta: { tainacan_prefs: tainacan_user.prefs }
                     })
                 }).then( response => {
                     if ( !response.ok ) {
                         throw new Error( 'Network response was not ok' );
                     }
                     return response.json();
-                }).then( ( data ) => {
-                    tainacan_user.prefs = ( data.meta && data.meta.tainacan_prefs )
-                        ? data.meta.tainacan_prefs
-                        : JSON.stringify( currentUserPrefs );
-
+                }).then( () => {
                     document.body.classList.toggle( 'tainacan-pages-container--fullscreen', wordpressNavigation === 'none' );
                     document.body.classList.toggle( 'tainacan-pages-container--toolbar-only', wordpressNavigation === 'toolbar' );
 

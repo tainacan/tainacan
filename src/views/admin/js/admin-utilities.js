@@ -174,6 +174,7 @@ UserPrefsPlugin.install = function (app) {
             'collections_author_filter': '',
             'map_view_mode_selected_geocoordinate_metadatum': 0
         },
+        changedPrefs: {},
         init() {
             if (tainacan_user.prefs == undefined || tainacan_user.prefs == '') {
                 this.savedPrefs = JSON.stringify(this.tainacanPrefs);
@@ -191,6 +192,7 @@ UserPrefsPlugin.install = function (app) {
         },
         set(key, value) {
             this.tainacanPrefs[key] = value;
+            this.changedPrefs[key] = value;
 
             if (!this.pendingSave) {
                 this.pendingSave = Promise.resolve().then(() => this.flush());
@@ -201,8 +203,17 @@ UserPrefsPlugin.install = function (app) {
         async flush() {
             this.pendingSave = null;
 
-            const serialized = JSON.stringify(this.tainacanPrefs);
-            if (!tainacan_user.nonce || serialized === this.savedPrefs)
+            if (!tainacan_user.nonce)
+                return this.tainacanPrefs;
+
+            // The navigation menu script saves this same user meta and keeps its latest value in tainacan_user.prefs.
+            // Only the keys changed here go over it, otherwise each script would bring back old values of the other.
+            const currentPrefs = tainacan_user.prefs ? JSON.parse(tainacan_user.prefs) : this.tainacanPrefs;
+            const serialized = JSON.stringify({ ...currentPrefs, ...this.changedPrefs });
+            tainacan_user.prefs = serialized;
+            this.changedPrefs = {};
+
+            if (serialized === this.savedPrefs)
                 return this.tainacanPrefs;
 
             const data = {'meta': {'tainacan_prefs': serialized} };
@@ -211,10 +222,14 @@ UserPrefsPlugin.install = function (app) {
                 const res = await axios.wpApi.post('/users/me/', qs.stringify(data));
                 const prefs = JSON.parse(res.data.meta['tainacan_prefs']);
                 this.savedPrefs = JSON.stringify(prefs);
-                if (JSON.stringify(this.tainacanPrefs) === serialized)
-                    this.tainacanPrefs = prefs;
-                else if (!this.pendingSave)
-                    this.pendingSave = Promise.resolve().then(() => this.flush());
+                if (!this.pendingSave) {
+                    if (tainacan_user.prefs === serialized) {
+                        this.tainacanPrefs = prefs;
+                        tainacan_user.prefs = this.savedPrefs;
+                    } else {
+                        this.pendingSave = Promise.resolve().then(() => this.flush());
+                    }
+                }
                 return this.tainacanPrefs;
             } catch {
                 console.warn("Request to /users/me failed. Maybe you're not logged in.");
