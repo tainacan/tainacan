@@ -256,6 +256,17 @@ class Test_Dynamic_Items_List_Parent_Xss extends TAINACAN_UnitTestCase {
 		$this->assertSame( 'type-2', $this->attribute_from_html( $html, 'carousel-items-list', 'data-arrows-style' ) );
 	}
 
+	public function test_shortcodes_keep_inline_style() {
+		$helper = \Tainacan\Theme_Helper::get_instance();
+		$args   = array(
+			'collection_id' => (string) $this->collection->get_id(),
+			'style'         => 'margin-top: 20px',
+		);
+
+		$this->assertSame( 'margin-top: 20px', $this->attribute_from_html( $helper->items_carousel_shortcode( $args ), 'carousel-items-list', 'style' ) );
+		$this->assertSame( 'margin-top: 20px', $this->attribute_from_html( $helper->dynamic_items_list_shortcode( $args ), 'dynamic-items-list', 'style' ) );
+	}
+
 	public function test_shortcodes_honour_crop_images_to_square() {
 		$helper = \Tainacan\Theme_Helper::get_instance();
 		$base   = array( 'collection_id' => (string) $this->collection->get_id() );
