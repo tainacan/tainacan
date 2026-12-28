@@ -256,6 +256,9 @@
                         {{ $i18n.getHelperMessage('items', '_thumbnail_id') }}
                     </p>
                 </div>
+                <p class="help">
+                    {{ $i18n.get('info_item_submission_thumbnail_public') }}
+                </p>
                 <div 
                         v-if="!hideFileModalButton || !hideTextModalButton || !hideLinkModalButton"
                         class="section-toggle">
