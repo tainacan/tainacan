@@ -410,6 +410,19 @@ function handleUITweakButtons() {
                 delete currentUserPrefs['is_fullscreen'];
                 tainacan_user.prefs = JSON.stringify( currentUserPrefs );
 
+                // Update the page before the request, like the collapser does: if the request fails,
+                // the next change on this page still saves this value.
+                document.body.classList.toggle( 'tainacan-pages-container--fullscreen', wordpressNavigation === 'none' );
+                document.body.classList.toggle( 'tainacan-pages-container--toolbar-only', wordpressNavigation === 'toolbar' );
+
+                if ( showSettingsLink ) {
+                    showSettingsLink.click();
+                }
+
+                document.dispatchEvent( new CustomEvent( 'tainacan_fullscreen_mode_change', {
+                    detail: { isFullscreen: wordpressNavigation === 'none' }
+                } ) );
+
                 fetch( tainacan_user.wp_api_url + 'users/me', {
                     method: 'POST',
                     headers: {
@@ -424,17 +437,6 @@ function handleUITweakButtons() {
                         throw new Error( 'Network response was not ok' );
                     }
                     return response.json();
-                }).then( () => {
-                    document.body.classList.toggle( 'tainacan-pages-container--fullscreen', wordpressNavigation === 'none' );
-                    document.body.classList.toggle( 'tainacan-pages-container--toolbar-only', wordpressNavigation === 'toolbar' );
-
-                    if ( showSettingsLink ) {
-                        showSettingsLink.click();
-                    }
-
-                    document.dispatchEvent( new CustomEvent( 'tainacan_fullscreen_mode_change', {
-                        detail: { isFullscreen: wordpressNavigation === 'none' }
-                    } ) );
                 }).catch( error => {
                     console.error( 'Request to /users/me failed. Maybe you\'re not logged in.', error );
                 } );

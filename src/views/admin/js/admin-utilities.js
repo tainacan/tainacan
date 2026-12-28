@@ -175,16 +175,27 @@ UserPrefsPlugin.install = function (app) {
             'map_view_mode_selected_geocoordinate_metadatum': 0
         },
         changedPrefs: {},
+        // tainacan_user.prefs as an object, or undefined when it is empty, invalid or not a plain object.
+        parseUserPrefs() {
+            try {
+                const prefs = JSON.parse(tainacan_user.prefs);
+                return prefs && typeof prefs === 'object' && !Array.isArray(prefs) ? prefs : undefined;
+            } catch {
+                return undefined;
+            }
+        },
         init() {
-            if (tainacan_user.prefs == undefined || tainacan_user.prefs == '') {
+            const currentPrefs = this.parseUserPrefs();
+
+            if (currentPrefs) {
+                this.tainacanPrefs = currentPrefs;
+                this.savedPrefs = JSON.stringify(this.tainacanPrefs);
+            } else {
                 this.savedPrefs = JSON.stringify(this.tainacanPrefs);
 
                 if (tainacan_user.nonce) {
                     this.flush();
                 }
-            } else {
-                this.tainacanPrefs = tainacan_user.prefs ? JSON.parse(tainacan_user.prefs) : {};
-                this.savedPrefs = JSON.stringify(this.tainacanPrefs);
             }
         },
         get(key) {
@@ -208,7 +219,7 @@ UserPrefsPlugin.install = function (app) {
 
             // The navigation menu script saves this same user meta and keeps its latest value in tainacan_user.prefs.
             // Only the keys changed here go over it, otherwise each script would bring back old values of the other.
-            const currentPrefs = tainacan_user.prefs ? JSON.parse(tainacan_user.prefs) : this.tainacanPrefs;
+            const currentPrefs = this.parseUserPrefs() || this.tainacanPrefs;
             const serialized = JSON.stringify({ ...currentPrefs, ...this.changedPrefs });
             tainacan_user.prefs = serialized;
             this.changedPrefs = {};
