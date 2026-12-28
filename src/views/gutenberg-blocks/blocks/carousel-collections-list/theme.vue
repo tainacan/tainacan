@@ -245,7 +245,7 @@ export default {
                     nextEl: '#' + self.blockId + '-next',
                     prevEl: '#' + self.blockId + '-prev',
                 },
-                breakpoints: !isNaN(self.maxCollectionsPerScreen) ? {
+                breakpoints: (isNaN(self.maxCollectionsPerScreen) || self.maxCollectionsPerScreen == 6) ? {
                     498:  { slidesPerView: self.showCollectionThumbnail ? 1 : 1, spaceBetween: spaceBetween },
                     768:  { slidesPerView: self.showCollectionThumbnail ? 2 : 1, spaceBetween: spaceBetween },
                     1024: { slidesPerView: self.showCollectionThumbnail ? 3 : 2, spaceBetween: spaceBetween },
