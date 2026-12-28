@@ -214,6 +214,13 @@
 
                     if (this.metadatumType === 'Tainacan\\Metadata_Types\\Relationship') {
 
+                        // The value may come from the URL, so only a numeric item ID is accepted
+                        if (!/^[1-9]\d*$/.test(metadata.value)) {
+                            this.label = '';
+                            this.selected = '';
+                            return;
+                        }
+
                         let endpoint = '/items/' + metadata.value + '?fetch_only=title,thumbnail';
 
                         tainacanApi.get(endpoint)
