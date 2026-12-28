@@ -2232,4 +2232,133 @@ class Metadata extends Repository {
 		}
 	}
 
+	/**
+	 * Whether the current user may match or sort items by this metadatum's values.
+	 *
+	 * False when the metadatum cannot be read, when it sits in a private section
+	 * of the given collection, or when a compound parent fails the same checks.
+	 * A parent cycle is treated as unreadable. A section that belongs to another
+	 * collection is ignored, because repository metadata can carry sections from
+	 * several collections and the list is scoped to one of them.
+	 *
+	 * Callers still decide which keys that are not a metadatum they accept.
+	 *
+	 * @param Entities\Metadatum       $metadatum  Metadatum.
+	 * @param Entities\Collection|null $collection Collection the list belongs to, when known.
+	 * @return bool
+	 */
+	public function current_user_can_query_values( $metadatum, $collection = null ) {
+		if ( ! $metadatum instanceof Entities\Metadatum ) {
+			return false;
+		}
+
+		return $this->can_query_values( $metadatum, $collection, array() );
+	}
+
+	/**
+	 * Remove a sort that still names metadata just dropped from the query.
+	 *
+	 * Sorting by meta_value, whether orderby is the string or orderby[meta_value]=ASC,
+	 * would otherwise keep ordering items by the private value. One remaining column
+	 * is written back as a string, which is the form Items::fetch() reads the direction from.
+	 *
+	 * @param array $args         Query arguments, after the rejected key was removed.
+	 * @param mixed $rejected_key Meta key that was removed.
+	 * @return array
+	 */
+	public function drop_rejected_metadata_orderby( array $args, $rejected_key ) {
+		if ( ! isset( $args['orderby'] ) ) {
+			return $args;
+		}
+
+		$blocked = array( 'meta_value', 'meta_value_num' );
+		if ( is_scalar( $rejected_key ) && '' !== (string) $rejected_key ) {
+			$blocked[] = (string) $rejected_key;
+		}
+
+		if ( is_string( $args['orderby'] ) ) {
+			if ( in_array( $args['orderby'], $blocked, true ) ) {
+				unset( $args['orderby'] );
+			}
+			return $args;
+		}
+
+		if ( ! is_array( $args['orderby'] ) ) {
+			unset( $args['orderby'] );
+			return $args;
+		}
+
+		foreach ( array_keys( $args['orderby'] ) as $column ) {
+			if ( in_array( (string) $column, $blocked, true ) ) {
+				unset( $args['orderby'][ $column ] );
+			}
+		}
+
+		if ( array() === $args['orderby'] ) {
+			unset( $args['orderby'] );
+			return $args;
+		}
+
+		if ( 1 === count( $args['orderby'] ) ) {
+			foreach ( $args['orderby'] as $column => $direction ) {
+				$args['orderby'] = (string) $column;
+				if ( is_string( $direction ) && in_array( strtoupper( $direction ), array( 'ASC', 'DESC' ), true ) ) {
+					$args['order'] = strtoupper( $direction );
+				}
+				break;
+			}
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Walk the metadatum, its sections and its compound parents.
+	 *
+	 * @param Entities\Metadatum       $metadatum  Metadatum.
+	 * @param Entities\Collection|null $collection Collection the list belongs to, when known.
+	 * @param array<int,bool>          $seen       Metadatum ids already visited, to break a parent cycle.
+	 * @return bool
+	 */
+	private function can_query_values( $metadatum, $collection, $seen ) {
+		$id = (int) $metadatum->get_id();
+		if ( isset( $seen[ $id ] ) ) {
+			return false;
+		}
+		$seen[ $id ] = true;
+
+		if ( ! $metadatum->can_read() ) {
+			return false;
+		}
+
+		$section_ids = array_map( 'intval', array_filter( (array) $metadatum->get_metadata_section_id(), 'is_numeric' ) );
+		if ( $section_ids ) {
+			_prime_post_caches( $section_ids, false, false );
+		}
+		foreach ( $section_ids as $section_id ) {
+			$section = \Tainacan\Repositories\Metadata_Sections::get_instance()->fetch( $section_id );
+			if ( ! $section instanceof Entities\Metadata_Section ) {
+				continue;
+			}
+			if ( $collection instanceof Entities\Collection && (int) $section->get_collection_id() !== (int) $collection->get_id() ) {
+				continue;
+			}
+			if ( ! $section->can_read() ) {
+				return false;
+			}
+		}
+
+		$parent_id = (int) $metadatum->get_parent();
+		if ( $parent_id < 1 ) {
+			return true;
+		}
+
+		$parent = $this->fetch( $parent_id );
+		if ( ! $parent instanceof Entities\Metadatum ) {
+			return true;
+		}
+
+		return $this->can_query_values( $parent, $collection, $seen );
+	}
+
 }
