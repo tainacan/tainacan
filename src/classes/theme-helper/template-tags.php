@@ -1467,7 +1467,6 @@ function tainacan_get_the_mime_type_icon($mime_type, $image_size = 'medium') {
  	*     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
  	*     @type string  $collection_background_color	Color of the collection header background
  	*     @type string  $collection_text_color			Color of the collection header text
- 	*     @type string  $tainacan_api_root				Path of the Tainacan api root (to make the items request)
  	*     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
  	*     @type string  $class_name						Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
  * @return void  The HTML div to be used for rendering the items carousel vue component
@@ -1502,7 +1501,6 @@ function tainacan_the_items_carousel($args = []) {
 	 *     @type bool    $hide_name						Should the name of the terms be displayed?
 	 *     @type string  $image_size					term image size. Defaults to 'tainacan-medium'
 	 *     @type bool	 $variable_terms_width			Should the carousel terms be only as large as their natural width?
-	 *     @type string  $tainacan_api_root				Path of the Tainacan api root (to make the terms request)
 	 *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the terms)
 	 *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-terms-list
  * @return string  The HTML div to be used for rendering the terms carousel vue component

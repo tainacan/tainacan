@@ -136,6 +136,7 @@
 import { nextTick } from 'vue';
 import axios from 'axios';
 import qs from 'qs';
+import tainacanApi from '../../js/axios.js';
 import Swiper from 'swiper';
 import { Autoplay, Navigation, A11y } from 'swiper/modules';
 
@@ -157,7 +158,6 @@ export default {
         arrowsStyle: String,
         imageSize: String,
         showCollectionThumbnail: Boolean,
-        tainacanApiRoot: String,
         tainacanBaseUrl: String
     },
     data() {
@@ -169,22 +169,14 @@ export default {
             isLoadingCollection: false,
             localMaxCollectionsNumber: undefined,
             localOrder: undefined,
-            tainacanAxios: undefined,
             paged: undefined,
             totalCollections: 0,
-            apiRoot: '',
             errorMessage: 'No collections found.',
             swiper: {}
         }
     },
     created() {
-        this.apiRoot = (tainacan_blocks && tainacan_blocks.root && !this.tainacanApiRoot) ? tainacan_blocks.root : this.tainacanApiRoot;
-            
-        this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
-        if (tainacan_blocks && tainacan_blocks.nonce)
-            this.tainacanAxios.defaults.headers.common['X-WP-Nonce'] = tainacan_blocks.nonce;
-        
-            this.fetchCollections();
+        this.fetchCollections();
     },
     beforeUnmount() {
         if (typeof this.swiper.destroy == 'function')
@@ -209,7 +201,7 @@ export default {
             
             let endpoint = '/collections?'+ qs.stringify({ postin: this.selectedCollections, perpage: this.selectedCollections.length, fetch_preview_image_items: this.showCollectionThumbnail ? 0 : 3 }) + '&order=ASC&orderby=post__in&fetch_only=name,url,thumbnail';
 
-            this.tainacanAxios.get(endpoint, { cancelToken: this.collectionsRequestSource.token })
+            tainacanApi.get(endpoint, { cancelToken: this.collectionsRequestSource.token })
                 .then(response => {
 
                     for (let collection of response.data) {

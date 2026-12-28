@@ -2143,7 +2143,6 @@ class Theme_Helper {
          *     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
          *     @type string  $collection_background_color	Color of the collection header background
          *     @type string  $collection_text_color			Color of the collection header text
-         *     @type string  $tainacan_api_root				Path of the Tainacan api root (to make the items request)
          *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
          *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
 	 * @return string  The HTML div to be used for rendering the items carousel vue component
@@ -2169,7 +2168,6 @@ class Theme_Helper {
 			'show_collection_label' => false,
 			'collection_background_color' => '#373839',
 			'collection_text_color' => '#ffffff',
-			'tainacan_api_root' => '',
 			'tainacan_base_url' => '',
 			'class_name' => ''
 		);
@@ -2231,7 +2229,6 @@ class Theme_Helper {
 				'data-max-items-per-screen' => true,
 				'data-space-between-items' => true,
 				'data-space-around-carousel' => true,
-				'data-tainacan-api-root' => true,
 				'data-variable-items-width' => true
 			]
 		];
@@ -2259,7 +2256,6 @@ class Theme_Helper {
          *     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
          *     @type string  $collection_background_color	Color of the collection header background
          *     @type string  $collection_text_color			Color of the collection header text
-         *     @type string  $tainacan_api_root				Path of the Tainacan api root (to make the items request)
          *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
          *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
          *     @type string  $mosaic_height					Height of the panel in the 'mosaic' layout
@@ -2288,7 +2284,6 @@ class Theme_Helper {
 			'show_collection_label' => false,
 			'collection_background_color' => '#373839',
 			'collection_text_color' => '#ffffff',
-			'tainacan_api_root' => '',
 			'tainacan_base_url' => '',
 			'class_name' => '',
 			'mosaic_height' => 280,
@@ -2346,7 +2341,6 @@ class Theme_Helper {
                 'data-order-by' => true,
                 'data-order-by-meta-key' => true,
                 'data-tainacan-view-mode' => true,
-                'data-tainacan-api-root' => true,
                 'id' => true,
 				'class' => true,
 				'style' => true
@@ -3430,7 +3424,6 @@ class Theme_Helper {
          *     @type bool    $hide_name						Should the name of the terms be displayed?
          *     @type string  $image_size					term image size. Defaults to 'tainacan-medium'
 		 *     @type bool	 $variable_terms_width			Should the carousel terms be only as large as their natural width?
-		 *     @type string  $tainacan_api_root				Path of the Tainacan api root (to make the terms request)
          *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the terms)
          *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-terms-list
 	 * @return string  The HTML div to be used for rendering the terms carousel vue component
@@ -3454,7 +3447,6 @@ class Theme_Helper {
 				? 'tainacan-medium-full'
 				: 'tainacan-medium',
 			'variable_terms_width' => false,
-			'tainacan_api_root' => '',
 			'tainacan_base_url' => '',
 			'class_name' => ''
 		);
@@ -3511,7 +3503,6 @@ class Theme_Helper {
 				'data-max-terms-per-screen' => true,
 				'data-space-between-terms' => true,
 				'data-space-around-carousel' => true,
-				'data-tainacan-api-root' => true,
 				'data-show-term-thumbnail' => true,
 				'data-space-between-terms' => true,
 				'data-space-around-carousel' => true
