@@ -54,7 +54,12 @@ classDiagram
         -submission_item_metadata(item_metadata, request)
         -submission_process_terms(value, taxonomy)
         -submission_rollback_new_terms()
+        -remove_submitted_attachment_references(item)
+        -get_submission_thumbnail_from_document(item)
         +submission_item(request)
+        -get_submission_thumbnail_mimes()
+        -submission_upload_matches_type(file, mimes)
+        -submission_thumbnail_is_image(file)
         +submission_item_finish(request)
         +submission_item_permissions_check(request)
         -submission_item_check_recaptcha(request)
@@ -575,6 +580,47 @@ private submission_rollback_new_terms(): mixed
 
 ***
 
+### remove_submitted_attachment_references
+
+Drops references to existing attachments from a submitted item.
+
+```php
+private remove_submitted_attachment_references(\Tainacan\Entities\Item $item): void
+```
+
+Anonymous users can submit items, so an attachment may only come from a
+file uploaded in the finish step, never from an ID in the request. This
+works on the entity, not on the request keys, because Entity::set() calls
+the setters by name and PHP method names are case-insensitive.
+
+**Parameters:**
+
+| Parameter | Type                        | Description                  |
+|-----------|-----------------------------|------------------------------|
+| `$item`   | **\Tainacan\Entities\Item** | Item built from the request. |
+
+***
+
+### get_submission_thumbnail_from_document
+
+Gets a submission's thumbnail from its document.
+
+```php
+private get_submission_thumbnail_from_document(\Tainacan\Entities\Item $item): array{0: int|null, 1: bool}
+```
+
+**Parameters:**
+
+| Parameter | Type                        | Description      |
+|-----------|-----------------------------|------------------|
+| `$item`   | **\Tainacan\Entities\Item** | Submission item. |
+
+**Return Value:**
+
+Thumbnail ID, and whether this call created the attachment.
+
+***
+
 ### submission_item
 
 ```php
@@ -586,6 +632,52 @@ public submission_item(mixed $request): mixed
 | Parameter  | Type      | Description |
 |------------|-----------|-------------|
 | `$request` | **mixed** |             |
+
+***
+
+### get_submission_thumbnail_mimes
+
+Image MIME types accepted as a submission thumbnail.
+
+```php
+private get_submission_thumbnail_mimes(): array
+```
+
+SVG is left out even when a site allows it, because a thumbnail is rendered
+as an image and SVG can carry script.
+
+***
+
+### submission_upload_matches_type
+
+Whether an uploaded file's contents match an allowed extension.
+
+```php
+private submission_upload_matches_type(array $file, array|null $mimes = null): bool
+```
+
+**Parameters:**
+
+| Parameter | Type            | Description                                                             |
+|-----------|-----------------|-------------------------------------------------------------------------|
+| `$file`   | **array**       | One $_FILES-style entry.                                                |
+| `$mimes`  | **array\|null** | Allowed MIME types keyed by extension regex, or null for the site list. |
+
+***
+
+### submission_thumbnail_is_image
+
+Whether a submission thumbnail is a real image of an allowed type.
+
+```php
+private submission_thumbnail_is_image(array $file): bool
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description              |
+|-----------|-----------|--------------------------|
+| `$file`   | **array** | One $_FILES-style entry. |
 
 ***
 
