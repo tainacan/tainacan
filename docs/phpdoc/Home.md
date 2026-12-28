@@ -178,7 +178,6 @@ classDiagram
     Pages <|-- Roles_Editor
     Pages <|-- Settings
     Pages <|-- System_Check
-    Private_Files ..> Media
     Private_Files ..> Theme_Helper
     Search_Engine ..> Media
     Settings ..> Gutenberg_Blocks

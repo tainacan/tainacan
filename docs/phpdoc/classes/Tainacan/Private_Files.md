@@ -16,6 +16,7 @@ classDiagram
     direction TB
     class Private_Files {
         +dir_separator : string
+        -fixed_upload_item_id : int
         #init()
         +pre_tainacan_upload(blob, filename, post_id)
         +post_tainacan_upload(attach_id, attach_data, post_id)
@@ -23,7 +24,9 @@ classDiagram
         +post_upload(fileinfo)
         +get_items_uploads_folder()
         +get_private_folder_prefix()
+        +with_fixed_upload_item(item_id, upload)
         +change_upload_dir(path)
+        +$get_file_response_headers(file)
         +template_redirect()
         +image_get_intermediate_size(data, post_id, size)
         +wp_get_attachment_url(url, post_id)
@@ -42,6 +45,18 @@ Directory separator for file paths.
 ```php
 public string $dir_separator
 ```
+
+***
+
+### fixed_upload_item_id
+
+Upload destination fixed by the server, or null when there is none.
+
+```php
+private int|null $fixed_upload_item_id
+```
+
+Holds an item ID, or 0 for the default WordPress uploads folder.
 
 ***
 
@@ -158,6 +173,32 @@ The folder prefix
 
 ***
 
+### with_fixed_upload_item
+
+Runs an upload with its destination fixed by the server.
+
+```php
+public with_fixed_upload_item(int $item_id, callable $upload): mixed
+```
+
+change_upload_dir() normally reads the item from the post_id or post
+request parameters. An endpoint open to anonymous users must not let the
+request choose the folder, because a file meant for a draft item could
+be stored in a public one.
+
+**Parameters:**
+
+| Parameter  | Type         | Description                                                             |
+|------------|--------------|-------------------------------------------------------------------------|
+| `$item_id` | **int**      | Item that owns the file, or 0 for the default WordPress uploads folder. |
+| `$upload`  | **callable** | Function that does the upload.                                          |
+
+**Return Value:**
+
+The return value of $upload.
+
+***
+
 ### change_upload_dir
 
 Change the upload directory for items attachments and documents
@@ -181,17 +222,39 @@ tainacan-items/$collection_id/_x_$item_id ($item_id is a private item)
 
 ***
 
-### template_redirect
+### get_file_response_headers
 
-Handles 404 returns looking for attachments inside the tainacan items uploads folder
+Headers that describe a private file by its extension, never by its contents.
+
+```php
+public static get_file_response_headers(string $file): array
+```
+
+A type sniffed from the contents would send a file holding HTML as
+text/html whatever its name. The type comes from the extension instead,
+the browser is told not to sniff, and only images (not SVG), audio,
+video and PDF are shown inline. Every other file is downloaded. Except
+for PDF, which browsers cannot display in a sandboxed document, the
+response is sandboxed so it cannot run scripts on the site's origin.
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter | Type       | Description                    |
+|-----------|------------|--------------------------------|
+| `$file`   | **string** | Path to the file being served. |
+
+**Return Value:**
+
+Header values keyed by header name.
+
+***
+
+### template_redirect
 
 ```php
 public template_redirect(): mixed
 ```
-
-When looking for a file that does not exists, it checks for relative prefixed folders.
-If it finds the file, it then checks to see if current user have permission to see this file, based on
-the permission he/she have to read the related item.
 
 ***
 

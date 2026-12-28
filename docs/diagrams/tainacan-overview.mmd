@@ -114,7 +114,6 @@ classDiagram
     class exposers_Exposers_Handler { }
     Private_Files ..> entities_Collection
     Private_Files ..> entities_Item
-    Private_Files ..> media_helper_Media
     Private_Files ..> repositories_Items
     Private_Files ..> theme_helper_Theme_Helper
     Roles ..> entities_Collection
@@ -195,6 +194,7 @@ classDiagram
     api_endpoints_REST_Item_Metadata_Controller ..> repositories_Item_Metadata
     api_endpoints_REST_Item_Metadata_Controller ..> repositories_Items
     api_endpoints_REST_Item_Metadata_Controller ..> repositories_Metadata
+    api_endpoints_REST_Items_Controller ..> Private_Files
     api_endpoints_REST_Items_Controller ..> entities_Collection
     api_endpoints_REST_Items_Controller ..> entities_Item
     api_endpoints_REST_Items_Controller ..> entities_Item_Metadata_Entity
