@@ -233,7 +233,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			unset( $args['meta_compare'] );
 			// A plain list has nothing to strip. A meta_value sort with no key has no column.
 			if ( $this->orderby_names_meta_value( $args ) ) {
-				return $this->drop_sort_by_rejected_meta_key( $args, '' );
+				return \Tainacan\Repositories\Metadata::get_instance()->drop_rejected_metadata_orderby( $args, '' );
 			}
 			return $args;
 		}
@@ -250,12 +250,12 @@ abstract class REST_Controller extends \WP_REST_Controller {
 		if ( $has_meta_key && ! $this->current_user_may_query_meta_key( $args['meta_key'], $collection ) ) {
 			$rejected_key = $args['meta_key'];
 			unset( $args['meta_key'], $args['meta_value'], $args['meta_value_num'], $args['meta_compare'] );
-			return $this->drop_sort_by_rejected_meta_key( $args, $rejected_key );
+			return \Tainacan\Repositories\Metadata::get_instance()->drop_rejected_metadata_orderby( $args, $rejected_key );
 		}
 
 		if ( ! $has_meta_key && ! $this->meta_query_has_keyed_clause( isset( $args['meta_query'] ) ? $args['meta_query'] : null ) ) {
 			unset( $args['meta_compare'] );
-			return $this->drop_sort_by_rejected_meta_key( $args, '' );
+			return \Tainacan\Repositories\Metadata::get_instance()->drop_rejected_metadata_orderby( $args, '' );
 		}
 
 		return $args;
@@ -425,7 +425,10 @@ abstract class REST_Controller extends \WP_REST_Controller {
 	/**
 	 * Whether every key in this meta_key may be queried by the current user.
 	 *
-	 * A named key that is not a metadatum stays queryable. A blank key does not.
+	 * The key is trimmed first, because WP_Meta_Query trims it before matching.
+	 * A key that is not an ASCII name and not a decimal id is refused: full-width
+	 * digits compare equal to the metadatum id in the database collation. A named
+	 * key that is not a metadatum stays queryable. A blank key does not.
 	 * An array of keys is allowed only when each of them is.
 	 *
 	 * @param mixed                              $key        Meta key from the request.
@@ -445,12 +448,17 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			return true;
 		}
 
-		if ( ! is_scalar( $key ) || '' === trim( (string) $key ) ) {
+		if ( ! is_scalar( $key ) ) {
 			return false;
 		}
 
-		if ( ! ctype_digit( (string) $key ) ) {
-			return true;
+		$key = trim( (string) $key );
+		if ( '' === $key ) {
+			return false;
+		}
+
+		if ( ! ctype_digit( $key ) ) {
+			return 1 === preg_match( '/^[a-z_][a-z0-9_-]*$/i', $key );
 		}
 
 		if ( \Tainacan\Entities\Metadatum::get_post_type() !== get_post_type( (int) $key ) ) {
@@ -462,110 +470,7 @@ abstract class REST_Controller extends \WP_REST_Controller {
 			return true;
 		}
 
-		return $this->current_user_can_read_metadatum_values( $metadatum, $collection, array() );
-	}
-
-	/**
-	 * Whether the current user may match or sort by this metadatum's values.
-	 *
-	 * @param \Tainacan\Entities\Metadatum       $metadatum  Metadatum.
-	 * @param \Tainacan\Entities\Collection|null $collection Collection the list belongs to, when known.
-	 * @param array<int,bool>                    $seen       Metadatum ids already visited, to break a parent cycle.
-	 * @return bool
-	 */
-	private function current_user_can_read_metadatum_values( $metadatum, $collection, $seen ) {
-		$id = (int) $metadatum->get_id();
-		if ( isset( $seen[ $id ] ) ) {
-			return false;
-		}
-		$seen[ $id ] = true;
-
-		if ( ! $metadatum->can_read() ) {
-			return false;
-		}
-
-		$section_ids = array_map( 'intval', array_filter( (array) $metadatum->get_metadata_section_id(), 'is_numeric' ) );
-		foreach ( $section_ids as $section_id ) {
-			$section = \Tainacan\Repositories\Metadata_Sections::get_instance()->fetch( $section_id );
-			if ( ! $section instanceof \Tainacan\Entities\Metadata_Section ) {
-				continue;
-			}
-			if ( $collection instanceof \Tainacan\Entities\Collection && (int) $section->get_collection_id() !== (int) $collection->get_id() ) {
-				continue;
-			}
-			if ( ! $section->can_read() ) {
-				return false;
-			}
-		}
-
-		$parent_id = (int) $metadatum->get_parent();
-		if ( $parent_id < 1 ) {
-			return true;
-		}
-
-		$parent = \Tainacan\Repositories\Metadata::get_instance()->fetch( $parent_id );
-		if ( ! $parent instanceof \Tainacan\Entities\Metadatum ) {
-			return true;
-		}
-
-		return $this->current_user_can_read_metadatum_values( $parent, $collection, $seen );
-	}
-
-	/**
-	 * Remove a sort that still names metadata just dropped from meta_key.
-	 *
-	 * Sorting by meta_value, whether orderby is the string or orderby[meta_value]=ASC,
-	 * would otherwise keep ordering items by the private value. One remaining column
-	 * is written back as a string, which is the form Items::fetch() reads the direction from.
-	 *
-	 * @param array $args         Query arguments, after the rejected key was removed.
-	 * @param mixed $rejected_key Meta key that was removed.
-	 * @return array
-	 */
-	private function drop_sort_by_rejected_meta_key( $args, $rejected_key ) {
-		if ( ! isset( $args['orderby'] ) ) {
-			return $args;
-		}
-
-		$blocked = array( 'meta_value', 'meta_value_num' );
-		if ( is_scalar( $rejected_key ) && '' !== (string) $rejected_key ) {
-			$blocked[] = (string) $rejected_key;
-		}
-
-		if ( is_string( $args['orderby'] ) ) {
-			if ( in_array( $args['orderby'], $blocked, true ) ) {
-				unset( $args['orderby'] );
-			}
-			return $args;
-		}
-
-		if ( ! is_array( $args['orderby'] ) ) {
-			unset( $args['orderby'] );
-			return $args;
-		}
-
-		foreach ( array_keys( $args['orderby'] ) as $column ) {
-			if ( in_array( (string) $column, $blocked, true ) ) {
-				unset( $args['orderby'][ $column ] );
-			}
-		}
-
-		if ( array() === $args['orderby'] ) {
-			unset( $args['orderby'] );
-			return $args;
-		}
-
-		if ( 1 === count( $args['orderby'] ) ) {
-			foreach ( $args['orderby'] as $column => $direction ) {
-				$args['orderby'] = (string) $column;
-				if ( is_string( $direction ) && in_array( strtoupper( $direction ), array( 'ASC', 'DESC' ), true ) ) {
-					$args['order'] = strtoupper( $direction );
-				}
-				break;
-			}
-		}
-
-		return $args;
+		return \Tainacan\Repositories\Metadata::get_instance()->current_user_can_query_values( $metadatum, $collection );
 	}
 
 	/**

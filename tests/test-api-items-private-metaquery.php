@@ -68,6 +68,11 @@ class TAINACAN_REST_Items_Private_Metaquery extends TAINACAN_UnitApiTestCase {
 	private $sort_meta;
 
 	/**
+	 * @var \Tainacan\Entities\Metadatum
+	 */
+	private $facet_meta;
+
+	/**
 	 * @var int Related item id stored in the private relationship.
 	 */
 	private $related_id;
@@ -160,6 +165,10 @@ class TAINACAN_REST_Items_Private_Metaquery extends TAINACAN_UnitApiTestCase {
 		$this->sort_meta = $this->create_text_metadatum( 'Private sort', array( 'status' => 'private' ) );
 		$this->set_text_value( $this->with_secret, $this->sort_meta, 'aaa' );
 		$this->set_text_value( $this->public_only, $this->sort_meta, 'zzz' );
+
+		$this->facet_meta = $this->create_text_metadatum( 'Public facet', array() );
+		$this->set_text_value( $this->with_secret, $this->facet_meta, 'facet-secret' );
+		$this->set_text_value( $this->public_only, $this->facet_meta, 'facet-public' );
 
 		add_post_meta( $this->with_secret->get_id(), 'internal_marker', 'only-the-secret-item' );
 	}
@@ -506,6 +515,66 @@ class TAINACAN_REST_Items_Private_Metaquery extends TAINACAN_UnitApiTestCase {
 	}
 
 	/**
+	 * WP_Meta_Query trims the key, and the database collation treats full-width
+	 * digits as the ASCII id. Neither spelling may skip the permission check.
+	 */
+	public function test_spaced_and_fullwidth_private_keys_do_not_filter() {
+		$both = array( 'Holds the secret', 'Public only' );
+		$id   = (string) $this->private_meta->get_id();
+
+		$this->assertEqualsCanonicalizing(
+			$both,
+			$this->titles( $this->clause( $this->fullwidth_digits( $id ), '=', 'secret-token' ), 0 ),
+			'A full-width private metadatum id still filtered the items list'
+		);
+		$this->assertEqualsCanonicalizing(
+			$both,
+			$this->titles(
+				array(
+					'metakey'   => $this->fullwidth_digits( $id ),
+					'metavalue' => 'secret-token',
+				),
+				0
+			),
+			'A full-width metakey still filtered the items list'
+		);
+		$this->assertSame(
+			array( 'Public only', 'Holds the secret' ),
+			$this->titles(
+				array(
+					'metakey' => $this->fullwidth_digits( (string) $this->sort_meta->get_id() ),
+					'orderby' => 'meta_value',
+					'order'   => 'ASC',
+				),
+				0
+			),
+			'A full-width metakey still sorted by the private value'
+		);
+
+		wp_set_current_user( 0 );
+		$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $this->shelf->get_id() . '/facets/' . $this->facet_meta->get_id() );
+		$request->set_query_params(
+			array(
+				'current_query' => array(
+					'metaquery' => array(
+						array(
+							'key'   => ' ' . $id,
+							'value' => 'secret-token',
+						),
+					),
+				),
+			)
+		);
+		$response = $this->server->dispatch( $request );
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$this->assertEqualsCanonicalizing(
+			array( 'facet-secret', 'facet-public' ),
+			array_column( $response->get_data()['values'], 'value' ),
+			'A private metadatum id with surrounding spaces still narrowed the facet'
+		);
+	}
+
+	/**
 	 * The single-clause form (metaquery[key]=) is the same leak as metaquery[0][key].
 	 */
 	public function test_single_clause_metaquery_on_private_metadata_is_ignored() {
@@ -533,6 +602,20 @@ class TAINACAN_REST_Items_Private_Metaquery extends TAINACAN_UnitApiTestCase {
 			'an anonymous visitor' => 0,
 			'a subscriber'         => $this->factory()->user->create( array( 'role' => 'subscriber' ) ),
 		);
+	}
+
+	/**
+	 * The same decimal id written with full-width digits.
+	 *
+	 * @param string $id Decimal id.
+	 * @return string
+	 */
+	private function fullwidth_digits( $id ) {
+		$fullwidth = '';
+		foreach ( str_split( (string) $id ) as $digit ) {
+			$fullwidth .= html_entity_decode( '&#' . ( 65296 + (int) $digit ) . ';', ENT_NOQUOTES, 'UTF-8' );
+		}
+		return $fullwidth;
 	}
 
 	/**

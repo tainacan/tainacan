@@ -1806,72 +1806,7 @@ class Theme_Helper {
 		if ( ! isset( $args['metakey'] ) || ! $this->navigation_metadatum_is_queryable( $args['metakey'], $collection ) ) {
 			$rejected_key = isset( $args['metakey'] ) ? $args['metakey'] : '';
 			unset( $args['metakey'], $args['metavalue'], $args['metavaluenum'], $args['metacompare'] );
-			$args = $this->drop_rejected_metadata_orderby( $args, $rejected_key );
-		}
-
-		return $args;
-	}
-
-	/**
-	 * Remove a sort that still names metadata this visitor may not query.
-	 *
-	 * The faceted search sends orderby as the string meta_value or
-	 * meta_value_num. orderby[meta_value_num]=ASC arrives as an array, and a
-	 * string comparison leaves it in place. parse_fetch_args() passes that
-	 * array to array_key_exists(), which throws on PHP 8, and the same array
-	 * would be copied onto the next URL. The key is already gone, so this
-	 * does not filter by the private field. It must not sort by it either.
-	 *
-	 * One column left over is written back as a string. Items::fetch() reads
-	 * the direction from `order`, and parse_fetch_args() cannot map an array.
-	 * Several columns are left untouched: that is the same array orderby this
-	 * helper already forwarded for a key the visitor may read.
-	 *
-	 * @param array $args         List arguments, after the rejected key was removed.
-	 * @param mixed $rejected_key Metakey that was removed, or an empty string.
-	 * @return array
-	 */
-	private function drop_rejected_metadata_orderby( array $args, $rejected_key ) {
-		if ( ! isset( $args['orderby'] ) ) {
-			return $args;
-		}
-
-		$blocked = array( 'meta_value', 'meta_value_num' );
-		if ( is_scalar( $rejected_key ) && '' !== (string) $rejected_key ) {
-			$blocked[] = (string) $rejected_key;
-		}
-
-		if ( is_string( $args['orderby'] ) ) {
-			if ( in_array( $args['orderby'], $blocked, true ) ) {
-				unset( $args['orderby'] );
-			}
-			return $args;
-		}
-
-		if ( ! is_array( $args['orderby'] ) ) {
-			unset( $args['orderby'] );
-			return $args;
-		}
-
-		foreach ( array_keys( $args['orderby'] ) as $column ) {
-			if ( in_array( (string) $column, $blocked, true ) ) {
-				unset( $args['orderby'][ $column ] );
-			}
-		}
-
-		if ( array() === $args['orderby'] ) {
-			unset( $args['orderby'] );
-			return $args;
-		}
-
-		if ( 1 === count( $args['orderby'] ) ) {
-			foreach ( $args['orderby'] as $column => $direction ) {
-				$args['orderby'] = (string) $column;
-				if ( is_string( $direction ) && in_array( strtoupper( $direction ), array( 'ASC', 'DESC' ), true ) ) {
-					$args['order'] = strtoupper( $direction );
-				}
-				break;
-			}
+			$args = \Tainacan\Repositories\Metadata::get_instance()->drop_rejected_metadata_orderby( $args, $rejected_key );
 		}
 
 		return $args;
@@ -1970,28 +1905,8 @@ class Theme_Helper {
 		$metadatum = Entities\Metadatum::get_post_type() === get_post_type( (int) $key )
 			? \Tainacan\Repositories\Metadata::get_instance()->fetch( (int) $key )
 			: null;
-		$ok = $metadatum instanceof Entities\Metadatum && $metadatum->can_read();
-
-		if ( $ok ) {
-			$section_ids = array_map( 'intval', array_filter( (array) $metadatum->get_metadata_section_id(), 'is_numeric' ) );
-			_prime_post_caches( $section_ids, false, false );
-			foreach ( $section_ids as $section_id ) {
-				$section = \Tainacan\Repositories\Metadata_Sections::get_instance()->fetch( $section_id );
-				if ( ! $section instanceof Entities\Metadata_Section ) {
-					continue;
-				}
-				if ( $collection instanceof Entities\Collection && (int) $section->get_collection_id() !== (int) $collection->get_id() ) {
-					continue;
-				}
-				if ( ! $section->can_read() ) {
-					$ok = false;
-					break;
-				}
-			}
-		}
-		if ( $ok && (int) $metadatum->get_parent() > 0 ) {
-			$ok = $this->navigation_metadatum_is_queryable( (int) $metadatum->get_parent(), $collection );
-		}
+		$ok = $metadatum instanceof Entities\Metadatum
+			&& \Tainacan\Repositories\Metadata::get_instance()->current_user_can_query_values( $metadatum, $collection );
 
 		$this->navigation_metadatum_memo[ $memo_key ] = $ok;
 		return $ok;
