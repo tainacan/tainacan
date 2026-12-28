@@ -41,7 +41,6 @@ export default (element) => {
                             imageSize: getDataAttribute(block, 'image-size', 'tainacan-medium'),
                             hideName: getDataAttribute(block, 'hide-name', 'false') == 'true',
                             showCollectionThumbnail: getDataAttribute(block, 'show-collection-thumbnail', 'false') == 'true',
-                            tainacanApiRoot: getDataAttribute(block, 'tainacan-api-root'),
                         });
                     }
                 });

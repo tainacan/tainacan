@@ -45,9 +45,7 @@ export default (element) => {
                             imageSize: getDataAttribute(block, 'image-size', 'tainacan-medium'),
                             linkTermFacetsToTermPage: getDataAttribute(block, 'link-term-facets-to-term-page', true) == 'true',
                             maxFacetsNumber: Number(getDataAttribute(block, 'max-facets-number', 12)),
-                            maxColumnsCount: Number(getDataAttribute(block, 'max-columns-count', 5)),
-                            tainacanApiRoot: getDataAttribute(block, 'tainacan-api-root'),
-                            tainacanSiteUrl: getDataAttribute(block, 'tainacan-site-url')
+                            maxColumnsCount: Number(getDataAttribute(block, 'max-columns-count', 5))
                         });
                     }
                 });

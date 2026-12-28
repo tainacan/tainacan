@@ -171,6 +171,7 @@
 <script>
 import axios from 'axios';
 import qs from 'qs';
+import tainacanApi from '../../js/axios.js';
 import debounce from 'lodash/debounce.js';
 
 export default {
@@ -194,8 +195,6 @@ export default {
         gridMargin: Number,
         maxFacetsNumber: Number,
         maxColumnsCount: Number,
-        tainacanApiRoot: String,
-        tainacanSiteUrl: String,
         imageSize: String
     },
     data() {
@@ -210,10 +209,8 @@ export default {
             isLoadingCollection: false,
             localMaxFacetsNumber: undefined,
             localOrder: undefined,
-            tainacanAxios: undefined,
             offset: undefined,
             totalFacets: 0,
-            apiRoot: '',
             lastTerm: undefined,
             localParentTermId: ''
         }
@@ -227,13 +224,6 @@ export default {
         }
     },
     created() {
-        this.apiRoot = (tainacan_blocks && tainacan_blocks.root && !this.tainacanApiRoot) ? tainacan_blocks.root : this.tainacanApiRoot;
-            
-        this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
-        
-        if (tainacan_blocks && tainacan_blocks.nonce)
-            this.tainacanAxios.defaults.headers.common['X-WP-Nonce'] = tainacan_blocks.nonce;
-
         this.offset = 0;
         this.localParentTermId = this.parentTermId;
         this.fetchFacets();
@@ -323,20 +313,20 @@ export default {
 
             endpoint = endpoint.split('?')[0] + '?' + qs.stringify(queryObject);
             
-            this.tainacanAxios.get(endpoint, { cancelToken: this.facetsRequestSource.token })
+            tainacanApi.get(endpoint, { cancelToken: this.facetsRequestSource.token })
                 .then(response => {
                     
                     if (this.isMetadatumTypeTaxonomy) {
                         for (let facet of response.data.values) {
                             this.facets.push(Object.assign({ 
-                                term_url: facet.entity && facet.entity.url ? facet.entity.url : this.tainacanSiteUrl + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value,
-                                url: this.tainacanSiteUrl + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value
+                                term_url: facet.entity && facet.entity.url ? facet.entity.url : tainacan_blocks.home_url + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value,
+                                url: tainacan_blocks.home_url + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value
                             }, facet));
                         }
                     } else {
                         for (let facet of response.data.values) {
                             this.facets.push(Object.assign({ 
-                                url: this.tainacanSiteUrl + '/' + this.collectionSlug + '/?metaquery[0][key]=' + this.metadatumId + '&metaquery[0][value]=' + facet.value
+                                url: tainacan_blocks.home_url + '/' + this.collectionSlug + '/?metaquery[0][key]=' + this.metadatumId + '&metaquery[0][value]=' + facet.value
                             }, facet));
                         }
                     }
@@ -389,14 +379,14 @@ export default {
             queryObject['parent'] = parentTermId
             endpoint = endpoint.split('?')[0] + '?' + qs.stringify(queryObject);
             
-            this.tainacanAxios.get(endpoint, { cancelToken: this.facetsRequestSource.token })
+            tainacanApi.get(endpoint, { cancelToken: this.facetsRequestSource.token })
                 .then(response => {
                     let childFacets = [];
                     
                     for (let facet of response.data.values) {
                         childFacets.push(Object.assign({ 
-                            term_url: facet.entity && facet.entity.url ? facet.entity.url : this.tainacanSiteUrl + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value,
-                            url: this.tainacanSiteUrl + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value
+                            term_url: facet.entity && facet.entity.url ? facet.entity.url : tainacan_blocks.home_url + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value,
+                            url: tainacan_blocks.home_url + '/' + this.collectionSlug + '/?taxquery[0][compare]=IN&taxquery[0][taxonomy]=' + facet.taxonomy + '&taxquery[0][terms][0]=' + facet.value
                         }, facet));
                     }
 

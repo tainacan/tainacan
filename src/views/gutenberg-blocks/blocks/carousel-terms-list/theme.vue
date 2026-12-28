@@ -142,6 +142,7 @@
 import { nextTick } from 'vue';
 import axios from 'axios';
 import qs from 'qs';
+import tainacanApi from '../../js/axios.js';
 import Swiper from 'swiper';
 import { Autoplay, Navigation, A11y } from 'swiper/modules';
 
@@ -163,7 +164,6 @@ export default {
         arrowsStyle: String,
         imageSize: String,
         showTermThumbnail: Boolean,
-        tainacanApiRoot: String,
         taxonomyId: String,
         variableTermsWidth: Boolean
     },
@@ -176,22 +176,13 @@ export default {
             isLoadingTerm: false,
             localMaxTermsNumber: undefined,
             localOrder: undefined,
-            tainacanAxios: undefined,
             paged: undefined,
             totalTerms: 0,
             swiper: {},
-            apiRoot: '',
             errorMessage: 'No terms found.'
         }
     },
     created() {
-        
-        this.apiRoot = (tainacan_blocks && tainacan_blocks.root && !this.tainacanApiRoot) ? tainacan_blocks.root : this.tainacanApiRoot;
-            
-        this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
-        if (tainacan_blocks && tainacan_blocks.nonce)
-            this.tainacanAxios.defaults.headers.common['X-WP-Nonce'] = tainacan_blocks.nonce;
-            
         this.fetchTerms();
     },
     beforeUnmount() {
@@ -217,7 +208,7 @@ export default {
 
             const endpoint = '/taxonomy/' + this.taxonomyId + '/terms/?' + qs.stringify({ hideempty: 0, include: this.selectedTerms, fetch_preview_image_items: this.showTermThumbnail ? 0 : 3 }) + '&order=asc';
 
-            this.tainacanAxios.get(endpoint, { cancelToken: this.termsRequestSource.token })
+            tainacanApi.get(endpoint, { cancelToken: this.termsRequestSource.token })
                 .then(response => {
 
                     for (let term of response.data) {
