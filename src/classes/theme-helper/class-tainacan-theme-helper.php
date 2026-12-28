@@ -2119,36 +2119,7 @@ class Theme_Helper {
 
 		return add_query_arg( urlencode_deep( $query ), $permalink );
 	}
-	
-	/**
-	 * Returns the div used by Vue to render the Carousel of Related Items
-	 *
-	 * @param array $args {
-		 *     Optional. Array of arguments.
-		 *     @type string  $collection_id					The Collection ID
-		 *     @type string  $search_URL					A query string to fetch items from, if load strategy is 'search'
-         *     @type array   $selected_items				An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'
-         *     @type string  $load_strategy					Either 'search' or 'selection', to determine how items will be fetch
-         *     @type integer $max_items_number				Maximum number of items to be fetch
-         *     @type integer $max_tems_per_screen			Maximum columns of items to be displayed on a row of the carousel
-         *     @type string  $arrows_position				How the arrows will be positioned regarding the carousel ('around', 'left', 'right')
-         *     @type bool    $large_arrows					Should large arrows be displayed?
-         *     @type bool    $auto_play						Should the Caroulsel start automatically to slide?
-         *     @type integer $auto_play_speed				The time in s to translate to the next slide automatically 
-         *     @type bool    $loop_slides					Should slides loop when reached the end of the Carousel?
-         *     @type bool    $hide_title					Should the title of the items be displayed?
-         *     @type string  $image_size					Item image size. Defaults to 'tainacan-medium'
-		 *     @type bool	 $variable_items_width			Should the carousel items be only as large as their natural width?
-		 *     @type bool    $show_collection_header		Should it display a small version of the collection header?
-         *     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
-         *     @type string  $collection_background_color	Color of the collection header background
-         *     @type string  $collection_text_color			Color of the collection header text
-         *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
-         *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
-	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
-	 *
-	 * @return string  The HTML div to be used for rendering the items carousel vue component
-	 */
+
 	/**
 	 * Public shortcode for the items carousel.
 	 *
@@ -2177,7 +2148,8 @@ class Theme_Helper {
 				'auto_play_speed'              => 3,
 				'loop_slides'                  => false,
 				'hide_title'                   => false,
-				'image_size'                   => 'tainacan-medium',
+				'crop_images_to_square'        => '',
+				'image_size'                   => '',
 				'variable_items_width'         => false,
 				'show_collection_header'       => false,
 				'show_collection_label'        => false,
@@ -2215,7 +2187,35 @@ class Theme_Helper {
 
 		return $this->get_tainacan_items_carousel( $this->sanitize_public_items_list_atts( $args ) );
 	}
-
+	
+	/**
+	 * Returns the div used by Vue to render the Carousel of Related Items
+	 *
+	 * @param array $args {
+		 *     Optional. Array of arguments.
+		 *     @type string  $collection_id					The Collection ID
+		 *     @type string  $search_URL					A query string to fetch items from, if load strategy is 'search'
+         *     @type array   $selected_items				An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'
+         *     @type string  $load_strategy					Either 'search' or 'selection', to determine how items will be fetch
+         *     @type integer $max_items_number				Maximum number of items to be fetch
+         *     @type integer $max_tems_per_screen			Maximum columns of items to be displayed on a row of the carousel
+         *     @type string  $arrows_position				How the arrows will be positioned regarding the carousel ('around', 'left', 'right')
+         *     @type bool    $large_arrows					Should large arrows be displayed?
+         *     @type bool    $auto_play						Should the Caroulsel start automatically to slide?
+         *     @type integer $auto_play_speed				The time in s to translate to the next slide automatically 
+         *     @type bool    $loop_slides					Should slides loop when reached the end of the Carousel?
+         *     @type bool    $hide_title					Should the title of the items be displayed?
+         *     @type string  $image_size					Item image size. Defaults to 'tainacan-medium'
+		 *     @type bool	 $variable_items_width			Should the carousel items be only as large as their natural width?
+		 *     @type bool    $show_collection_header		Should it display a small version of the collection header?
+         *     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
+         *     @type string  $collection_background_color	Color of the collection header background
+         *     @type string  $collection_text_color			Color of the collection header text
+         *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
+	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
+	 *
+	 * @return string  The HTML div to be used for rendering the items carousel vue component
+	 */
 	public function get_tainacan_items_carousel($args = []) {
 		if (!is_array($args))
 			return __('There are missing parameters for Tainacan Items Carousel shortcode', 'tainacan');
@@ -2297,38 +2297,6 @@ class Theme_Helper {
 	} 
 
 	/**
-	 * Returns the div used by Vue to render the Dynamic List of Related Items
-	 *
-	 * @param array $args {
-		 *     Optional. Array of arguments.
-		 *     @type string  $collection_id					The Collection ID
-		 *     @type string  $search_URL					A query string to fetch items from, if load strategy is 'search'
-         *     @type array   $selected_items				An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'
-         *     @type string  $load_strategy					Either 'search' or 'selection', to determine how items will be fetch
-         *     @type integer $max_items_number				Maximum number of items to be fetch
-         *     @type integer $max_columns_count				Maximum columns cound (used by grid and list layouts)
-         *     @type integer $grid_margin					Margin around items in every layout
-         *     @type string  $show_name						Show the item title
-         *     @type string  $show_image					Show the item thumbnail
-         *     @type string  $layout						Either 'grid', 'list' or 'mosaic'
-         *     @type string  $image_size					Item image size. Defaults to 'tainacan-medium'
-         *     @type bool    $show_collection_header		Should it display a small version of the collection header?
-         *     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
-         *     @type string  $collection_background_color	Color of the collection header background
-         *     @type string  $collection_text_color			Color of the collection header text
-         *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
-         *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
-         *     @type string  $mosaic_height					Height of the panel in the 'mosaic' layout
-         *     @type string  $mosaic_density				
-         *     @type string  $mosaic_grid_rows				
-         *     @type string  $mosaic_grid_columns			
-         *     @type string  $mosaic_item_focal_point_x		
-         *     @type string  $mosaic_item_focal_point_y		
-	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
-	 *
-	 * @return string  The HTML div to be used for rendering the items list vue component
-	 */
-	/**
 	 * Public shortcode for the dynamic items list.
 	 *
 	 * Author-supplied attributes cannot use the parent strategy or raw item
@@ -2354,7 +2322,8 @@ class Theme_Helper {
 				'show_name'                    => true,
 				'show_image'                   => true,
 				'layout'                       => 'grid',
-				'image_size'                   => 'tainacan-medium',
+				'crop_images_to_square'        => '',
+				'image_size'                   => '',
 				'show_search_bar'              => false,
 				'show_collection_header'       => false,
 				'show_collection_label'        => false,
@@ -2382,6 +2351,37 @@ class Theme_Helper {
 		return $this->get_tainacan_dynamic_items_list( $this->sanitize_public_items_list_atts( $atts ) );
 	}
 
+	/**
+	 * Returns the div used by Vue to render the Dynamic List of Related Items
+	 *
+	 * @param array $args {
+		 *     Optional. Array of arguments.
+		 *     @type string  $collection_id					The Collection ID
+		 *     @type string  $search_URL					A query string to fetch items from, if load strategy is 'search'
+         *     @type array   $selected_items				An array of item IDs to fetch items from, if load strategy is 'selection' and an array of items, if the load strategy is 'parent'
+         *     @type string  $load_strategy					Either 'search' or 'selection', to determine how items will be fetch
+         *     @type integer $max_items_number				Maximum number of items to be fetch
+         *     @type integer $max_columns_count				Maximum columns cound (used by grid and list layouts)
+         *     @type integer $grid_margin					Margin around items in every layout
+         *     @type string  $show_name						Show the item title
+         *     @type string  $show_image					Show the item thumbnail
+         *     @type string  $layout						Either 'grid', 'list' or 'mosaic'
+         *     @type string  $image_size					Item image size. Defaults to 'tainacan-medium'
+         *     @type bool    $show_collection_header		Should it display a small version of the collection header?
+         *     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
+         *     @type string  $collection_background_color	Color of the collection header background
+         *     @type string  $collection_text_color			Color of the collection header text
+         *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
+         *     @type string  $mosaic_height					Height of the panel in the 'mosaic' layout
+         *     @type string  $mosaic_density				
+         *     @type string  $mosaic_grid_rows				
+         *     @type string  $mosaic_grid_columns			
+         *     @type string  $mosaic_item_focal_point_x		
+         *     @type string  $mosaic_item_focal_point_y		
+	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
+	 *
+	 * @return string  The HTML div to be used for rendering the items list vue component
+	 */
 	public function get_tainacan_dynamic_items_list($args = []) {
 		if (!is_array($args))
 			return __('There are missing parameters for Tainacan Items Block/shortcode', 'tainacan');
@@ -4485,7 +4485,14 @@ class Theme_Helper {
 
 		unset( $atts['tainacan_api_root'], $atts['tainacan_base_url'] );
 
-		return $atts;
+		// Every key reaches the markup as a data attribute, and the blocks only apply their own
+		// defaults when the attribute is missing, not when it is empty.
+		return array_filter(
+			$atts,
+			function ( $value ) {
+				return null !== $value && '' !== $value;
+			}
+		);
 	}
 
 	/**

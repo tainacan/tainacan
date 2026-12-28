@@ -61,6 +61,22 @@ class Test_Dynamic_Items_List_Parent_Xss extends TAINACAN_UnitTestCase {
 	}
 
 	/**
+	 * @param string $html
+	 * @param string $module
+	 * @param string $name
+	 * @return bool
+	 */
+	private function html_has_attribute( $html, $module, $name ) {
+		$processor = new \WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag() ) {
+			if ( $module === $processor->get_attribute( 'data-module' ) ) {
+				return null !== $processor->get_attribute( $name );
+			}
+		}
+		$this->fail( 'Mount div was not rendered for ' . $module );
+	}
+
+	/**
 	 * @return array<string, mixed>
 	 */
 	private function forged_item() {
@@ -205,5 +221,53 @@ class Test_Dynamic_Items_List_Parent_Xss extends TAINACAN_UnitTestCase {
 
 		$this->assertNotSame( '', $first );
 		$this->assertNotSame( $first, $second );
+	}
+
+	public function test_bare_carousel_shortcode_leaves_block_defaults_to_the_front_end() {
+		$html = \Tainacan\Theme_Helper::get_instance()->items_carousel_shortcode(
+			array( 'collection_id' => (string) $this->collection->get_id() )
+		);
+
+		foreach ( array( 'data-space-between-items', 'data-space-around-carousel', 'data-arrows-style' ) as $name ) {
+			$this->assertFalse( $this->html_has_attribute( $html, 'carousel-items-list', $name ), $name );
+		}
+	}
+
+	public function test_bare_dynamic_items_list_shortcode_leaves_block_defaults_to_the_front_end() {
+		$html = \Tainacan\Theme_Helper::get_instance()->dynamic_items_list_shortcode(
+			array( 'collection_id' => (string) $this->collection->get_id() )
+		);
+
+		foreach ( array( 'data-tainacan-view-mode', 'data-order', 'data-order-by', 'data-order-by-meta-key' ) as $name ) {
+			$this->assertFalse( $this->html_has_attribute( $html, 'dynamic-items-list', $name ), $name );
+		}
+	}
+
+	public function test_shortcodes_keep_author_spacing_and_arrow_style() {
+		$html = \Tainacan\Theme_Helper::get_instance()->items_carousel_shortcode(
+			array(
+				'collection_id'       => (string) $this->collection->get_id(),
+				'space_between_items' => '16',
+				'arrows_style'        => 'type-2',
+			)
+		);
+
+		$this->assertSame( '16', $this->attribute_from_html( $html, 'carousel-items-list', 'data-space-between-items' ) );
+		$this->assertSame( 'type-2', $this->attribute_from_html( $html, 'carousel-items-list', 'data-arrows-style' ) );
+	}
+
+	public function test_shortcodes_honour_crop_images_to_square() {
+		$helper = \Tainacan\Theme_Helper::get_instance();
+		$base   = array( 'collection_id' => (string) $this->collection->get_id() );
+
+		$this->assertSame( 'tainacan-medium', $this->attribute_from_html( $helper->items_carousel_shortcode( $base ), 'carousel-items-list', 'data-image-size' ) );
+		$this->assertSame( 'tainacan-medium', $this->attribute_from_html( $helper->dynamic_items_list_shortcode( $base ), 'dynamic-items-list', 'data-image-size' ) );
+
+		$uncropped = $base + array( 'crop_images_to_square' => '0' );
+		$this->assertSame( 'tainacan-medium-full', $this->attribute_from_html( $helper->items_carousel_shortcode( $uncropped ), 'carousel-items-list', 'data-image-size' ) );
+		$this->assertSame( 'tainacan-medium-full', $this->attribute_from_html( $helper->dynamic_items_list_shortcode( $uncropped ), 'dynamic-items-list', 'data-image-size' ) );
+
+		$explicit = $uncropped + array( 'image_size' => 'large' );
+		$this->assertSame( 'large', $this->attribute_from_html( $helper->items_carousel_shortcode( $explicit ), 'carousel-items-list', 'data-image-size' ) );
 	}
 }
