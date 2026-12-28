@@ -405,6 +405,16 @@
                                             false-value="no">
                                         {{ $i18n.getHelperTitle('collections', 'item_enable_document_content_editing') }}
                                     </b-checkbox>
+                                    <b-checkbox
+                                            v-if="textualSearchFieldsAreConfigurable"
+                                            v-model="form.item_include_document_content_in_textual_search"
+                                            true-value="yes"
+                                            false-value="no">
+                                        {{ $i18n.getHelperTitle('collections', 'item_include_document_content_in_textual_search') }}
+                                        <help-button
+                                                :title="$i18n.getHelperTitle('collections', 'item_include_document_content_in_textual_search')"
+                                                :message="$i18n.getHelperMessage('collections', 'item_include_document_content_in_textual_search')" />
+                                    </b-checkbox>
                                 </div>
                             </b-field>
 
@@ -1206,6 +1216,7 @@ export default {
                 item_enable_metadata_collapses: 'yes',
                 item_enable_metadata_enumeration: 'yes',
                 item_enable_document_content_editing: 'yes',
+                item_include_document_content_in_textual_search: 'yes',
                 collection_taxonomies: []
             },
             thumbnail: {},
@@ -1255,6 +1266,15 @@ export default {
         },
         hasSomeDocumentTypeEnabled() {
             return Object.values(this.form.item_enabled_document_types).some((aDocumentType) => aDocumentType.enabled === 'yes');
+        },
+        textualSearchFieldsAreConfigurable() {
+            const engineOn = tainacan_plugin.enable_default_search_engine === true
+                || tainacan_plugin.enable_default_search_engine === '1'
+                || tainacan_plugin.enable_default_search_engine === 1;
+            const elasticpressOn = tainacan_plugin.wp_elasticpress === true
+                || tainacan_plugin.wp_elasticpress === '1'
+                || tainacan_plugin.wp_elasticpress === 1;
+            return engineOn || elasticpressOn;
         },
         ...mapGetters('metadata', {
             'metadata': 'getMetadata'
@@ -1372,6 +1392,7 @@ export default {
                 this.form.item_enable_metadata_collapses = this.collection.item_enable_metadata_collapses;
                 this.form.item_enable_metadata_enumeration = this.collection.item_enable_metadata_enumeration;
                 this.form.item_enable_document_content_editing = this.collection.item_enable_document_content_editing;
+                this.form.item_include_document_content_in_textual_search = this.collection.item_include_document_content_in_textual_search === 'no' ? 'no' : 'yes';
                 this.form.collection_taxonomies = this.collection.collection_taxonomies;
 
                 // Generates CoverPage from current cover_page_id info
@@ -1491,6 +1512,7 @@ export default {
                 item_enable_metadata_collapses: this.form.item_enable_metadata_collapses,
                 item_enable_metadata_enumeration: this.form.item_enable_metadata_enumeration,
                 item_enable_document_content_editing: this.form.item_enable_document_content_editing,
+                item_include_document_content_in_textual_search: this.form.item_include_document_content_in_textual_search === 'no' ? 'no' : 'yes',
             };
             this.fillExtraFormData(data);
 
@@ -1536,6 +1558,7 @@ export default {
                     this.form.item_enable_metadata_collapses = this.collection.item_enable_metadata_collapses;
                     this.form.item_enable_metadata_enumeration = this.collection.item_enable_metadata_enumeration;
                     this.form.item_enable_document_content_editing = this.collection.item_enable_document_content_editing;
+                    this.form.item_include_document_content_in_textual_search = this.collection.item_include_document_content_in_textual_search === 'no' ? 'no' : 'yes';
                     
                     this.isLoading = false;
                     this.formErrorMessage = '';
@@ -1616,6 +1639,7 @@ export default {
                 this.form.item_enable_metadata_collapses = this.collection.item_enable_metadata_collapses;
                 this.form.item_enable_metadata_enumeration = this.collection.item_enable_metadata_enumeration;
                 this.form.item_enable_document_content_editing = this.collection.item_enable_document_content_editing;
+                this.form.item_include_document_content_in_textual_search = this.collection.item_include_document_content_in_textual_search === 'no' ? 'no' : 'yes';
 
                 // Pre-fill status with publish to incentivate it
                 this.form.status = 'publish';

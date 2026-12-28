@@ -217,6 +217,16 @@ class Metadata extends Repository {
 				'description' => __( 'Offer this metadata by default on advanced search, offer it but not by default, or never offer it.', 'tainacan' ),
 				'default'     => 'yes'
 			],
+			'include_in_textual_search' => [
+				'map'         => 'meta',
+				'title'       => __( 'Include in textual search', 'tainacan' ),
+				'type'        => 'string',
+				'validation'  => v::stringType()->in( [ 'yes', 'no' ] ),
+				'enum'        => [ 'yes', 'no' ],
+				'description' => __( 'Match this field when someone types a textual search. Filters, advanced search and sorting stay the same.', 'tainacan' ),
+				'on_error'    => __( 'Value should be yes or no', 'tainacan' ),
+				'default'     => 'yes'
+			],
 			'semantic_uri'          => [
 				'map'         => 'meta',
 				'title'       => __( 'The semantic metadatum description URI', 'tainacan' ),

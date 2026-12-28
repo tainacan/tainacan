@@ -26,6 +26,7 @@ class Metadatum extends Entity {
 		$display,
 		$html_formatting,
 		$allow_advanced_search,
+		$include_in_textual_search,
 		$cardinality,
 		$collection_key,
 		$default_value,
@@ -102,6 +103,34 @@ class Metadatum extends Entity {
 	 */
 	function set_allow_advanced_search( $allow_advanced_search ){
 		$this->set_mapped_property('allow_advanced_search', $allow_advanced_search);
+	}
+
+	/**
+	 * Whether this metadatum takes part in the textual search.
+	 *
+	 * Missing values count as included, so existing metadata keep matching.
+	 *
+	 * @return string 'yes' or 'no'
+	 */
+	function get_include_in_textual_search() {
+		return 'no' === $this->get_mapped_property( 'include_in_textual_search' ) ? 'no' : 'yes';
+	}
+
+	/**
+	 * @param string $include_in_textual_search 'yes' to match this metadatum in textual search, 'no' to leave it out.
+	 * @return void
+	 */
+	function set_include_in_textual_search( $include_in_textual_search ) {
+		$this->set_mapped_property( 'include_in_textual_search', $include_in_textual_search );
+	}
+
+	/**
+	 * Whether textual search should read this metadatum.
+	 *
+	 * @return bool
+	 */
+	function includes_in_textual_search() {
+		return 'no' !== $this->get_include_in_textual_search();
 	}
 
 	/**

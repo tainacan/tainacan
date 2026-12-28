@@ -81,6 +81,11 @@ class Elastic_Press_lte4 {
 				unset( $formatted_args['query']['bool']['should'] );
 			}
 
+			$formatted_args = \Tainacan\Integrations\Elastic_Press::restrict_formatted_query_to_collections(
+				$formatted_args,
+				\Tainacan\Integrations\Elastic_Press::current_textual_search_configuration()
+			);
+
 			/**
 			 * @TODO
 			 * Elasticsearch is not good a substring matches similar to SQL like.
@@ -197,42 +202,11 @@ class Elastic_Press_lte4 {
 		$Tainacan_Filters = \Tainacan\Repositories\Filters::get_instance();
 		
 		if (is_array($args['post_type']) && isset($args['s']) && !empty($args['s'])) {
-		
-			$meta_ids = [];
-			$taxonomies = [];
-		
-			foreach ( $args['post_type'] as $cpt ) {
-			
-				$col = $Tainacan_Collections->fetch_by_db_identifier($cpt);
-				
-				$taxonomies = array_merge( $taxonomies, get_object_taxonomies($cpt) );
-				
-				if ($col) {
-					
-					$metadata = $Tainacan_Metadata->fetch_by_collection($col, ['posts_per_page' => -1]);
-
-					foreach ($metadata as $meta) {
-						$meta_ids[] = $meta->get_id();
-					}
-				}
-
-			}
-			
-			$search_fields = [
-				'post_title',
-				'post_content',
-				'post_excerpt'
-			];
-			
-			if (!empty($meta_ids)) {
-				$search_fields['meta'] = array_unique($meta_ids);
-			}
-			if (!empty($taxonomies)) {
-				$search_fields['taxonomies'] = array_unique($taxonomies);
-			}
-			
-			$args['search_fields'] = $search_fields;
-		
+			$configuration = \Tainacan\Integrations\Elastic_Press::textual_search_configuration( $args['post_type'] );
+			\Tainacan\Integrations\Elastic_Press::set_textual_search_configuration( $configuration );
+			$args['search_fields'] = $configuration['search_fields'];
+		} else {
+			\Tainacan\Integrations\Elastic_Press::set_textual_search_configuration( null );
 		}
 		
 		if ( is_array($args['post_type']) ) {

@@ -580,6 +580,16 @@ class Collections extends Repository {
 				'on_error'    => __( 'Value should be yes or no', 'tainacan' ),
 				'enum'  => [ 'yes', 'no' ],
 				'validation'  => v::stringType()->in( [ 'yes', 'no' ] ),
+			],
+			'item_include_document_content_in_textual_search' => [
+				'map'         => 'meta',
+				'title'       => __( 'Include document content in textual search', 'tainacan' ),
+				'type'        => 'string',
+				'description' => __( 'Match the extracted document content, and the address of a URL document, when someone types a textual search.', 'tainacan' ),
+				'default'     => 'yes',
+				'on_error'    => __( 'Value should be yes or no', 'tainacan' ),
+				'enum'        => [ 'yes', 'no' ],
+				'validation'  => v::stringType()->in( [ 'yes', 'no' ] ),
 			]
 		] );
 	}

@@ -397,6 +397,27 @@
                         </b-field>
 
                         <b-field
+                                v-if="showsIncludeInTextualSearch"
+                                :type="formErrors['include_in_textual_search'] != undefined ? 'is-danger' : ''"
+                                :message="formErrors['include_in_textual_search'] != undefined ? formErrors['include_in_textual_search'] : ''"
+                                :addons="false">
+                            <label class="label is-inline">
+                                {{ $i18n.getHelperTitle('metadata', 'include_in_textual_search') }}
+                                <help-button
+                                        :title="$i18n.getHelperTitle('metadata', 'include_in_textual_search')"
+                                        :message="includeInTextualSearchHelp"
+                                        :extra-classes="isRepositoryLevel ? 'tainacan-repository-tooltip' : ''" />
+                            </label>
+                            <b-switch
+                                    v-model="form.include_in_textual_search"
+                                    size="is-small"
+                                    true-value="yes"
+                                    false-value="no"
+                                    name="include_in_textual_search"
+                                    @update:model-value="clearErrors('include_in_textual_search')" />
+                        </b-field>
+
+                        <b-field
                                 v-if="form.metadata_type_object.component != 'tainacan-geocoordinate' &&
                                     form.metadata_type_object.component != 'tainacan-compound' &&
                                     form.metadata_type_object.component != 'tainacan-relationship' &&
@@ -616,6 +637,28 @@
                 if (this.isCollectionKeyDisabled)
                     return this.$i18n.get('info_collection_key_disabled_by_multiple');
                 return '';
+            },
+            showsIncludeInTextualSearch() {
+                if (!this.textualSearchFieldsAreConfigurable || !this.form.metadata_type_object)
+                    return false;
+                if (this.form.metadata_type_object.related_mapped_prop === 'title')
+                    return false;
+                const hidden = ['tainacan-geocoordinate', 'tainacan-compound'];
+                return hidden.indexOf(this.form.metadata_type_object.component) < 0;
+            },
+            textualSearchFieldsAreConfigurable() {
+                const engineOn = tainacan_plugin.enable_default_search_engine === true
+                    || tainacan_plugin.enable_default_search_engine === '1'
+                    || tainacan_plugin.enable_default_search_engine === 1;
+                const elasticpressOn = tainacan_plugin.wp_elasticpress === true
+                    || tainacan_plugin.wp_elasticpress === '1'
+                    || tainacan_plugin.wp_elasticpress === 1;
+                return engineOn || elasticpressOn;
+            },
+            includeInTextualSearchHelp() {
+                if (this.form.metadata_type_object && this.form.metadata_type_object.component === 'tainacan-relationship')
+                    return this.$i18n.get('info_textual_search_relationship_off');
+                return this.$i18n.getHelperMessage('metadata', 'include_in_textual_search');
             }
         },
         watch: {
@@ -637,6 +680,9 @@
 
             if (!this.form.html_formatting)
                 this.form.html_formatting = 'inline';
+
+            if (this.form.include_in_textual_search !== 'no')
+                this.form.include_in_textual_search = 'yes';
 
             this.formErrors = this.form.formErrors != undefined ? this.form.formErrors : {};
             this.formErrorMessage = this.form.formErrors != undefined ? this.form.formErrorMessage : '';
@@ -706,6 +752,7 @@
                         formObj['allow_advanced_search'] = 'yes';
                     if ( formObj['description_bellow_name'] === undefined )
                         formObj['description_bellow_name'] = 'no';
+                    formObj['include_in_textual_search'] = this.form.include_in_textual_search === 'no' ? 'no' : 'yes';
 
                     let repository = formObj['repository_level'];
                     formObj['status'] = this.form.status;

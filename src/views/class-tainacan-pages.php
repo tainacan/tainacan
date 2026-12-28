@@ -338,6 +338,11 @@ abstract class Pages {
 			'registered_post_statuses' 	=> array_keys( get_post_stati() ),
 			'api_max_terms_batch'       => defined('TAINACAN_API_MAX_BATCH_TERMS') ? TAINACAN_API_MAX_BATCH_TERMS : 200,
 			'wp_elasticpress'    		=> \Tainacan\Integrations\Elastic_Press::get_instance()->is_active(),
+			'enable_default_search_engine' => (
+				defined( 'TAINACAN_DISABLE_DEFAULT_SEARCH_ENGINE' )
+					? true !== TAINACAN_DISABLE_DEFAULT_SEARCH_ENGINE
+					: (bool) get_option( 'tainacan_option_enable_default_search_engine', true )
+			),
 			'item_submission_captcha_site_key' => get_option("tnc_option_recaptch_site_key"),
 			'tainacan_enable_core_metadata_on_advanced_search' => (
 				!defined('TAINACAN_DISABLE_CORE_METADATA_ON_ADVANCED_SEARCH') || 

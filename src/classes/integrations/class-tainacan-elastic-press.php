@@ -36,6 +36,13 @@ class Elastic_Press {
 	 * @var string
 	 */
 	private $aggregation_type = 'items';
+
+	/**
+	 * Per-collection textual search fields for the query being formatted.
+	 *
+	 * @var array|null
+	 */
+	private static $textual_search_configuration = null;
 	
 	/**
 	 * Singleton instance
@@ -145,7 +152,8 @@ class Elastic_Press {
 			'_tnc_log',
 			'document_type',
 			'collection_id',
-			'has_thumbnail'
+			'has_thumbnail',
+			\Tainacan\Media::$content_index_meta,
 		];
 		
 		// Get all registered metadata IDs from Tainacan
@@ -246,6 +254,8 @@ class Elastic_Press {
 			$formatted_args['sort'] = $new_sort;
 		}
 		
+		$formatted_args = self::restrict_formatted_query_to_collections( $formatted_args, self::$textual_search_configuration );
+
 		return $formatted_args;
 	}
 
@@ -399,44 +409,10 @@ class Elastic_Press {
 		
 		// Handle search configuration for multiple post types
 		if (is_array($args['post_type']) && isset($args['s']) && !empty($args['s'])) {
-			$meta_ids = [];
-			$taxonomies = [];
-			
-			// Process each post type (collection)
-			foreach ($args['post_type'] as $cpt) {
-				$col = $Tainacan_Collections->fetch_by_db_identifier($cpt);
-				
-				// Get taxonomies for this post type
-				$taxonomies = array_merge($taxonomies, get_object_taxonomies($cpt));
-				
-				// Get metadata for this collection
-				if ($col) {
-					$metadata = $Tainacan_Metadata->fetch_by_collection($col, ['posts_per_page' => -1]);
-					
-					foreach ($metadata as $meta) {
-						$meta_ids[] = $meta->get_id();
-					}
-				}
-			}
-			
-			// Define search fields
-			$search_fields = [
-				'post_title',
-				'post_content',
-				'post_excerpt'
-			];
-			
-			// Add metadata fields to search
-			if (!empty($meta_ids)) {
-				$search_fields['meta'] = array_unique($meta_ids);
-			}
-			
-			// Add taxonomy fields to search
-			if (!empty($taxonomies)) {
-				$search_fields['taxonomies'] = array_unique($taxonomies);
-			}
-			
-			$args['search_fields'] = $search_fields;
+			self::$textual_search_configuration = self::textual_search_configuration( $args['post_type'] );
+			$args['search_fields'] = self::$textual_search_configuration['search_fields'];
+		} else {
+			self::$textual_search_configuration = null;
 		}
 		
 		// Process facets configuration
@@ -1275,5 +1251,261 @@ class Elastic_Press {
 		}
 		
 		return $formated_aggs;
+	}
+
+	/**
+	 * Remember the textual search fields of the query ElasticPress is about to format.
+	 *
+	 * @param array|null $configuration Result of textual_search_configuration(), or null.
+	 * @return void
+	 */
+	public static function set_textual_search_configuration( $configuration ) {
+		self::$textual_search_configuration = $configuration;
+	}
+
+	/**
+	 * Textual search fields remembered for the query being formatted.
+	 *
+	 * @return array|null
+	 */
+	public static function current_textual_search_configuration() {
+		return self::$textual_search_configuration;
+	}
+
+	/**
+	 * Search fields for the collections in a textual query.
+	 *
+	 * The union goes to ElasticPress. When collections disagree on title,
+	 * description, document content or a shared taxonomy, the formatted query
+	 * is later split so each collection keeps its own choice.
+	 *
+	 * @param string[] $post_types Item post types in the query.
+	 * @return array{search_fields: array, collections: array, rewrite: bool}
+	 */
+	public static function textual_search_configuration( $post_types ) {
+		$collections = \Tainacan\Repositories\Collections::get_instance();
+		$metadata_repository = \Tainacan\Repositories\Metadata::get_instance();
+		$taxonomies_repository = \Tainacan\Repositories\Taxonomies::get_instance();
+
+		$per_collection = array();
+		$meta_ids = array();
+		$taxonomies = array();
+		$include_title = false;
+		$include_content = false;
+
+		foreach ( (array) $post_types as $post_type ) {
+			$collection = $collections->fetch_by_db_identifier( $post_type );
+			$config = array(
+				'title'      => true,
+				'content'    => true,
+				'document'   => true,
+				'meta'       => array(),
+				'taxonomies' => array_values( get_object_taxonomies( $post_type ) ),
+			);
+
+			if ( $collection instanceof \Tainacan\Entities\Collection ) {
+				$config['document'] = $collection->includes_document_content_in_textual_search();
+
+				$taxonomy_on = array();
+				$taxonomy_off = array();
+				$metadata = $metadata_repository->fetch_by_collection( $collection, array( 'posts_per_page' => -1 ) );
+				foreach ( $metadata as $metadatum ) {
+					if ( ! $metadatum instanceof \Tainacan\Entities\Metadatum ) {
+						continue;
+					}
+					$type = $metadatum->get_metadata_type();
+					$takes_part = $metadatum->includes_in_textual_search();
+					if ( 'Tainacan\Metadata_Types\Core_Description' === $type && (string) $metadatum->get_collection_id() === (string) $collection->get_id() ) {
+						$config['content'] = $takes_part;
+					}
+					if ( 'Tainacan\Metadata_Types\Taxonomy' === $type ) {
+						$options = $metadatum->get_metadata_type_options();
+						if ( ! empty( $options['taxonomy_id'] ) ) {
+							$taxonomy = $taxonomies_repository->get_db_identifier_by_id( (int) $options['taxonomy_id'] );
+							if ( $takes_part ) {
+								$taxonomy_on[ $taxonomy ] = true;
+							} else {
+								$taxonomy_off[ $taxonomy ] = true;
+							}
+						}
+					}
+					if ( ! $takes_part ) {
+						continue;
+					}
+					$config['meta'][] = (string) $metadatum->get_id();
+				}
+				foreach ( $taxonomy_off as $taxonomy => $unused ) {
+					if ( empty( $taxonomy_on[ $taxonomy ] ) ) {
+						$config['taxonomies'] = array_values( array_diff( $config['taxonomies'], array( $taxonomy ) ) );
+					}
+				}
+				if ( $config['document'] ) {
+					$config['meta'][] = \Tainacan\Media::$content_index_meta;
+				}
+			}
+
+			$config['meta'] = array_values( array_unique( $config['meta'] ) );
+			$config['taxonomies'] = array_values( array_unique( $config['taxonomies'] ) );
+			$per_collection[ $post_type ] = $config;
+			$meta_ids = array_merge( $meta_ids, $config['meta'] );
+			$taxonomies = array_merge( $taxonomies, $config['taxonomies'] );
+			$include_title = $include_title || $config['title'];
+			$include_content = $include_content || $config['content'];
+		}
+
+		$search_fields = array( 'post_excerpt' );
+		if ( $include_title ) {
+			array_unshift( $search_fields, 'post_title' );
+		}
+		if ( $include_content ) {
+			$search_fields[] = 'post_content';
+		}
+		$meta_ids = array_values( array_unique( $meta_ids ) );
+		$taxonomies = array_values( array_unique( $taxonomies ) );
+		if ( ! empty( $meta_ids ) ) {
+			$search_fields['meta'] = $meta_ids;
+		}
+		if ( ! empty( $taxonomies ) ) {
+			$search_fields['taxonomies'] = $taxonomies;
+		}
+
+		return array(
+			'search_fields' => $search_fields,
+			'collections'   => $per_collection,
+			'rewrite'       => self::collections_disagree_on_shared_fields( $per_collection ),
+		);
+	}
+
+	/**
+	 * Whether a repository query mixes collections that disagree on a shared field.
+	 *
+	 * @param array $per_collection Post type => field configuration.
+	 * @return bool
+	 */
+	private static function collections_disagree_on_shared_fields( $per_collection ) {
+		if ( count( $per_collection ) < 2 ) {
+			return false;
+		}
+		$titles = array();
+		$contents = array();
+		$documents = array();
+		$taxonomy_states = array();
+		foreach ( $per_collection as $config ) {
+			$titles[ $config['title'] ? 'yes' : 'no' ] = true;
+			$contents[ $config['content'] ? 'yes' : 'no' ] = true;
+			$documents[ $config['document'] ? 'yes' : 'no' ] = true;
+			foreach ( $config['taxonomies'] as $taxonomy ) {
+				$taxonomy_states[ $taxonomy ]['on'] = true;
+			}
+		}
+		if ( count( $titles ) > 1 || count( $contents ) > 1 || count( $documents ) > 1 ) {
+			return true;
+		}
+		foreach ( $per_collection as $post_type => $config ) {
+			foreach ( get_object_taxonomies( $post_type ) as $taxonomy ) {
+				if ( ! empty( $taxonomy_states[ $taxonomy ]['on'] ) && ! in_array( $taxonomy, $config['taxonomies'], true ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Keep each collection's textual search choice in a mixed ElasticPress query.
+	 *
+	 * @param array      $formatted_args Formatted Elasticsearch query.
+	 * @param array|null $configuration  Result of textual_search_configuration().
+	 * @return array
+	 */
+	public static function restrict_formatted_query_to_collections( $formatted_args, $configuration ) {
+		if ( empty( $configuration['rewrite'] ) || empty( $configuration['collections'] ) || empty( $formatted_args['query'] ) ) {
+			return $formatted_args;
+		}
+
+		$should = array();
+		foreach ( $configuration['collections'] as $post_type => $config ) {
+			$query = $formatted_args['query'];
+			self::filter_search_fields_in_query( $query, $config );
+			$should[] = array(
+				'bool' => array(
+					'must'   => array( $query ),
+					'filter' => array(
+						array(
+							'term' => array(
+								'post_type.raw' => $post_type,
+							),
+						),
+					),
+				),
+			);
+		}
+
+		$formatted_args['query'] = array(
+			'bool' => array(
+				'should'               => $should,
+				'minimum_should_match' => 1,
+			),
+		);
+		return $formatted_args;
+	}
+
+	/**
+	 * Drop ElasticPress fields that one collection left out of textual search.
+	 *
+	 * @param array $node   Query fragment, updated in place.
+	 * @param array $config Field configuration for one collection.
+	 * @return void
+	 */
+	private static function filter_search_fields_in_query( &$node, $config ) {
+		if ( ! is_array( $node ) ) {
+			return;
+		}
+		if ( isset( $node['multi_match']['fields'] ) && is_array( $node['multi_match']['fields'] ) ) {
+			$fields = array();
+			foreach ( $node['multi_match']['fields'] as $field ) {
+				if ( self::elasticpress_field_is_allowed( $field, $config ) ) {
+					$fields[] = $field;
+				}
+			}
+			if ( empty( $fields ) ) {
+				$node = array( 'match_none' => new \stdClass() );
+				return;
+			}
+			$node['multi_match']['fields'] = $fields;
+		}
+		foreach ( $node as $key => $value ) {
+			if ( is_array( $value ) ) {
+				self::filter_search_fields_in_query( $node[ $key ], $config );
+			}
+		}
+	}
+
+	/**
+	 * Whether one ElasticPress field belongs to a collection's textual search.
+	 *
+	 * @param string $field Field name, possibly with a boost suffix.
+	 * @param array  $config Field configuration for one collection.
+	 * @return bool
+	 */
+	private static function elasticpress_field_is_allowed( $field, $config ) {
+		$name = preg_replace( '/\^.*$/', '', (string) $field );
+		if ( 'post_title' === $name || 0 === strpos( $name, 'post_title.' ) ) {
+			return ! empty( $config['title'] );
+		}
+		if ( 'post_content' === $name || 0 === strpos( $name, 'post_content.' ) ) {
+			return ! empty( $config['content'] );
+		}
+		if ( 0 === strpos( $name, 'meta.' ) ) {
+			$parts = explode( '.', $name );
+			$key = isset( $parts[1] ) ? $parts[1] : '';
+			return in_array( $key, $config['meta'], true );
+		}
+		if ( 0 === strpos( $name, 'terms.' ) ) {
+			$parts = explode( '.', $name );
+			$taxonomy = isset( $parts[1] ) ? $parts[1] : '';
+			return in_array( $taxonomy, $config['taxonomies'], true );
+		}
+		return true;
 	}
 }

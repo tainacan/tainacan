@@ -62,7 +62,8 @@ class Collection extends Entity {
 		$item_enable_metadata_searchbar,
 		$item_enable_metadata_collapses,
 		$item_enable_metadata_enumeration,
-		$item_enable_document_content_editing;
+		$item_enable_document_content_editing,
+		$item_include_document_content_in_textual_search;
 
 	/**
 	 * {@inheritDoc}
@@ -785,6 +786,26 @@ class Collection extends Entity {
 		return $this->get_mapped_property('item_enable_document_content_editing');
 	}
 
+	/**
+	 * Whether textual search reads document content and URL document addresses.
+	 *
+	 * Missing values count as included, so existing collections keep matching.
+	 *
+	 * @return string 'yes' or 'no'
+	 */
+	function get_item_include_document_content_in_textual_search() {
+		return 'no' === $this->get_mapped_property( 'item_include_document_content_in_textual_search' ) ? 'no' : 'yes';
+	}
+
+	/**
+	 * Whether textual search should read this collection's document content.
+	 *
+	 * @return bool
+	 */
+	function includes_document_content_in_textual_search() {
+		return 'no' !== $this->get_item_include_document_content_in_textual_search();
+	}
+
 	// Setters
 	/**
 	 * Set the collection name
@@ -1231,6 +1252,16 @@ class Collection extends Entity {
 	 */
 	function set_item_enable_document_content_editing( $value ) {
 		$this->set_mapped_property('item_enable_document_content_editing', $value);
+	}
+
+	/**
+	 * Include or leave out document content in textual search for this collection.
+	 *
+	 * @param string $value 'yes' to include, 'no' to leave out.
+	 * @return void
+	 */
+	function set_item_include_document_content_in_textual_search( $value ) {
+		$this->set_mapped_property( 'item_include_document_content_in_textual_search', $value );
 	}
 
 	/**

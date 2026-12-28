@@ -316,6 +316,7 @@ return apply_filters( 'tainacan-i18n', [
 	'label_document'                                 => __( 'Document', 'tainacan' ),
 	'label_document_empty'                           => __( 'Empty document', 'tainacan' ),
 	'label_document_content'                         => __( 'Document content', 'tainacan' ),
+	'info_textual_search_relationship_off'           => __( 'When this is off, the item will not be found by the related item title or description.', 'tainacan' ),
 	/* translators: Description shown in the document content modal, explaining that extracted text is used in search */
 	'info_document_content_index_description'        => __( 'Text extracted from the document to be used in search results.', 'tainacan' ),
 	'info_document_content_index_empty'              => __( 'No text has been extracted from this document yet.', 'tainacan' ),

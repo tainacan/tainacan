@@ -126,6 +126,27 @@ class Search_Engine {
 	private $taxonomy_post_types = [];
 
 	/**
+	 * Item post types whose title takes part in the textual search.
+	 *
+	 * @var string[]
+	 */
+	private $title_post_types = [];
+
+	/**
+	 * Item post types whose description takes part in the textual search.
+	 *
+	 * @var string[]
+	 */
+	private $content_post_types = [];
+
+	/**
+	 * Item post types whose document content and URL address take part in the textual search.
+	 *
+	 * @var string[]
+	 */
+	private $document_post_types = [];
+
+	/**
 	 * Whether this is a Tainacan-specific search.
 	 *
 	 * @since 0.1.0
@@ -277,6 +298,9 @@ class Search_Engine {
 		$this->metadata_post_types = [];
 		$this->relationship_post_types = [];
 		$this->taxonomy_post_types = [];
+		$this->title_post_types = [];
+		$this->content_post_types = [];
+		$this->document_post_types = [];
 		$this->is_tainacan_search = false;
 
 		if (!$this->query_instance->is_search() || empty($this->query_instance->query_vars['s']) ) {
@@ -302,14 +326,41 @@ class Search_Engine {
 			}
 			$this->searched_post_types[] = $pt;
 			$this->is_inner_query = true;
+			$collection_id = (int) $matches[1];
+			$collection = \Tainacan\Repositories\Collections::get_instance()->fetch( $collection_id );
 			$metadata = $this->omit_repository_metadata_in_private_sections(
-				$this->get_searchable_metadata( (int) $matches[1] ),
-				(int) $matches[1]
+				$this->get_searchable_metadata( $collection ),
+				$collection_id
 			);
-			foreach ( $this->get_searchable_taxonomies( $metadata ) as $taxonomy ) {
+			$this->title_post_types[] = $pt;
+			$description_included = true;
+			$textual_metadata = array();
+			foreach ( $metadata as $metadatum ) {
+				$type = $metadatum->get_metadata_type();
+				if ( 'Tainacan\Metadata_Types\Core_Title' === $type ) {
+					continue;
+				}
+				if ( 'Tainacan\Metadata_Types\Core_Description' === $type ) {
+					if ( (string) $metadatum->get_collection_id() === (string) $collection_id ) {
+						$description_included = $metadatum->includes_in_textual_search();
+					}
+					continue;
+				}
+				if ( ! $metadatum->includes_in_textual_search() ) {
+					continue;
+				}
+				$textual_metadata[] = $metadatum;
+			}
+			if ( $description_included ) {
+				$this->content_post_types[] = $pt;
+			}
+			if ( ! $collection instanceof \Tainacan\Entities\Collection || $collection->includes_document_content_in_textual_search() ) {
+				$this->document_post_types[] = $pt;
+			}
+			foreach ( $this->get_searchable_taxonomies( $textual_metadata ) as $taxonomy ) {
 				$this->allow_for_post_type( $this->taxonomy_post_types, $taxonomy, $pt );
 			}
-			foreach ( $metadata as $metadatum ) {
+			foreach ( $textual_metadata as $metadatum ) {
 				$metadatum_id = (int) $metadatum->get_id();
 				$this->allow_for_post_type( $this->metadata_post_types, $metadatum_id, $pt );
 				if ( 'Tainacan\Metadata_Types\Compound' === $metadatum->get_metadata_type() ) {
@@ -333,6 +384,12 @@ class Search_Engine {
 
 		$this->searched_post_types = array_values( array_unique( $this->searched_post_types ) );
 		sort( $this->searched_post_types );
+		$this->title_post_types = array_values( array_unique( $this->title_post_types ) );
+		sort( $this->title_post_types );
+		$this->content_post_types = array_values( array_unique( $this->content_post_types ) );
+		sort( $this->content_post_types );
+		$this->document_post_types = array_values( array_unique( $this->document_post_types ) );
+		sort( $this->document_post_types );
 		$this->is_tainacan_search = true;
 		$this->taxonomies = array_keys( $this->taxonomy_post_types );
 		$this->relationships = array_map( 'intval', array_keys( $this->relationship_post_types ) );
@@ -481,11 +538,10 @@ class Search_Engine {
 	 * control metadata (document type, thumbnail and collection), which fetch_by_collection()
 	 * leaves out unless asked.
 	 *
-	 * @param int $collection_id Collection being searched.
+	 * @param \Tainacan\Entities\Collection|null $collection Collection being searched.
 	 * @return \Tainacan\Entities\Metadatum[]
 	 */
-	private function get_searchable_metadata( $collection_id ) {
-		$collection = \Tainacan\Repositories\Collections::get_instance()->fetch( $collection_id );
+	private function get_searchable_metadata( $collection ) {
 		if ( ! $collection instanceof \Tainacan\Entities\Collection ) {
 			return [];
 		}
@@ -527,7 +583,7 @@ class Search_Engine {
 	 * Lists the taxonomies whose terms the current user may match through the search: those
 	 * used by Taxonomy metadata the user can read.
 	 *
-	 * @param \Tainacan\Entities\Metadatum[] $metadata Metadata the user can read.
+	 * @param \Tainacan\Entities\Metadatum[] $metadata Metadata that still take part in the textual search.
 	 * @return string[] Taxonomy db identifiers.
 	 */
 	private function get_searchable_taxonomies( $metadata ) {
@@ -547,6 +603,28 @@ class Search_Engine {
 		}
 
 		return $taxonomies;
+	}
+
+	/**
+	 * LIKE match on a post column, limited to the collections that still include it.
+	 *
+	 * @param string   $column     posts column. Caller-controlled.
+	 * @param string[] $post_types Item post types that still include the column.
+	 * @param string   $esc_term   Quoted LIKE pattern.
+	 * @return string SQL boolean expression, or an empty string when no collection includes it.
+	 */
+	private function post_field_like_sql( $column, $post_types, $esc_term ) {
+		global $wpdb;
+		if ( empty( $post_types ) ) {
+			return '';
+		}
+		$like = "$column LIKE {$esc_term}";
+		$types = array_values( array_unique( $post_types ) );
+		sort( $types );
+		if ( $types === $this->searched_post_types ) {
+			return $like;
+		}
+		return '(' . $like . " AND $wpdb->posts.post_type IN (" . $this->sql_string_list( $types ) . '))';
 	}
 
 	/**
@@ -632,9 +710,19 @@ class Search_Engine {
 		}
 
 		$esc_term = $this->like_pattern( $term );
-		$parts = array(
-			"($wpdb->posts.post_title LIKE {$esc_term} OR $wpdb->posts.post_content LIKE {$esc_term})",
-		);
+		$parts = array();
+		$title = $this->post_field_like_sql( "$wpdb->posts.post_title", $this->title_post_types, $esc_term );
+		$content = $this->post_field_like_sql( "$wpdb->posts.post_content", $this->content_post_types, $esc_term );
+		if ( '' !== $title && '' !== $content && $this->title_post_types === $this->searched_post_types && $this->content_post_types === $this->searched_post_types ) {
+			$parts[] = "($title OR $content)";
+		} else {
+			if ( '' !== $title ) {
+				$parts[] = $title;
+			}
+			if ( '' !== $content ) {
+				$parts[] = $content;
+			}
+		}
 
 		$related = $this->related_item_exists_sql( $esc_term );
 		if ( '' !== $related ) {
@@ -647,6 +735,9 @@ class Search_Engine {
 		$meta = $this->meta_exists_sql( $esc_term );
 		if ( '' !== $meta ) {
 			$parts[] = $meta;
+		}
+		if ( empty( $parts ) ) {
+			return '';
 		}
 
 		return '(' . implode( ' OR ', $parts ) . ')';
@@ -782,6 +873,9 @@ class Search_Engine {
 		}
 		global $wpdb;
 		$tax_where = $this->scoped_in_sql( 'ttax.taxonomy', $this->taxonomy_post_types );
+		if ( '' === $tax_where ) {
+			return '';
+		}
 		return "EXISTS (
 			SELECT trel.object_id
 			FROM
@@ -815,8 +909,23 @@ class Search_Engine {
 				unset( $scopes[ $metadata_id ] );
 			}
 		}
-		$scopes[ \Tainacan\Media::$content_index_meta ] = $this->searched_post_types;
+		if ( ! empty( $this->document_post_types ) ) {
+			$scopes[ \Tainacan\Media::$content_index_meta ] = $this->document_post_types;
+		}
 		$meta_keys_sql = $this->scoped_in_sql( 'm.meta_key', $scopes );
+		$url_sql = $this->url_document_sql();
+
+		$matchers = array();
+		if ( '' !== $meta_keys_sql ) {
+			$matchers[] = $meta_keys_sql;
+		}
+		if ( '' !== $url_sql ) {
+			$matchers[] = $url_sql;
+		}
+		if ( empty( $matchers ) ) {
+			return '';
+		}
+		$matcher_sql = 1 === count( $matchers ) ? $matchers[0] : '(' . implode( ' OR ', $matchers ) . ')';
 
 		// The raw document is searched only when the item says it is a URL.
 		// An attachment and a text document are searched through their indexed content.
@@ -825,20 +934,36 @@ class Search_Engine {
 			FROM $wpdb->postmeta m
 			WHERE (
 				$wpdb->posts.ID = m.post_id
-				AND (
-					$meta_keys_sql
-					OR (
+				AND $matcher_sql
+				AND (m.meta_value LIKE {$esc_term})
+			)
+		)";
+	}
+
+	/**
+	 * URL document address, limited to collections that still include document content.
+	 *
+	 * @return string SQL boolean expression, or an empty string when no collection includes it.
+	 */
+	private function url_document_sql() {
+		global $wpdb;
+		if ( empty( $this->document_post_types ) ) {
+			return '';
+		}
+		$document = "(
 						m.meta_key = 'document'
 						AND EXISTS (
 							SELECT 1
 							FROM $wpdb->postmeta dt
 							WHERE dt.post_id = m.post_id AND dt.meta_key = 'document_type' AND dt.meta_value = 'url'
-						)
-					)
-				)
-				AND (m.meta_value LIKE {$esc_term})
-			)
-		)";
+						)";
+		$types = $this->document_post_types;
+		if ( $types !== $this->searched_post_types ) {
+			$document .= " AND $wpdb->posts.post_type IN (" . $this->sql_string_list( $types ) . ')';
+		}
+		$document .= '
+					)';
+		return $document;
 	}
 
 	/**
