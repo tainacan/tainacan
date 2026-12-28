@@ -34,14 +34,15 @@ export default function({ attributes }) {
     
     // Gets attributes such as style, that are automatically added by the editor hook
     const blockProps = useBlockProps.save();
-
-    // The block no longer reads data-tainacan-api-root. It stays here because removing it from the
-    // saved markup requires a new entry in deprecated.js. Drop it in the next save version.
     return <div
                 { ...blockProps }
                 data-module="dynamic-items-list"
                 data-search-url={ searchURL }
-                data-selected-items={ JSON.stringify(selectedItems) }
+                data-selected-items={ JSON.stringify(
+                    loadStrategy === 'parent'
+                        ? (selectedItems || []).map((item) => (item && typeof item === 'object' ? item.id : item))
+                        : selectedItems
+                ) }
                 data-collection-id={ collectionId }
                 data-show-image={ '' + showImage }
                 data-show-name={ '' + showName }
@@ -67,7 +68,6 @@ export default function({ attributes }) {
                 data-order-by-meta-key={ orderByMetaKey !== undefined ? orderByMetaKey : '' }
                 data-random-order={ '' + randomOrder }
                 data-tainacan-view-mode={ tainacanViewMode }
-                data-tainacan-api-root={ tainacan_blocks.root }
                 id={ 'wp-block-tainacan-dynamic-items-list_' + blockId }>
                     { content }
             </div>

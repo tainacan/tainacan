@@ -1467,7 +1467,6 @@ function tainacan_get_the_mime_type_icon($mime_type, $image_size = 'medium') {
  	*     @type bool    $show_collection_label			Should it displar a 'Collection' label before the collection name on the collection header?
  	*     @type string  $collection_background_color	Color of the collection header background
  	*     @type string  $collection_text_color			Color of the collection header text
- 	*     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
  	*     @type string  $class_name						Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
  * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
  *
@@ -1477,10 +1476,10 @@ function tainacan_the_items_carousel($args = []) {
 
 	/**
 	 * Note to code reviewers: This line doesn't need to be escaped.
-	 * The output is escaped by the get_tainacan_items_carousel function.
+	 * The output is escaped by the items_carousel_template_tag function.
 	 */
 	/* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */
-	echo \Tainacan\Theme_Helper::get_instance()->get_tainacan_items_carousel($args);
+	echo \Tainacan\Theme_Helper::get_instance()->items_carousel_template_tag($args);
 }
 
 /**
