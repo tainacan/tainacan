@@ -62,11 +62,22 @@ function pathStaysUnder(targetPath, rootPath) {
     return targetPath === rootPath || targetPath.startsWith(rootPath + '/');
 }
 
-function queryKeyIsOverride(key) {
-    if (OVERRIDE_QUERY_KEYS.has(key))
-        return true;
+/**
+ * Converts a decoded query parameter name to the one PHP registers in $_GET:
+ * cut at the first null byte, without leading spaces, and with spaces, dots
+ * and opening brackets turned into underscores.
+ * @param {string} key
+ * @returns {string}
+ */
+function phpQueryKey(key) {
+    return String(key).split('\0')[0].replace(/^ +/, '').replace(/[ .[]/g, '_');
+}
 
-    return key.startsWith('rest_route[') || key.startsWith('_method[');
+function queryKeyIsOverride(key) {
+    const phpKey = phpQueryKey(key);
+
+    // Array forms, such as _method[], become a prefix followed by an underscore.
+    return [...OVERRIDE_QUERY_KEYS].some((name) => phpKey === name || phpKey.startsWith(name + '_'));
 }
 
 function restRouteStaysUnder(routeValue, prefix) {
@@ -136,13 +147,11 @@ export function inspectRestRequest(config, locationHref) {
     const allowedRestRoute = root ? root.searchParams.get('rest_route') : null;
 
     for (const [key, value] of target.searchParams.entries()) {
-        if (key === '_method' || key.startsWith('_method['))
-            return { ok: false, message: 'Blocked an unsafe REST request.' };
-
-        if (key !== 'rest_route' && !key.startsWith('rest_route['))
+        if (!queryKeyIsOverride(key))
             continue;
 
-        if (!allowedRestRoute || !restRouteStaysUnder(value, allowedRestRoute))
+        // Only the plain rest_route name is legitimate, when permalinks are disabled.
+        if (key !== 'rest_route' || !allowedRestRoute || !restRouteStaysUnder(value, allowedRestRoute))
             return { ok: false, message: 'Blocked an unsafe REST request.' };
     }
 
