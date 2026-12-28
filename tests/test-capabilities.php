@@ -1117,4 +1117,196 @@ class Capabilities extends TAINACAN_UnitTestCase {
 		$this->assertTrue(current_user_can('tnc_rep_edit_users'));
 	}
 
+	/**
+	 * A collection with post_author 0 must not give its owner capabilities to
+	 * every logged-out visitor. See #1466.
+	 *
+	 * @group collections
+	 */
+	public function test_logged_out_visitor_does_not_inherit_authorless_collection() {
+		global $wpdb;
+
+		wp_set_current_user( $this->subscriber->ID );
+
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Authorless Col',
+				'status' => 'publish',
+			),
+			true
+		);
+
+		$public_meta = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Public note',
+				'status'        => 'publish',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+			),
+			true
+		);
+
+		$private_meta = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'          => 'Private email',
+				'status'        => 'private',
+				'collection'    => $collection,
+				'metadata_type' => 'Tainacan\Metadata_Types\Text',
+			),
+			true
+		);
+
+		$public_item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Public item',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$private_item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Private item',
+				'collection' => $collection,
+				'status'     => 'private',
+			),
+			true
+		);
+
+		$this->tainacan_item_metadata_factory->create_item_metadata( $public_item, $private_meta, 'secret@example.org' );
+		$this->tainacan_item_metadata_factory->create_item_metadata( $public_item, $public_meta, 'visible' );
+
+		$wpdb->update(
+			$wpdb->posts,
+			array( 'post_author' => 0 ),
+			array( 'ID' => $collection->get_id() ),
+			array( '%d' ),
+			array( '%d' )
+		);
+		clean_post_cache( $collection->get_id() );
+
+		$stored = tainacan_collections()->fetch( $collection->get_id() );
+		$this->assertInstanceOf( Collection::class, $stored );
+		$this->assertSame( 0, (int) $stored->get_author_id() );
+
+		$owner_caps = $this->authorless_collection_caps( $collection->get_id() );
+
+		wp_set_current_user( 0 );
+		foreach ( $owner_caps as $cap ) {
+			$this->assertFalse( current_user_can( $cap ), $cap );
+		}
+
+		$metadata_ids = $this->metadata_ids_for_collection( $collection );
+		$this->assertContains( $public_meta->get_id(), $metadata_ids );
+		$this->assertNotContains( $private_meta->get_id(), $metadata_ids );
+
+		$item_metadata_ids = $this->metadata_ids_on_item( $public_item );
+		$this->assertContains( $public_meta->get_id(), $item_metadata_ids );
+		$this->assertNotContains( $private_meta->get_id(), $item_metadata_ids );
+
+		$visible_items = $this->item_ids( tainacan_items()->fetch( array( 'nopaging' => true ), $collection, 'OBJECT' ) );
+		$this->assertContains( $public_item->get_id(), $visible_items );
+		$this->assertNotContains( $private_item->get_id(), $visible_items );
+
+		wp_set_current_user( $this->subscriber2->ID );
+		foreach ( $owner_caps as $cap ) {
+			$this->assertFalse( current_user_can( $cap ), $cap );
+		}
+
+		$wpdb->update(
+			$wpdb->posts,
+			array( 'post_author' => $this->subscriber->ID ),
+			array( 'ID' => $collection->get_id() ),
+			array( '%d' ),
+			array( '%d' )
+		);
+		clean_post_cache( $collection->get_id() );
+
+		wp_set_current_user( 0 );
+		foreach ( $owner_caps as $cap ) {
+			$this->assertFalse( current_user_can( $cap ), $cap );
+		}
+
+		wp_set_current_user( $this->subscriber->ID );
+		clean_user_cache( $this->subscriber->ID );
+		foreach ( $owner_caps as $cap ) {
+			$this->assertTrue( current_user_can( $cap ), $cap );
+		}
+
+		wp_set_current_user( $this->subscriber2->ID );
+		clean_user_cache( $this->subscriber2->ID );
+		foreach ( $owner_caps as $cap ) {
+			$this->assertFalse( current_user_can( $cap ), $cap );
+		}
+	}
+
+	/**
+	 * Owner capabilities granted by matching the collection author.
+	 *
+	 * @param int $collection_id Collection ID.
+	 * @return string[]
+	 */
+	private function authorless_collection_caps( $collection_id ) {
+		$prefix = 'tnc_col_' . $collection_id . '_';
+
+		return array(
+			$prefix . 'edit_items',
+			$prefix . 'publish_items',
+			$prefix . 'delete_items',
+			$prefix . 'read_private_items',
+			$prefix . 'edit_metadata',
+			$prefix . 'read_private_metadata',
+			$prefix . 'edit_filters',
+			$prefix . 'read_private_filters',
+		);
+	}
+
+	/**
+	 * IDs of the metadata definitions visible for this collection.
+	 *
+	 * @param \Tainacan\Entities\Collection $collection Collection.
+	 * @return int[]
+	 */
+	private function metadata_ids_for_collection( $collection ) {
+		$ids = array();
+		foreach ( tainacan_metadata()->fetch_by_collection( $collection ) as $metadatum ) {
+			$ids[] = $metadatum->get_id();
+		}
+		return $ids;
+	}
+
+	/**
+	 * IDs of the metadata definitions returned for this item.
+	 *
+	 * @param \Tainacan\Entities\Item $item Item.
+	 * @return int[]
+	 */
+	private function metadata_ids_on_item( $item ) {
+		$ids = array();
+		foreach ( $item->get_metadata() as $item_metadata ) {
+			$ids[] = $item_metadata->get_metadatum()->get_id();
+		}
+		return $ids;
+	}
+
+	/**
+	 * IDs of the fetched items.
+	 *
+	 * @param array $items Item entities.
+	 * @return int[]
+	 */
+	private function item_ids( $items ) {
+		$ids = array();
+		foreach ( (array) $items as $item ) {
+			$ids[] = $item->get_id();
+		}
+		return $ids;
+	}
+
 }
