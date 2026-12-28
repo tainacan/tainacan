@@ -667,6 +667,12 @@
                                         </transition>
                                     </b-field>
 
+                                    <p
+                                            v-if="form.item_enable_thumbnail === 'yes'"
+                                            class="help">
+                                        {{ $i18n.get('info_item_submission_thumbnail_public') }}
+                                    </p>
+
                                     <!-- Submission process uses reCAPTCHA ------------------------ --> 
                                     <b-field
                                             :addons="false" 

@@ -147,7 +147,7 @@
 import { nextTick } from 'vue';
 import axios from 'axios';
 import qs from 'qs';
-import { resolveTainacanApiRoot } from '../../js/compatibility/tainacan-blocks-parent-items.js';
+import tainacanApi from '../../js/axios.js';
 import Swiper from 'swiper';
 import { Autoplay, Navigation, A11y } from 'swiper/modules';
 
@@ -175,7 +175,6 @@ export default {
         showCollectionLabel: Boolean,
         collectionBackgroundColor: String,
         collectionTextColor: String,
-        tainacanApiRoot: String,
         variableItemsWidth: Boolean,
         order: String,
         orderBy: String,
@@ -191,22 +190,13 @@ export default {
             isLoadingCollection: false,
             localMaxItemsNumber: undefined,
             localOrder: undefined,
-            tainacanAxios: undefined,
             paged: undefined,
             totalItems: 0,
             swiper: {},
-            apiRoot: '',
             errorMessage: 'No items found.'
         }
     },
     created() {
-        
-        this.apiRoot = resolveTainacanApiRoot(this.tainacanApiRoot);
-            
-        this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
-        if (tainacan_blocks && tainacan_blocks.nonce)
-            this.tainacanAxios.defaults.headers.common['X-WP-Nonce'] = tainacan_blocks.nonce;
-  
         if (this.showCollectionHeader)
             this.fetchCollectionForHeader();
 
@@ -249,7 +239,7 @@ export default {
             } else if (this.loadStrategy == 'selection') {
                 let endpoint = '/collection/' + this.collectionId + '/items?' + qs.stringify({ postin: this.selectedItems, perpage: this.selectedItems.length }) + '&order=ASC&orderby=post__in&fetch_only=title,url,thumbnail';
                 
-                this.tainacanAxios.get(endpoint, { cancelToken: this.itemsRequestSource.token })
+                tainacanApi.get(endpoint, { cancelToken: this.itemsRequestSource.token })
                     .then(response => {
 
                         for (let item of response.data.items)
@@ -314,7 +304,7 @@ export default {
 
                 endpoint = endpoint.split('?')[0] + '?' + qs.stringify(queryObject) + '&fetch_only=title,url,thumbnail';
                 
-                this.tainacanAxios.get(endpoint, { cancelToken: this.itemsRequestSource.token })
+                tainacanApi.get(endpoint, { cancelToken: this.itemsRequestSource.token })
                     .then(response => {
 
                         for (let item of response.data.items)
@@ -339,7 +329,7 @@ export default {
 
                 this.isLoadingCollection = true;
 
-                this.tainacanAxios.get('/collections/' + this.collectionId + '?fetch_only=name,thumbnail,header_image')
+                tainacanApi.get('/collections/' + this.collectionId + '?fetch_only=name,thumbnail,header_image')
                     .then(response => {
                         this.collection = response.data;
                         this.isLoadingCollection = false;      

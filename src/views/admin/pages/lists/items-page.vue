@@ -1122,7 +1122,13 @@
                     }, 800);
                 }
             },
-            totalItems() {
+            totalItems(newValue, oldValue) {
+                // The first total comes from the initial items load. The collection page
+                // has just fetched the same collection basics, so only later changes
+                // (items moved to trash, published, etc.) need a new request.
+                if (oldValue === null || oldValue === undefined)
+                    return;
+
                 this.updateCollectionInfo();
             }
         },

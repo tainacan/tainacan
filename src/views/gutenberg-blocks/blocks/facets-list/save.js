@@ -27,6 +27,9 @@ export default function({ attributes }) {
 
     // Gets attributes such as style, that are automatically added by the editor hook
     const blockProps = useBlockProps.save();
+
+    // The block no longer reads data-tainacan-api-root and data-tainacan-site-url. They stay here because
+    // removing them from the saved markup requires a new entry in deprecated.js. Drop them in the next save version.
     return <div 
                 { ...blockProps }
                 data-module="facets-list"

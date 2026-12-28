@@ -301,8 +301,8 @@
 <script>
 import axios from 'axios';
 import qs from 'qs';
+import tainacanApi from '../../js/axios.js';
 import debounce from 'lodash/debounce.js';
-import { resolveTainacanApiRoot } from '../../js/compatibility/tainacan-blocks-parent-items.js';
 
 export default {
     name: "DynamicItemsListTheme",
@@ -334,7 +334,6 @@ export default {
         showCollectionLabel: Boolean,
         collectionBackgroundColor: String,
         collectionTextColor: String,
-        tainacanApiRoot: String,
         enabledViewModes: Array,
         tainacanViewMode: String,
         displayedMetadata: Array
@@ -349,10 +348,8 @@ export default {
             isLoadingCollection: false,
             localMaxItemsNumber: undefined,
             localOrder: undefined,
-            tainacanAxios: undefined,
             paged: undefined,
             totalItems: 0,
-            apiRoot: '',
             errorMessage: 'No items found.',
             displayedMetadataObjects: [],
             isLoadingMetadata: false,
@@ -366,13 +363,6 @@ export default {
         }
     },
     created() {
-        
-        this.apiRoot = resolveTainacanApiRoot(this.tainacanApiRoot);
-            
-        this.tainacanAxios = axios.create({ baseURL: this.apiRoot });
-        if ( tainacan_blocks && tainacan_blocks.nonce )
-            this.tainacanAxios.defaults.headers.common['X-WP-Nonce'] = tainacan_blocks.nonce;
-            
         this.localOrder = this.order;
         this.localMaxItemsNumber = this.maxItemsNumber;
   
@@ -439,7 +429,7 @@ export default {
                     endpoint += !this.shouldHideThumbnail ? '&fetch_only=title,url,thumbnail' : '&fetch_only=title,url';
                 }
 
-                this.tainacanAxios.get(endpoint, { cancelToken: this.itemsRequestSource.token })
+                tainacanApi.get(endpoint, { cancelToken: this.itemsRequestSource.token })
                     .then(response => {
 
                         for (let item of response.data.items)
@@ -540,7 +530,7 @@ export default {
                     endpoint += !this.shouldHideThumbnail ? '&fetch_only=title,url,thumbnail' : '&fetch_only=title,url';
                 }
                 
-                this.tainacanAxios.get(endpoint, { cancelToken: this.itemsRequestSource.token })
+                tainacanApi.get(endpoint, { cancelToken: this.itemsRequestSource.token })
                     .then(response => {
 
                         for (let item of response.data.items)
@@ -564,7 +554,7 @@ export default {
 
                 this.isLoadingCollection = true;             
 
-                this.tainacanAxios.get('/collections/' + this.collectionId + '?fetch_only=name,thumbnail,header_image')
+                tainacanApi.get('/collections/' + this.collectionId + '?fetch_only=name,thumbnail,header_image')
                     .then(response => {
                         this.collection = response.data;
                         this.isLoadingCollection = false;      
@@ -580,7 +570,7 @@ export default {
                 metadataEndpoint += '?metakey=display&metavalue=yes';
             
             this.isLoadingMetadata = true;
-            this.tainacanAxios.get(metadataEndpoint)
+            tainacanApi.get(metadataEndpoint)
                 .then(response => {
                     this.displayedMetadataObjects = response.data;
                     this.displayedMetadataObjects.unshift({

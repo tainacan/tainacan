@@ -38,6 +38,8 @@ classDiagram
         +insert_attachment_from_url(url, post_id)
         +insert_attachment_from_file(filename, post_id)
         +save_remote_file(url)
+        +is_unidentified_content(path, type, context)
+        -validate_attachment_blob_contents(blob, filename)
         +insert_attachment_from_blob(blob, filename, post_id)
         +get_mime_content_type(filename)
         +normalize_mime_types(mime_types)
@@ -387,6 +389,61 @@ public save_remote_file(mixed $url): string
 **Return Value:**
 
 the file path
+
+***
+
+### is_unidentified_content
+
+Whether fileinfo cannot tell what a file is.
+
+```php
+public is_unidentified_content(string $path, string $type, string $context): bool
+```
+
+wp_check_filetype_and_ext() accepts content that fileinfo reports as
+application/octet-stream under any application/*, video/* or audio/*
+extension. A file that starts with an HTML tag and ends in binary bytes
+passes it as .3gp, .mp4 or .pdf, and a browser that gets it without a
+Content-Type can render it as HTML on the site's origin. A file that
+fileinfo does identify starts with its format's signature, so a browser
+does not sniff it as HTML.
+
+Without fileinfo, wp_check_filetype_and_ext() does not check the contents
+of non-image files at all, so only images, confirmed from their own
+header, count as identified.
+
+**Parameters:**
+
+| Parameter  | Type       | Description                                               |
+|------------|------------|-----------------------------------------------------------|
+| `$path`    | **string** | File path.                                                |
+| `$type`    | **string** | MIME type the file will be stored as, from its extension. |
+| `$context` | **string** | Where the file comes from: 'submission' or 'blob'.        |
+
+**Return Value:**
+
+True when the file must be rejected.
+
+***
+
+### validate_attachment_blob_contents
+
+Check blob contents against the file name before writing to uploads.
+
+```php
+private validate_attachment_blob_contents(string|resource $blob, string $filename): string|false
+```
+
+**Parameters:**
+
+| Parameter   | Type                 | Description                     |
+|-------------|----------------------|---------------------------------|
+| `$blob`     | **string\|resource** | File contents.                  |
+| `$filename` | **string**           | File name, including extension. |
+
+**Return Value:**
+
+Sanitized file name on success, false when the contents do not match an allowed type.
 
 ***
 

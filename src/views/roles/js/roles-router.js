@@ -9,7 +9,7 @@ const { __ } = wp.i18n;
 const routes = [
     { path: '/', redirect:'/roles' },
     { path: '/roles', name: 'RolesList', component: RolesList, meta: { title: __('Tainacan User Roles', 'tainacan') } },
-    { path: '/roles/:roleSlug', name: 'RoleEditionForm', component: RoleEditionForm, meta: { title: __('Editing User Role', 'tainacan') } },
+    { path: '/roles/:roleSlug([a-z0-9_-]+)', name: 'RoleEditionForm', component: RoleEditionForm, meta: { title: __('Editing User Role', 'tainacan') } },
 ];
 
 export default createRouter({

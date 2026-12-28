@@ -78,7 +78,6 @@ export default (element) => {
                             showCollectionLabel: getDataAttribute(block, 'show-collection-label', 'false') == 'true',
                             collectionBackgroundColor: getDataAttribute(block, 'collection-background-color'),
                             collectionTextColor: getDataAttribute(block, 'collection-text-color'),
-                            tainacanApiRoot: getDataAttribute(block, 'tainacan-api-root'),
                             tainacanViewMode: possibleDefaultViewMode,
                             enabledViewModes: possibleViewModes,
                             displayedMetadata: parseJsonAttribute(getDataAttribute(block, 'displayed-metadata', '[]'), []),

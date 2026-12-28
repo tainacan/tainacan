@@ -113,28 +113,3 @@ export function resolveSelectedItemsForMount(block, loadStrategy) {
         loadStrategy: 'parent'
     };
 }
-
-/**
- * Use the plugin API root unless the attribute points at the same origin.
- *
- * @param {string} attributeRoot
- * @return {string}
- */
-export function resolveTainacanApiRoot(attributeRoot) {
-    const trustedRoot = (typeof tainacan_blocks !== 'undefined' && tainacan_blocks.root) ? tainacan_blocks.root : '';
-
-    if (!attributeRoot)
-        return trustedRoot;
-
-    try {
-        const trusted = new URL(trustedRoot || window.location.origin, window.location.origin);
-        const candidate = new URL(attributeRoot, window.location.origin);
-
-        if (candidate.origin === trusted.origin)
-            return attributeRoot;
-    } catch {
-        return trustedRoot;
-    }
-
-    return trustedRoot;
-}

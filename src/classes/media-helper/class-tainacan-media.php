@@ -419,7 +419,120 @@ class Media {
 	}
 
 
+	/**
+	 * Whether fileinfo cannot tell what a file is.
+	 *
+	 * wp_check_filetype_and_ext() accepts content that fileinfo reports as
+	 * application/octet-stream under any application/*, video/* or audio/*
+	 * extension. A file that starts with an HTML tag and ends in binary bytes
+	 * passes it as .3gp, .mp4 or .pdf, and a browser that gets it without a
+	 * Content-Type can render it as HTML on the site's origin. A file that
+	 * fileinfo does identify starts with its format's signature, so a browser
+	 * does not sniff it as HTML.
+	 *
+	 * Without fileinfo, wp_check_filetype_and_ext() does not check the contents
+	 * of non-image files at all, so only images, confirmed from their own
+	 * header, count as identified.
+	 *
+	 * @param string $path    File path.
+	 * @param string $type    MIME type the file will be stored as, from its extension.
+	 * @param string $context Where the file comes from: 'submission' or 'blob'.
+	 * @return bool True when the file must be rejected.
+	 */
+	public function is_unidentified_content( $path, $type, $context ) {
+		if ( 'application/octet-stream' === $type ) {
+			return false;
+		}
+
+		$real_mime = false;
+		if ( extension_loaded( 'fileinfo' ) ) {
+			$finfo     = finfo_open( FILEINFO_MIME_TYPE );
+			$real_mime = $finfo ? finfo_file( $finfo, $path ) : false;
+		}
+		if ( ! $real_mime && 0 === strpos( $type, 'image/' ) ) {
+			$real_mime = wp_get_image_mime( $path );
+		}
+
+		if ( $real_mime && 'application/octet-stream' !== $real_mime ) {
+			return false;
+		}
+
 		/**
+		 * Filters whether to store a file whose contents fileinfo does not recognize.
+		 *
+		 * Allowing it lets a file with HTML content be stored under a media or
+		 * document extension. Enable it only for formats the server's libmagic
+		 * does not know, and only when the uploads are served with
+		 * X-Content-Type-Options: nosniff.
+		 *
+		 * @param bool   $allow   Whether to store the file. Default false.
+		 * @param string $path    File path.
+		 * @param string $type    MIME type from the file's extension.
+		 * @param string $context Where the file comes from: 'submission' or 'blob'.
+		 */
+		return ! apply_filters( 'tainacan-allow-unidentified-file-contents', false, $path, $type, $context );
+	}
+
+	/**
+	 * Check blob contents against the file name before writing to uploads.
+	 *
+	 * @param string|resource $blob     File contents.
+	 * @param string          $filename File name, including extension.
+	 * @return string|false Sanitized file name on success, false when the contents do not match an allowed type.
+	 */
+	private function validate_attachment_blob_contents( $blob, $filename ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+
+		$filename = sanitize_file_name( $filename );
+		if ( '' === $filename ) {
+			return false;
+		}
+
+		$tmp_file = wp_tempnam( $filename );
+		if ( ! $tmp_file ) {
+			return false;
+		}
+
+		if ( is_resource( $blob ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Copy the blob stream into a local temp file for the type check.
+			$tmp_handle = fopen( $tmp_file, 'wb' );
+			if ( false === $tmp_handle ) {
+				wp_delete_file( $tmp_file );
+				return false;
+			}
+			stream_copy_to_stream( $blob, $tmp_handle );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the temp file written above.
+			fclose( $tmp_handle );
+			if ( stream_get_meta_data( $blob )['seekable'] ) {
+				rewind( $blob );
+			}
+		} elseif ( is_string( $blob ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Write a local temp file so the type check can read the blob from disk.
+			if ( false === file_put_contents( $tmp_file, $blob ) ) {
+				wp_delete_file( $tmp_file );
+				return false;
+			}
+		} else {
+			wp_delete_file( $tmp_file );
+			return false;
+		}
+
+		$checked = wp_check_filetype_and_ext( $tmp_file, $filename );
+		$unidentified = ! empty( $checked['type'] ) && $this->is_unidentified_content( $tmp_file, $checked['type'], 'blob' );
+		wp_delete_file( $tmp_file );
+
+		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) || $unidentified ) {
+			return false;
+		}
+
+		if ( ! empty( $checked['proper_filename'] ) ) {
+			return sanitize_file_name( $checked['proper_filename'] );
+		}
+
+		return $filename;
+	}
+
+	/**
 	 * Insert an attachment from an URL address.
 	 *
 	 * @param  blob $blob bitstream of the attachment
@@ -428,6 +541,19 @@ class Media {
 	 * @return Int|false    Attachment ID. False on failure
 	 */
 	public function insert_attachment_from_blob($blob, $filename, $post_id = null) {
+
+		// get_pdf_cover() and the tainacan-extract-pdf-cover filter may return an image object, not bytes.
+		if ( $blob instanceof \Imagick ) {
+			$blob = $blob->getImageBlob();
+		} elseif ( is_object( $blob ) && method_exists( $blob, '__toString' ) ) {
+			$blob = (string) $blob;
+		}
+
+		$validated_filename = $this->validate_attachment_blob_contents( $blob, $filename );
+		if ( false === $validated_filename ) {
+			return false;
+		}
+		$filename = $validated_filename;
 
 		do_action('tainacan-pre-insert-attachment', $blob, $filename, $post_id);
 
@@ -558,12 +684,14 @@ class Media {
 			$imagick->setImageFormat('jpg');
 			$imagick->getImageBlob();
 			$imagick = $imagick->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
-			$this->THROW_EXCPTION_ON_FATAL_ERROR = false;
 			return $imagick;
 		} catch(\Exception $e) {
 			return null;
 		} catch (\Error $ex) {
 			return null;
+		} finally {
+			// A caught failure is not fatal, so shutdown_function() must not throw because of it.
+			$this->THROW_EXCPTION_ON_FATAL_ERROR = false;
 		}
 	}
 
