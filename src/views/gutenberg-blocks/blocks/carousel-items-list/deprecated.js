@@ -1,7 +1,7 @@
 const { useBlockProps } = (tainacan_blocks.wp_version < '5.2' ? wp.editor : wp.blockEditor );
 
 export default [
-    /* Deprecated to keep only item IDs in data-selected-items for the parent strategy */
+    /* Deprecated to keep only item IDs in data-selected-items for the parent strategy and to drop data-tainacan-api-root */
     {
         "attributes": {
             "content": {

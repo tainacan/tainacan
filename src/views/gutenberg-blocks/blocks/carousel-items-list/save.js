@@ -34,8 +34,6 @@ export default function ({ attributes }) {
     // Gets attributes such as style, that are automatically added by the editor hook
     const blockProps = useBlockProps.save();
 
-    // The block no longer reads data-tainacan-api-root. It stays here because removing it from the
-    // saved markup requires a new entry in deprecated.js. Drop it in the next save version.
     return <div 
                 { ...blockProps }
                 data-module="carousel-items-list"
@@ -63,7 +61,6 @@ export default function ({ attributes }) {
                 data-max-items-per-screen={ maxItemsPerScreen }
                 data-space-between-items={ spaceBetweenItems }
                 data-space-around-carousel={ spaceAroundCarousel }
-                data-tainacan-api-root={ tainacan_blocks.root }
                 data-variable-items-width={ '' + variableItemsWidth }
                 data-order={ order }
                 data-order-by={ orderBy }
