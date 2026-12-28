@@ -75,7 +75,7 @@ export default function({ attributes, setAttributes, isSelected }) {
                                                 (alignment == 'right' ? ' is-aligned-right' : '') 
                                             }
                                             id="tainacan-search-bar-block"
-                                            action={ tainacan_blocks.site_url + '/' + collectionSlug }
+                                            action={ tainacan_blocks.home_url + '/' + collectionSlug }
                                             method='get'>
                                         <input 
                                             style={{ borderColor: showCollectionHeader && collectionBackgroundColor ? collectionBackgroundColor : '' }}
@@ -120,7 +120,7 @@ export default function({ attributes, setAttributes, isSelected }) {
                                     (alignment == 'right' ? ' is-aligned-right' : '') 
                                 }
                                 id="tainacan-search-bar-block"
-                                action={ tainacan_blocks.site_url + '/' + collectionSlug }
+                                action={ tainacan_blocks.home_url + '/' + collectionSlug }
                                 data-queryparam={ searchQuery ? searchQuery : 'search' }
                                 method='get'>
                             <input 

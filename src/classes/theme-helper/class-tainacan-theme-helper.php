@@ -2145,6 +2145,8 @@ class Theme_Helper {
          *     @type string  $collection_text_color			Color of the collection header text
          *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the items)
          *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-items-list
+	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
+	 *
 	 * @return string  The HTML div to be used for rendering the items carousel vue component
 	 */
 	public function get_tainacan_items_carousel($args = []) {
@@ -2264,6 +2266,8 @@ class Theme_Helper {
          *     @type string  $mosaic_grid_columns			
          *     @type string  $mosaic_item_focal_point_x		
          *     @type string  $mosaic_item_focal_point_y		
+	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
+	 *
 	 * @return string  The HTML div to be used for rendering the items list vue component
 	 */
 	public function get_tainacan_dynamic_items_list($args = []) {
@@ -3426,6 +3430,8 @@ class Theme_Helper {
 		 *     @type bool	 $variable_terms_width			Should the carousel terms be only as large as their natural width?
          *     @type string  $tainacan_base_url				Path of the Tainacan base URL (to make the links to the terms)
          *     @type string  $class_name					Extra class to add to the wrapper, besides the default wp-block-tainacan-carousel-terms-list
+	 * @since 1.5.4 The `tainacan_api_root` argument was removed. Requests always use the API of the current site.
+	 *
 	 * @return string  The HTML div to be used for rendering the terms carousel vue component
 	 */
 	public function get_tainacan_terms_carousel($args = []) {
