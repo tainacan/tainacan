@@ -60,6 +60,86 @@ class Test_Media_Attachment_Upload extends TAINACAN_UnitTestCase {
 		wp_delete_attachment( $attachment_id, true );
 	}
 
+	public static function names_without_an_allowed_extension() {
+		return array(
+			'query string from basename($url)' => array( 'photo.jpg?w=800' ),
+			'repository download URL'          => array( 'download' ),
+		);
+	}
+
+	/** @dataProvider names_without_an_allowed_extension */
+	public function test_insert_attachment_from_blob_takes_the_extension_from_image_contents( $filename ) {
+		$media         = \Tainacan\Media::get_instance();
+		$attachment_id = $media->insert_attachment_from_blob( file_get_contents( './tests/attachment/tainacan.jpg' ), $filename );
+
+		$this->assertNotFalse( $attachment_id );
+		$this->assertTrue( wp_attachment_is_image( $attachment_id ) );
+		$this->assertStringEndsWith( '.jpg', get_attached_file( $attachment_id ) );
+
+		wp_delete_attachment( $attachment_id, true );
+	}
+
+	public function test_insert_attachment_from_blob_neutralizes_a_disallowed_extension_before_adding_one() {
+		$media         = \Tainacan\Media::get_instance();
+		$attachment_id = $media->insert_attachment_from_blob( file_get_contents( './tests/attachment/tainacan.jpg' ), 'evil.php' );
+
+		$this->assertNotFalse( $attachment_id );
+		$stored_name = wp_basename( get_attached_file( $attachment_id ) );
+		$this->assertStringStartsWith( 'evil.php_', $stored_name );
+		$this->assertStringEndsWith( '.jpg', $stored_name );
+
+		wp_delete_attachment( $attachment_id, true );
+	}
+
+	public static function contents_that_get_no_extension() {
+		return array(
+			'html'                    => array( "<!DOCTYPE html><html><body><script>document.title=origin</script></body></html>" ),
+			'html with a binary tail' => array( "<body onload=\"document.title=origin\">\n" . str_repeat( "\0", 64 ) . str_repeat( "\x01\x02\x03", 32 ) ),
+			'svg'                     => array( '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>document.title=origin</script></svg>' ),
+		);
+	}
+
+	/** @dataProvider contents_that_get_no_extension */
+	public function test_insert_attachment_from_blob_rejects_a_name_without_extension_when_contents_are_not_media( $contents ) {
+		$media = \Tainacan\Media::get_instance();
+
+		$this->assertFalse( $media->insert_attachment_from_blob( $contents, 'download' ) );
+	}
+
+	public static function urls_and_file_names() {
+		return array(
+			'query string'  => array( 'https://cdn.example.org/photo.png?w=800', 'photo.png' ),
+			'fragment'      => array( 'https://example.org/files/scan.tif#page=2', 'scan.tif' ),
+			'encoded space' => array( 'https://example.org/files/my%20photo.jpg', 'my photo.jpg' ),
+			'no extension'  => array( 'https://repo.example.org/bitstream/123/download', 'download' ),
+			'no path'       => array( 'https://example.org/?id=42', 'file' ),
+		);
+	}
+
+	/** @dataProvider urls_and_file_names */
+	public function test_file_name_from_url_uses_only_the_url_path( $url, $expected ) {
+		$no_content_disposition = function () {
+			return array(
+				'headers'  => array(),
+				'body'     => '',
+				'response' => array( 'code' => 200, 'message' => 'OK' ),
+				'cookies'  => array(),
+				'filename' => null,
+			);
+		};
+		add_filter( 'pre_http_request', $no_content_disposition );
+
+		$method = new \ReflectionMethod( \Tainacan\Media::class, 'get_file_name_from_url' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+		$name = $method->invoke( \Tainacan\Media::get_instance(), $url );
+
+		remove_filter( 'pre_http_request', $no_content_disposition );
+
+		$this->assertSame( $expected, $name );
+	}
+
 	public function test_items_uploads_htaccess_sends_nosniff_header() {
 		\Tainacan\Private_Files::add_htaccess_rules();
 
