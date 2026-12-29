@@ -553,7 +553,9 @@ abstract class Repository {
 		// Is it a collection Item?
 		if ( $prefix == Entities\Collection::$db_identifier_prefix ) {
 			$cpts = self::get_collections_db_identifiers();
-			if ( in_array( $post_type, $cpts ) ) {
+			$collection_id = Repositories\Collections::get_instance()->get_id_by_db_identifier( $post_type );
+			// Collections in the trash are not in the list above, but still exist
+			if ( in_array( $post_type, $cpts ) || ( $collection_id && get_post_type( $collection_id ) === Entities\Collection::get_post_type() ) ) {
 				return $entity = new \Tainacan\Entities\Item( $post );
 			} else {
 				throw new \Exception( 'Collection object not found for this post' );
