@@ -153,9 +153,9 @@ class URL extends Metadata_Type {
 			return '<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="' . $safe_url . '" target="_blank" title="' . esc_attr( $text ) . '">' . esc_html( $text ) . '</a></div>';
 		}
 
-		// First, we try WordPress autoembed
+		// First, we try WordPress autoembed. A labelled link stays a link, so its label is kept.
 		$tainacan_embed = \Tainacan\Embed::get_instance();
-		$embed          = $tainacan_embed->embed( $url );
+		$embed          = null === $label ? $tainacan_embed->embed( $url ) : $url;
 
 		// If it didn't work, it will still ba a URL
 		if ( esc_url( $embed ) == esc_url( $url ) ) {
@@ -165,7 +165,7 @@ class URL extends Metadata_Type {
 
 				// URL points to an image file
 				if ( $this->get_option( 'is-image' ) == 'yes' ) {
-					return sprintf( '<a href="%s" target="blank"><img src="%s" /></a>', $safe_url, $safe_url );
+					return sprintf( '<a href="%s" target="_blank"><img src="%s" /></a>', $safe_url, $safe_url );
 				}
 
 				$iframeMininumHeight = '100%';
@@ -179,10 +179,10 @@ class URL extends Metadata_Type {
 			}
 
 			if ( null !== $label ) {
-				return $this->make_clickable_links( '<a href="' . $safe_url . '" target="_blank" title="' . esc_attr( $label ) . '">' . esc_html( $label ) . '</a>' );
+				return '<a href="' . $safe_url . '" target="_blank" title="' . esc_attr( $label ) . '">' . esc_html( $label ) . '</a>';
 			}
 
-			return $this->make_clickable_links( $url );
+			return '<a href="' . $safe_url . '" rel="nofollow">' . esc_html( $url ) . '</a>';
 		}
 
 		// If the autoembed did work, we pass the responsive wrapper to it
@@ -237,6 +237,11 @@ class URL extends Metadata_Type {
 
 	/**
 	 * Checks if the value passed is a valid URL or markdown link
+	 *
+	 * Values stored before this rule existed are checked too. Item::validate() checks every
+	 * metadatum of the item, so an item holding such a value cannot be saved, including by
+	 * bulk edit, until the URL is corrected. Until then, the value is rendered as plain text.
+	 *
 	 * @return boolean
 	 */
 	public function validate(\Tainacan\Entities\Item_Metadata_Entity $item_metadata) {
@@ -331,7 +336,7 @@ class URL extends Metadata_Type {
 		}
 
 		$value = trim( $value );
-		if ( preg_match( '~^\[([^\]]+)\]\(([^)]+)\)$~', $value, $matches ) ) {
+		if ( preg_match( '~^\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)$~', $value, $matches ) ) {
 			$url = trim( $matches[2] );
 			if ( ! $this->is_allowed_url( $url ) ) {
 				return null;

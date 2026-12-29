@@ -85,6 +85,9 @@ class URL_Metadatum_Types extends TAINACAN_UnitTestCase {
 			'see [label](https://example.org)',
 			'[label]()',
 			'[label](javascript:alert(1))',
+			'[a](https://x.org)[b](https://y.net)',
+			'[a](https://x.org)(b)',
+			'[a](https://x.org))',
 			'mailto:person@example.org',
 		);
 
@@ -153,6 +156,73 @@ class URL_Metadatum_Types extends TAINACAN_UnitTestCase {
 		$as_array = $item_metadata->_toArray();
 		$this->assertSame( $html, $as_array['value_as_html'] );
 		$this->assertStringNotContainsString( 'javascript:', $as_array['value_as_html'] );
+	}
+
+	public function test_markdown_link_accepts_a_url_with_parentheses() {
+		$item_metadata = $this->metadata_for( '[Foo](https://en.wikipedia.org/wiki/Foo_(bar))' );
+		$this->assertTrue( $item_metadata->validate() );
+
+		$html = $item_metadata->get_value_as_html();
+		$this->assertStringContainsString( 'href="https://en.wikipedia.org/wiki/Foo_(bar)"', $html );
+		$this->assertStringContainsString( '>Foo</a>', $html );
+
+		$two_links = $this->metadata_for( '[a](https://example.org) and [b](https://example.net)' );
+		$this->assertFalse( $two_links->validate() );
+	}
+
+	public function test_bare_url_renders_as_a_link_and_www_uses_https() {
+		$html = $this->metadata_for( 'https://example.org/path?a=1&b=2' )->get_value_as_html();
+		$this->assertSame( '<a href="https://example.org/path?a=1&#038;b=2" rel="nofollow">https://example.org/path?a=1&amp;b=2</a>', $html );
+
+		$html = $this->metadata_for( 'www.example.org' )->get_value_as_html();
+		$this->assertSame( '<a href="https://www.example.org" rel="nofollow">www.example.org</a>', $html );
+	}
+
+	public function test_labelled_link_to_an_embeddable_url_keeps_its_label() {
+		$html = $this->metadata_for( '[Watch the interview](https://www.youtube.com/watch?v=dQw4w9WgXcQ)' )->get_value_as_html();
+
+		$this->assertStringContainsString( 'href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"', $html );
+		$this->assertStringContainsString( '>Watch the interview</a>', $html );
+		$this->assertStringNotContainsString( '<iframe', $html );
+	}
+
+	public function test_link_as_button_escapes_the_url_and_label() {
+		$metadatum = $this->create_url_metadatum( array( 'link-as-button' => 'yes' ) );
+
+		$html = $this->metadata_for( '[<b>Open</b>](https://example.org/a?b=1&c=2)', $metadatum )->get_value_as_html();
+		$this->assertStringContainsString( 'class="wp-block-button__link wp-element-button"', $html );
+		$this->assertStringContainsString( 'href="https://example.org/a?b=1&#038;c=2"', $html );
+		$this->assertStringContainsString( '&lt;b&gt;Open&lt;/b&gt;', $html );
+		$this->assertStringNotContainsString( '<b>', $html );
+
+		$html = $this->metadata_for( 'www.example.org', $metadatum )->get_value_as_html();
+		$this->assertStringContainsString( 'href="https://www.example.org"', $html );
+	}
+
+	public function test_multiple_values_render_each_link() {
+		$metadatum = $this->create_url_metadatum( array(), 'yes' );
+		$html      = $this->metadata_for( array( 'https://example.org', '[Net](https://example.net)' ), $metadatum )->get_value_as_html();
+
+		$this->assertStringContainsString( 'href="https://example.org"', $html );
+		$this->assertStringContainsString( 'href="https://example.net"', $html );
+		$this->assertStringContainsString( '>Net</a>', $html );
+	}
+
+	public function test_stored_value_that_no_longer_validates_blocks_saving_the_item() {
+		update_post_meta( $this->item->get_id(), $this->metadatum->get_id(), 'see [label](https://example.org)' );
+		$item = Repositories\Items::get_instance()->fetch( $this->item->get_id() );
+		$item->set_title( 'New title' );
+
+		$this->assertFalse( $item->validate() );
+
+		$stored = new Item_Metadata_Entity( $item, $this->metadatum );
+		$this->assertSame( esc_html( 'see [label](https://example.org)' ), $stored->get_value_as_html() );
+
+		update_post_meta( $this->item->get_id(), $this->metadatum->get_id(), '[label](https://example.org)' );
+		$item = Repositories\Items::get_instance()->fetch( $this->item->get_id() );
+		$item->set_title( 'New title' );
+
+		$this->assertTrue( $item->validate() );
 	}
 
 	public function test_unsafe_url_metadata_cannot_be_saved() {
