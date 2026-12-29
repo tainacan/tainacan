@@ -38,6 +38,13 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	private $created_files = array();
 
 	/**
+	 * Temporary directory paths created during a test, for cleanup.
+	 *
+	 * @var array
+	 */
+	private $created_dirs = array();
+
+	/**
 	 * Lock transient names set during a test, for cleanup.
 	 *
 	 * @var array
@@ -55,6 +62,7 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 		$this->created_process_ids     = array();
 		$this->created_attachment_ids  = array();
 		$this->created_files           = array();
+		$this->created_dirs            = array();
 		$this->created_lock_transients = array();
 	}
 
@@ -104,6 +112,27 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			}
 		}
 
+		foreach ( $this->created_dirs as $dir_path ) {
+			if ( ! empty( $dir_path ) && is_dir( $dir_path ) ) {
+				$entries = scandir( $dir_path );
+				if ( is_array( $entries ) ) {
+					foreach ( $entries as $entry ) {
+						if ( '.' === $entry || '..' === $entry ) {
+							continue;
+						}
+						$entry_path = $dir_path . DIRECTORY_SEPARATOR . $entry;
+						if ( is_file( $entry_path ) ) {
+							wp_delete_file( $entry_path );
+						}
+					}
+				}
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Clean up temporary test fixture directory.
+				rmdir( $dir_path );
+			}
+		}
+
+		\Tainacan\Repositories\Items::get_instance()->enable_logs();
+
 		parent::tearDown();
 	}
 
@@ -111,6 +140,11 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that Background_Importer::task() persists the updated checkpoint
 	 * to the database immediately after each non-final iteration.
 	 *
+	 * Runs in a separate process so defining TAINACAN_DOING_IMPORT inside
+	 * Background_Importer::task() does not leak into subsequent test classes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -161,6 +195,8 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that resuming from the persisted DB row after an abrupt mid-batch
 	 * crash finishes the import without duplicating already-imported items.
 	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -213,6 +249,8 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that Background_Importer::task() does not overwrite the database row
 	 * when an active worker has lost ownership of the process (issue #1285).
 	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -279,6 +317,8 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that an aborted importer iteration throws the expected exception
 	 * without overwriting the last valid persisted checkpoint.
 	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -330,6 +370,918 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			(int) $data_after_abort['current_collection_item'],
 			'Persisted current_collection_item should retain the last valid checkpoint.'
 		);
+	}
+
+	/**
+	 * Verify that CSV::run() drains special_attachments one file per iteration
+	 * before advancing to the next item.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_csv_drains_special_attachments_one_per_run_iteration() {
+		$server_dir = $this->create_server_attachment_dir( array( 'a.jpg', 'b.jpg', 'c.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Item With Three', 'a.jpg||b.jpg||c.jpg' ),
+				array( 'Item Without Attachments', '' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$collection = $setup['collection'];
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Iteration 1: inserts Item 1 with 0 attachments and queues 3 attachments.
+		$r1 = $importer->run();
+		$this->assertNotFalse( $r1 );
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+
+		$items = $items_repo->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$item_one = $items[0];
+		$this->assertCount( 0, $item_one->get_attachments(), 'Iteration 1 should queue attachments without importing them synchronously.' );
+
+		// Iteration 2: imports 1st attachment, stays on Item 0.
+		$r2 = $importer->run();
+		$this->assertNotFalse( $r2 );
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+		$this->assertCount( 1, $item_one->get_attachments() );
+
+		// Iteration 3: imports 2nd attachment, stays on Item 0.
+		$r3 = $importer->run();
+		$this->assertNotFalse( $r3 );
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+		$this->assertCount( 2, $item_one->get_attachments() );
+
+		// Iteration 4: imports 3rd attachment and advances to Item 1.
+		$r4 = $importer->run();
+		$this->assertNotFalse( $r4 );
+		$this->assertSame( 1, (int) $importer->get_current_collection_item() );
+		$this->assertCount( 3, $item_one->get_attachments() );
+
+		// Iteration 5: inserts Item 2 (0 attachments) and finishes.
+		$r5 = $importer->run();
+		$this->assertFalse( $r5 );
+		$this->assertTrue( $importer->is_finished() );
+
+		$all_items = $this->index_items_by_title( $items_repo->fetch( array(), $collection, 'OBJECT' ) );
+		$this->assertCount( 2, $all_items );
+		$this->assertCount( 3, $all_items['Item With Three']->get_attachments() );
+		$this->assertCount( 0, $all_items['Item Without Attachments']->get_attachments() );
+	}
+
+	/**
+	 * Verify that a 1-row CSV with attachments stays on item 0 and returns
+	 * a positive integer step count on every non-final iteration.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_single_row_csv_with_attachments_stays_on_item_zero_with_positive_step_count() {
+		$server_dir = $this->create_server_attachment_dir( array( 'one.jpg', 'two.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Single Row Item', 'one.jpg||two.jpg' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$collection = $setup['collection'];
+
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+		$this->assertSame( 0, (int) $importer->get_in_step_count() );
+
+		$r1 = $importer->run();
+		$this->assertIsInt( $r1 );
+		$this->assertGreaterThanOrEqual( 1, $r1 );
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+		$this->assertFalse( $importer->is_finished() );
+
+		$r2 = $importer->run();
+		$this->assertIsInt( $r2 );
+		$this->assertGreaterThanOrEqual( 1, $r2 );
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+		$this->assertFalse( $importer->is_finished() );
+
+		$r3 = $importer->run();
+		$this->assertFalse( $r3 );
+		$this->assertTrue( $importer->is_finished() );
+
+		$items = \Tainacan\Repositories\Items::get_instance()->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$this->assertCount( 2, $items[0]->get_attachments() );
+	}
+
+	/**
+	 * Verify that a mid-queue crash resumes from the persisted Background_Importer
+	 * checkpoint without duplicating the item or already-imported attachments.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_crash_mid_attachment_queue_resumes_via_bg_importer_without_duplicating_item_or_attachments() {
+		$server_dir = $this->create_server_attachment_dir( array( 'f1.jpg', 'f2.jpg', 'f3.jpg', 'f4.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Resumable Four', 'f1.jpg||f2.jpg||f3.jpg||f4.jpg' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$collection = $setup['collection'];
+		$process_id = $this->enqueue_bg_importer( $setup['importer'] );
+
+		$worker_one = new \Tainacan\Background_Importer();
+		$batch      = $this->load_batch_from_db( $process_id );
+
+		// Iteration 1: creates item and queues 4 attachments.
+		$batch = $worker_one->task( $batch );
+		$this->assertNotFalse( $batch );
+
+		// Iteration 2: imports attachment 1.
+		$batch = $worker_one->task( $batch );
+		$this->assertNotFalse( $batch );
+
+		// Iteration 3: imports attachment 2.
+		$batch = $worker_one->task( $batch );
+		$this->assertNotFalse( $batch );
+
+		// Simulate PHP fatal timeout before attachment 3 by discarding in-memory objects.
+		unset( $batch, $worker_one );
+
+		$worker_two    = new \Tainacan\Background_Importer();
+		$resumed_batch = $this->load_batch_from_db( $process_id );
+		$resumed_steps = 0;
+
+		while ( false !== $resumed_batch ) {
+			$resumed_batch = $worker_two->task( $resumed_batch );
+			++$resumed_steps;
+			$this->assertLessThanOrEqual( 10, $resumed_steps );
+		}
+
+		$this->assertSame( 2, $resumed_steps, 'Resumed worker should only process the remaining 2 attachments.' );
+
+		$items = \Tainacan\Repositories\Items::get_instance()->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items, 'Item must not be duplicated after resuming mid-queue.' );
+		$this->assertCount( 4, $items[0]->get_attachments(), 'Item must have exactly 4 attachments with zero duplicates.' );
+	}
+
+	/**
+	 * Verify that special_attachments at column index 0 and attachment-only
+	 * update CSVs (empty metadata mapping) both work cleanly.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_special_attachments_at_column_zero_and_attachment_only_update_csv() {
+		$server_dir = $this->create_server_attachment_dir( array( 'col0_a.jpg', 'col0_b.jpg', 'upd_a.jpg', 'upd_b.jpg' ) );
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Subcase A: special_attachments is column 0.
+		$setup_a = $this->create_csv_importer_fixture(
+			array( 'special_attachments', 'Title' ),
+			array(
+				array( 'col0_a.jpg||col0_b.jpg', 'Column Zero Item' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$this->assertSame( 0, $setup_a['importer']->get_option( 'attachment_index' ) );
+		$steps_a = $this->run_importer_to_completion( $setup_a['importer'] );
+		$this->assertSame( 3, $steps_a );
+		$this->assertEmpty( $setup_a['importer']->get_error_log() );
+
+		$items_a = $items_repo->fetch( array(), $setup_a['collection'], 'OBJECT' );
+		$this->assertCount( 1, $items_a );
+		$this->assertSame( 'Column Zero Item', $items_a[0]->get_title() );
+		$this->assertCount( 2, $items_a[0]->get_attachments() );
+
+		// Subcase B: attachment-only update CSV with empty metadata mapping.
+		$collection_b  = $this->create_test_collection();
+		$existing_item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Existing Target',
+				'collection' => $collection_b,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$setup_b = $this->create_csv_importer_fixture(
+			array( 'special_item_id', 'special_attachments' ),
+			array(
+				array( (string) $existing_item->get_id(), 'upd_a.jpg||upd_b.jpg' ),
+			),
+			array(
+				'server_path'   => $server_dir,
+				'repeated_item' => 'update',
+			),
+			$collection_b,
+			array()
+		);
+
+		$steps_b = $this->run_importer_to_completion( $setup_b['importer'] );
+		$this->assertSame( 3, $steps_b );
+		$this->assertEmpty( $setup_b['importer']->get_error_log() );
+
+		$items_b = $items_repo->fetch( array(), $collection_b, 'OBJECT' );
+		$this->assertCount( 1, $items_b, 'Attachment-only update must not duplicate the target item.' );
+		$this->assertCount( 2, $items_b[0]->get_attachments() );
+	}
+
+	/**
+	 * Verify empty cells, repeated delimiters, and "0" tokens are filtered out
+	 * without extra iterations while sparse valid entries enqueue cleanly.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_empty_cells_repeated_delimiters_and_zero_token_filtering() {
+		$server_dir = $this->create_server_attachment_dir( array( 'a.jpg', 'b.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Empty Cell', '' ),
+				array( 'Repeated Delims', '||||' ),
+				array( 'Sparse Values', 'a.jpg||||b.jpg||' ),
+				array( 'Zero Token', '0' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer = $setup['importer'];
+
+		// Row 0 (""): 1 iteration -> advances to item 1.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 1, (int) $importer->get_current_collection_item() );
+
+		// Row 1 ("||||"): 1 iteration -> advances to item 2.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 2, (int) $importer->get_current_collection_item() );
+
+		// Row 2 ("a.jpg||||b.jpg||"): 1 + 2 = 3 iterations -> advances to item 3.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 2, (int) $importer->get_current_collection_item() );
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 2, (int) $importer->get_current_collection_item() );
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 3, (int) $importer->get_current_collection_item() );
+
+		// Row 3 ("0"): 1 iteration -> finishes.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		$items = $this->index_items_by_title(
+			\Tainacan\Repositories\Items::get_instance()->fetch( array(), $setup['collection'], 'OBJECT' )
+		);
+		$this->assertCount( 4, $items );
+		$this->assertCount( 0, $items['Empty Cell']->get_attachments() );
+		$this->assertCount( 0, $items['Repeated Delims']->get_attachments() );
+		$this->assertCount( 2, $items['Sparse Values']->get_attachments() );
+		$this->assertCount( 0, $items['Zero Token']->get_attachments() );
+	}
+
+	/**
+	 * Verify UTF-8 BOM, custom semicolon delimiter, double-quote enclosure, and
+	 * quoted multiline metadata work together with resumable attachments.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_custom_delimiter_enclosure_and_utf8_bom_with_attachments() {
+		$server_dir = $this->create_server_attachment_dir( array( 'bom_a.jpg', 'bom_b.jpg' ) );
+		$collection = $this->create_test_collection();
+
+		$title_meta = $collection->get_core_title_metadatum();
+		$desc_meta  = $collection->get_core_description_metadatum();
+
+		$multiline_desc = "First line; with semicolon\nSecond line of description";
+		$csv_content    = "\xEF\xBB\xBF"
+			. "\"Title\";\"Description\";\"special_attachments\"\n"
+			. '"BOM Multiline Item";"' . $multiline_desc . "\";\"bom_a.jpg||bom_b.jpg\"\n";
+
+		$importer = $this->create_importer_from_raw_csv(
+			$csv_content,
+			array(
+				'delimiter'   => ';',
+				'enclosure'   => '"',
+				'server_path' => $server_dir,
+			),
+			$collection,
+			array(
+				$title_meta->get_id() => 'Title',
+				$desc_meta->get_id()  => 'Description',
+			),
+			1
+		);
+
+		$steps = $this->run_importer_to_completion( $importer );
+		$this->assertSame( 3, $steps );
+		$this->assertEmpty( $importer->get_error_log() );
+
+		$items = \Tainacan\Repositories\Items::get_instance()->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$this->assertSame( 'BOM Multiline Item', $items[0]->get_title() );
+		$this->assertSame( $multiline_desc, $items[0]->get_description() );
+		$this->assertCount( 2, $items[0]->get_attachments() );
+	}
+
+	/**
+	 * Verify that special_attachments|REPLACE deletes more than 10 previous
+	 * attachments once, preserves the item's document and thumbnail, and does not
+	 * delete newly imported attachments on subsequent iterations.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_replace_mode_deletes_more_than_ten_previous_attachments_once_and_preserves_document_and_thumbnail() {
+		$server_dir = $this->create_server_attachment_dir( array( 'new1.jpg', 'new2.jpg' ) );
+		$collection = $this->create_test_collection();
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+		$media      = \Tainacan\Media::get_instance();
+
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Item With Many Attachments',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$fixture_img = __DIR__ . '/attachment/tainacan.jpg';
+		$old_ids     = array();
+		for ( $i = 0; $i < 12; $i++ ) {
+			$old_ids[] = $media->insert_attachment_from_file( $fixture_img, $item->get_id() );
+		}
+
+		$doc_att_id   = $media->insert_attachment_from_file( $fixture_img, $item->get_id() );
+		$thumb_att_id = $media->insert_attachment_from_file( __DIR__ . '/attachment/codeispoetrywp.jpg', $item->get_id() );
+
+		$item->set_document( $doc_att_id );
+		$item->set_document_type( 'attachment' );
+		$item->set__thumbnail_id( $thumb_att_id );
+		$this->assertTrue( $item->validate() );
+		$item = $items_repo->update( $item );
+
+		$this->assertCount( 12, $item->get_attachments() );
+
+		$setup = $this->create_csv_importer_fixture(
+			array( 'special_item_id', 'special_attachments|REPLACE' ),
+			array(
+				array( (string) $item->get_id(), 'new1.jpg||new2.jpg' ),
+			),
+			array(
+				'server_path'   => $server_dir,
+				'repeated_item' => 'update',
+			),
+			$collection,
+			array()
+		);
+
+		$importer = $setup['importer'];
+
+		// Iteration 1: deletes all 12 old attachments once and queues new1.jpg + new2.jpg.
+		$this->assertNotFalse( $importer->run() );
+		foreach ( $old_ids as $old_id ) {
+			$this->assertNull( get_post( $old_id ), 'All 12 previous attachments must be deleted on REPLACE.' );
+		}
+		$this->assertNotNull( get_post( $doc_att_id ), 'Attachment document must be preserved on REPLACE.' );
+		$this->assertNotNull( get_post( $thumb_att_id ), 'Item thumbnail must be preserved on REPLACE.' );
+
+		// Iteration 2: imports new1.jpg.
+		$this->assertNotFalse( $importer->run() );
+		$after_first = $items_repo->fetch( $item->get_id() )->get_attachments();
+		$this->assertCount( 1, $after_first );
+		$first_new_id = (int) $after_first[0]->ID;
+
+		// Iteration 3: imports new2.jpg without deleting new1.jpg.
+		$this->assertFalse( $importer->run() );
+
+		$reloaded = $items_repo->fetch( $item->get_id() );
+		$this->assertNotNull( get_post( $first_new_id ), 'First newly imported attachment must not be deleted when second runs.' );
+		$this->assertNotNull( get_post( $doc_att_id ), 'Attachment document must still exist after import finishes.' );
+		$this->assertNotNull( get_post( $thumb_att_id ), 'Thumbnail attachment must still exist after import finishes.' );
+		$this->assertSame( (int) $doc_att_id, (int) $reloaded->get_document() );
+		$this->assertSame( 'attachment', $reloaded->get_document_type() );
+		$this->assertSame( (int) $thumb_att_id, (int) get_post_thumbnail_id( $item->get_id() ) );
+		$this->assertCount( 2, $reloaded->get_attachments() );
+	}
+
+	/**
+	 * Verify that special_attachments|REPLACE with an empty cell deletes previous
+	 * attachments while preserving the item's document and thumbnail in 1 iteration.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_replace_mode_with_empty_cell_deletes_previous_attachments_and_preserves_document_and_thumbnail() {
+		$collection = $this->create_test_collection();
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+		$media      = \Tainacan\Media::get_instance();
+
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Clear Attachments Item',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$fixture_img = __DIR__ . '/attachment/tainacan.jpg';
+		$old_ids     = array(
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+		);
+
+		$doc_att_id   = $media->insert_attachment_from_file( $fixture_img, $item->get_id() );
+		$thumb_att_id = $media->insert_attachment_from_file( __DIR__ . '/attachment/codeispoetrywp.jpg', $item->get_id() );
+
+		$item->set_document( $doc_att_id );
+		$item->set_document_type( 'attachment' );
+		$item->set__thumbnail_id( $thumb_att_id );
+		$this->assertTrue( $item->validate() );
+		$item = $items_repo->update( $item );
+
+		$setup = $this->create_csv_importer_fixture(
+			array( 'special_item_id', 'special_attachments|REPLACE' ),
+			array(
+				array( (string) $item->get_id(), '' ),
+			),
+			array(
+				'repeated_item' => 'update',
+			),
+			$collection,
+			array()
+		);
+
+		$importer = $setup['importer'];
+
+		// Should finish in a single iteration with no pending queue.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments' ) );
+
+		foreach ( $old_ids as $old_id ) {
+			$this->assertNull( get_post( $old_id ) );
+		}
+
+		$reloaded = $items_repo->fetch( $item->get_id() );
+		$this->assertNotNull( get_post( $doc_att_id ) );
+		$this->assertNotNull( get_post( $thumb_att_id ) );
+		$this->assertSame( (int) $doc_att_id, (int) $reloaded->get_document() );
+		$this->assertSame( (int) $thumb_att_id, (int) get_post_thumbnail_id( $item->get_id() ) );
+		$this->assertCount( 0, $reloaded->get_attachments() );
+	}
+
+	/**
+	 * Verify that special_attachments|APPEND preserves existing attachments
+	 * and appends new ones incrementally across iterations.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_append_mode_preserves_existing_attachments_and_adds_new_ones_incrementally() {
+		$server_dir = $this->create_server_attachment_dir( array( 'app1.jpg', 'app2.jpg' ) );
+		$collection = $this->create_test_collection();
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+		$media      = \Tainacan\Media::get_instance();
+
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Append Target Item',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$fixture_img  = __DIR__ . '/attachment/tainacan.jpg';
+		$existing_one = $media->insert_attachment_from_file( $fixture_img, $item->get_id() );
+		$existing_two = $media->insert_attachment_from_file( $fixture_img, $item->get_id() );
+
+		$setup = $this->create_csv_importer_fixture(
+			array( 'special_item_id', 'special_attachments|APPEND' ),
+			array(
+				array( (string) $item->get_id(), 'app1.jpg||app2.jpg' ),
+			),
+			array(
+				'server_path'   => $server_dir,
+				'repeated_item' => 'update',
+			),
+			$collection,
+			array()
+		);
+
+		$importer = $setup['importer'];
+
+		// Iteration 1: queues app1.jpg and app2.jpg; 2 existing remain.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertCount( 2, $items_repo->fetch( $item->get_id() )->get_attachments() );
+
+		// Iteration 2: appends app1.jpg -> 3 attachments.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertCount( 3, $items_repo->fetch( $item->get_id() )->get_attachments() );
+
+		// Iteration 3: appends app2.jpg -> 4 attachments and finishes.
+		$this->assertFalse( $importer->run() );
+
+		$final_attachments = $items_repo->fetch( $item->get_id() )->get_attachments();
+		$this->assertCount( 4, $final_attachments );
+		$this->assertNotNull( get_post( $existing_one ) );
+		$this->assertNotNull( get_post( $existing_two ) );
+	}
+
+	/**
+	 * Verify that a missing server attachment logs to error_log, re-enables
+	 * repository logs, and continues importing remaining queued attachments.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_failed_server_attachment_logs_to_error_log_reenables_repo_logs_and_continues_queue() {
+		$server_dir = $this->create_server_attachment_dir( array( 'valid1.jpg', 'valid2.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Server Resilience Item', 'valid1.jpg||missing-does-not-exist.jpg||valid2.jpg' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		$steps = $this->run_importer_to_completion( $importer );
+		$this->assertSame( 4, $steps );
+
+		$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$this->assertCount( 2, $items[0]->get_attachments(), 'Both valid attachments must be imported despite the missing middle file.' );
+
+		$error_messages = $this->collect_log_messages( $importer->get_error_log() );
+		$this->assertStringContainsString(
+			'missing-does-not-exist.jpg',
+			implode( "\n", $error_messages ),
+			'Missing server attachment must be recorded in error_log.'
+		);
+		$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be re-enabled after attachment failure.' );
+	}
+
+	/**
+	 * Verify that a failed URL attachment does not abort remaining queued
+	 * attachments, logs to error_log, and re-enables repository logs.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_failed_url_attachment_does_not_abort_remaining_queue_and_reenables_repo_logs() {
+		$fixture_ok1 = __DIR__ . '/attachment/tainacan.jpg';
+		$fixture_ok2 = __DIR__ . '/attachment/codeispoetrywp.jpg';
+
+		$http_callback = function ( $preempt, $parsed_args, $url ) use ( $fixture_ok1, $fixture_ok2 ) {
+			if ( 'https://example.test/fail.jpg' === $url ) {
+				return new \WP_Error( 'http_request_failed', 'Simulated URL download failure.' );
+			}
+
+			$source = null;
+			if ( 'https://example.test/ok1.jpg' === $url ) {
+				$source = $fixture_ok1;
+			} elseif ( 'https://example.test/ok2.jpg' === $url ) {
+				$source = $fixture_ok2;
+			}
+
+			if ( null === $source ) {
+				return $preempt;
+			}
+
+			if ( ! empty( $parsed_args['stream'] ) && ! empty( $parsed_args['filename'] ) ) {
+				copy( $source, $parsed_args['filename'] );
+			}
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read local test image fixture bytes.
+			$body = file_get_contents( $source );
+
+			return array(
+				'headers'  => array( 'content-type' => 'image/jpeg' ),
+				'body'     => $body,
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'cookies'  => array(),
+				'filename' => ! empty( $parsed_args['filename'] ) ? $parsed_args['filename'] : null,
+			);
+		};
+
+		add_filter( 'pre_http_request', $http_callback, 10, 3 );
+
+		try {
+			$setup = $this->create_csv_importer_fixture(
+				array( 'Title', 'special_attachments' ),
+				array(
+					array(
+						'URL Resilience Item',
+						'https://example.test/ok1.jpg||https://example.test/fail.jpg||https://example.test/ok2.jpg',
+					),
+				)
+			);
+
+			$importer   = $setup['importer'];
+			$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+			$steps = $this->run_importer_to_completion( $importer );
+			$this->assertSame( 4, $steps );
+
+			$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
+			$this->assertCount( 1, $items );
+			$this->assertCount( 2, $items[0]->get_attachments(), 'Both ok1.jpg and ok2.jpg must be attached even when fail.jpg fails.' );
+
+			$error_messages = $this->collect_log_messages( $importer->get_error_log() );
+			$this->assertStringContainsString(
+				'https://example.test/fail.jpg',
+				implode( "\n", $error_messages ),
+				'Failed URL attachment must be recorded in error_log.'
+			);
+			$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be re-enabled after URL attachment failure.' );
+		} finally {
+			remove_filter( 'pre_http_request', $http_callback, 10 );
+		}
+	}
+
+	/**
+	 * Verify that deleting the target item mid-queue logs an error, clears pending
+	 * transients, and advances cleanly to the next CSV row without looping.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_deleted_item_mid_attachment_queue_logs_error_clears_transients_and_advances() {
+		$server_dir = $this->create_server_attachment_dir( array( 'a.jpg', 'b.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Doomed Item', 'a.jpg||b.jpg' ),
+				array( 'Surviving Item', '' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$collection = $setup['collection'];
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Iteration 1: inserts Doomed Item and queues 2 attachments.
+		$this->assertNotFalse( $importer->run() );
+		$items_after_one = $items_repo->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items_after_one );
+		$doomed_id = $items_after_one[0]->get_id();
+
+		// Delete Item 1 before its attachments drain.
+		wp_delete_post( $doomed_id, true );
+
+		// Iteration 2: detects missing item, logs error, clears pending transients, advances to item 1.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_item_id' ) );
+		$this->assertSame( 1, (int) $importer->get_current_collection_item() );
+		$this->assertNotEmpty( $importer->get_error_log() );
+
+		// Iteration 3: imports Surviving Item and finishes cleanly.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		$remaining_items = $items_repo->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $remaining_items );
+		$this->assertSame( 'Surviving Item', $remaining_items[0]->get_title() );
+	}
+
+	/**
+	 * Verify that a multi-collection CSV import finishes draining the last item's
+	 * attachments in Collection 0 before switching to Collection 1.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_multi_collection_csv_import_drains_last_item_attachments_before_switching_collection() {
+		$server_dir = $this->create_server_attachment_dir( array( 'mc1.jpg', 'mc2.jpg' ) );
+		$col_zero   = $this->create_test_collection();
+		$col_one    = $this->create_test_collection();
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		$setup = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'First Row Item', '' ),
+				array( 'Last Col Zero Item', 'mc1.jpg||mc2.jpg' ),
+			),
+			array( 'server_path' => $server_dir ),
+			$col_zero
+		);
+
+		$importer = $setup['importer'];
+		$importer->add_collection(
+			array(
+				'id'          => $col_one->get_id(),
+				'total_items' => 1,
+				'mapping'     => array(
+					$col_one->get_core_title_metadatum()->get_id() => 'Title',
+				),
+			)
+		);
+
+		// Iteration 1: Col 0 Row 0 (no attachments) -> advances to Col 0 item 1.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 0, (int) $importer->get_current_collection() );
+		$this->assertSame( 1, (int) $importer->get_current_collection_item() );
+
+		// Iteration 2: Col 0 Row 1 (queues 2 attachments) -> stays on Col 0 item 1.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 0, (int) $importer->get_current_collection() );
+		$this->assertSame( 1, (int) $importer->get_current_collection_item() );
+
+		// Iteration 3: drains mc1.jpg on Col 0 Row 1 -> still on Col 0.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 0, (int) $importer->get_current_collection() );
+
+		// Iteration 4: drains mc2.jpg on Col 0 Row 1 -> switches to Col 1 item 0.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 1, (int) $importer->get_current_collection() );
+		$this->assertSame( 0, (int) $importer->get_current_collection_item() );
+
+		$col_zero_items = $this->index_items_by_title( $items_repo->fetch( array(), $col_zero, 'OBJECT' ) );
+		$this->assertCount( 2, $col_zero_items );
+		$this->assertCount( 2, $col_zero_items['Last Col Zero Item']->get_attachments() );
+
+		// Iteration 5: imports Row 0 into Col 1 and finishes.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		$col_one_items = $items_repo->fetch( array(), $col_one, 'OBJECT' );
+		$this->assertCount( 1, $col_one_items );
+		$this->assertSame( 'First Row Item', $col_one_items[0]->get_title() );
+	}
+
+	/**
+	 * Verify coexistence with an external CSV subclass mirroring Bhaus\Tainacan\CSV_Resumable
+	 * (unsets attachment_index around parent::after_inserted_item and manages its own queue).
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_coexistence_with_external_csv_resumable_subclass() {
+		$server_dir = $this->create_server_attachment_dir( array( 'ext1.jpg', 'ext2.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Coexistence Item', 'ext1.jpg||ext2.jpg' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$serialized = $setup['importer']->_to_Array( true );
+
+		$subclass = new class( $serialized ) extends \Tainacan\Importer\CSV {
+
+			/**
+			 * Processes collections while honoring external pending attachment transients.
+			 *
+			 * @return int|false
+			 */
+			public function process_collections() {
+				$pending = $this->get_transient( 'bhaus_pending_attachments' );
+				if ( is_array( $pending ) && ! empty( $pending ) ) {
+					$item_id    = (int) $this->get_transient( 'bhaus_pending_item_id' );
+					$item       = \Tainacan\Repositories\Items::get_instance()->fetch( $item_id );
+					$attachment = array_shift( $pending );
+
+					if ( empty( $pending ) ) {
+						$this->delete_transient( 'bhaus_pending_attachments' );
+						$this->delete_transient( 'bhaus_pending_item_id' );
+					} else {
+						$this->add_transient( 'bhaus_pending_attachments', $pending );
+					}
+
+					if ( $item instanceof \Tainacan\Entities\Item ) {
+						$server_path = trailingslashit( $this->get_option( 'server_path' ) );
+						\Tainacan\Media::get_instance()->insert_attachment_from_file( $server_path . $attachment, $item->get_id() );
+					}
+
+					if ( empty( $pending ) ) {
+						return $this->next_item();
+					}
+
+					$count = $this->get_in_step_count();
+					return ( is_numeric( $count ) && $count > 0 ) ? (int) $count : 1;
+				}
+
+				$current_collection      = $this->get_current_collection();
+				$collections             = $this->get_collections();
+				$collection_definition   = isset( $collections[ $current_collection ] ) ? $collections[ $current_collection ] : false;
+				$current_collection_item = $this->get_current_collection_item();
+
+				$processed_item = $this->process_item( $current_collection_item, $collection_definition );
+				if ( $processed_item ) {
+					if ( is_bool( $processed_item ) ) {
+						return $this->next_item();
+					}
+					$this->insert( $processed_item, $current_collection );
+
+					$queued = $this->get_transient( 'bhaus_pending_attachments' );
+					if ( is_array( $queued ) && ! empty( $queued ) ) {
+						$count = $this->get_in_step_count();
+						return ( is_numeric( $count ) && $count > 0 ) ? (int) $count : 1;
+					}
+				}
+
+				return $this->next_item();
+			}
+
+			/**
+			 * Unsets attachment_index before delegating to parent, then queues into external transient.
+			 *
+			 * @param \Tainacan\Entities\Item $inserted_item    Inserted item entity.
+			 * @param int                     $collection_index Collection index.
+			 * @return void
+			 */
+			public function after_inserted_item( $inserted_item, $collection_index ) {
+				$options          = $this->get_options();
+				$attachment_index = isset( $options['attachment_index'] ) ? $options['attachment_index'] : '';
+				$has_attachments  = ! empty( $attachment_index );
+
+				if ( $has_attachments ) {
+					$without_attachments = $options;
+					unset( $without_attachments['attachment_index'] );
+					$this->set_options( $without_attachments );
+				}
+
+				parent::after_inserted_item( $inserted_item, $collection_index );
+
+				if ( $has_attachments ) {
+					$this->set_options( $options );
+					$handle = $this->open_tmp_file();
+					if ( false !== $handle ) {
+						fseek( $handle, (int) $this->get_transient( 'csv_last_pointer' ) );
+						$values = fgetcsv( $handle, 0, $this->get_option( 'delimiter' ), '"', '\\' );
+						// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close test subclass handle.
+						fclose( $handle );
+
+						if ( is_array( $values ) && isset( $values[ $attachment_index ] ) ) {
+							$attachments = array_values(
+								array_filter(
+									explode( $this->get_option( 'multivalued_delimiter' ), $values[ $attachment_index ] ),
+									function ( $value ) {
+										return ! empty( $value );
+									}
+								)
+							);
+							if ( ! empty( $attachments ) ) {
+								$this->add_transient( 'bhaus_pending_attachments', $attachments );
+								$this->add_transient( 'bhaus_pending_item_id', $inserted_item->get_id() );
+							}
+						}
+					}
+				}
+			}
+		};
+
+		$steps = $this->run_importer_to_completion( $subclass );
+		$this->assertSame( 3, $steps );
+		$this->assertNull( $subclass->get_transient( 'csv_pending_attachments' ), 'Core queue must stay unused when external subclass intercepts attachment_index.' );
+		$this->assertNull( $subclass->get_transient( 'bhaus_pending_attachments' ) );
+		$this->assertEmpty( $subclass->get_error_log() );
+
+		$items = \Tainacan\Repositories\Items::get_instance()->fetch( array(), $setup['collection'], 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$this->assertCount( 2, $items[0]->get_attachments(), 'External subclass coexistence must produce exactly 2 attachments without double queuing.' );
 	}
 
 	/**
@@ -411,6 +1363,243 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			'uploaded_file' => $uploaded_file,
 			'attachment_id' => $attachment_id,
 		);
+	}
+
+	/**
+	 * Create a published test collection.
+	 *
+	 * @return \Tainacan\Entities\Collection
+	 */
+	private function create_test_collection() {
+		return $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'CSV Resumable Collection ' . uniqid(),
+				'status' => 'publish',
+			),
+			true
+		);
+	}
+
+	/**
+	 * Create a temporary directory populated with copies of local fixture images
+	 * for server_path attachment tests.
+	 *
+	 * @param array $filenames Relative filenames to create inside the temporary directory.
+	 * @return string Path to the temporary directory.
+	 */
+	private function create_server_attachment_dir( array $filenames ) {
+		$dir = trailingslashit( sys_get_temp_dir() ) . 'tainacan-csv-att-' . uniqid();
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Create isolated temp directory for test fixtures.
+		$this->assertTrue( mkdir( $dir, 0777, true ) );
+		$this->created_dirs[] = $dir;
+
+		$sources = array(
+			__DIR__ . '/attachment/tainacan.jpg',
+			__DIR__ . '/attachment/codeispoetrywp.jpg',
+		);
+
+		foreach ( array_values( $filenames ) as $index => $filename ) {
+			$source = $sources[ $index % count( $sources ) ];
+			$target = $dir . DIRECTORY_SEPARATOR . $filename;
+			$this->assertTrue( copy( $source, $target ) );
+		}
+
+		return $dir;
+	}
+
+	/**
+	 * Create a configured CSV importer from header and data rows.
+	 *
+	 * @param array                              $headers    CSV header row.
+	 * @param array                              $rows       CSV data rows.
+	 * @param array                              $options    Optional importer options to set.
+	 * @param \Tainacan\Entities\Collection|null $collection Optional existing collection.
+	 * @param array|null                         $mapping    Optional custom mapping array.
+	 * @return array Fixture containing importer and collection.
+	 */
+	private function create_csv_importer_fixture( array $headers, array $rows, array $options = array(), $collection = null, $mapping = null ) {
+		if ( ! ( $collection instanceof \Tainacan\Entities\Collection ) ) {
+			$collection = $this->create_test_collection();
+		}
+
+		if ( null === $mapping ) {
+			$title_meta = $collection->get_core_title_metadatum();
+			$mapping    = array(
+				$title_meta->get_id() => 'Title',
+			);
+		}
+
+		$source_name = 'csv-resumable-' . uniqid() . '.csv';
+		$tmp_path    = wp_tempnam( $source_name );
+		$this->assertNotFalse( $tmp_path );
+		$this->created_files[] = $tmp_path;
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Write test CSV fixture.
+		$handle = fopen( $tmp_path, 'w' );
+		$this->assertNotFalse( $handle );
+		fputcsv( $handle, $headers, ',', '"', '\\' );
+		foreach ( $rows as $row ) {
+			fputcsv( $handle, $row, ',', '"', '\\' );
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close test CSV fixture handle.
+		fclose( $handle );
+
+		$handler  = \Tainacan\Importer_Handler::get_instance();
+		$importer = $handler->initialize_importer( 'csv' );
+
+		foreach ( $options as $key => $value ) {
+			$importer->set_option( $key, $value );
+		}
+
+		$file_array = array(
+			'name'     => $source_name,
+			'type'     => 'text/csv',
+			'tmp_name' => $tmp_path,
+			'error'    => 0,
+			'size'     => filesize( $tmp_path ),
+		);
+		$this->assertTrue( $importer->add_file( $file_array ) );
+
+		$this->created_files[]          = $importer->get_tmp_file();
+		$this->created_attachment_ids[] = (int) $importer->get_tmp_file_id();
+
+		$importer->get_source_metadata();
+
+		$importer->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'total_items' => count( $rows ),
+				'mapping'     => $mapping,
+			)
+		);
+
+		return array(
+			'importer'   => $importer,
+			'collection' => $collection,
+		);
+	}
+
+	/**
+	 * Create a configured CSV importer from raw CSV string contents.
+	 *
+	 * @param string                        $csv_content Raw CSV bytes.
+	 * @param array                         $options     Importer options.
+	 * @param \Tainacan\Entities\Collection $collection  Target collection.
+	 * @param array                         $mapping     Metadata mapping.
+	 * @param int                           $total_items Total items count.
+	 * @return \Tainacan\Importer\CSV
+	 */
+	private function create_importer_from_raw_csv( $csv_content, array $options, $collection, array $mapping, $total_items ) {
+		$source_name = 'csv-raw-' . uniqid() . '.csv';
+		$tmp_path    = wp_tempnam( $source_name );
+		$this->assertNotFalse( $tmp_path );
+		$this->created_files[] = $tmp_path;
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Write raw CSV fixture bytes.
+		$this->assertNotFalse( file_put_contents( $tmp_path, $csv_content ) );
+
+		$handler  = \Tainacan\Importer_Handler::get_instance();
+		$importer = $handler->initialize_importer( 'csv' );
+
+		foreach ( $options as $key => $value ) {
+			$importer->set_option( $key, $value );
+		}
+
+		$file_array = array(
+			'name'     => $source_name,
+			'type'     => 'text/csv',
+			'tmp_name' => $tmp_path,
+			'error'    => 0,
+			'size'     => filesize( $tmp_path ),
+		);
+		$this->assertTrue( $importer->add_file( $file_array ) );
+
+		$this->created_files[]          = $importer->get_tmp_file();
+		$this->created_attachment_ids[] = (int) $importer->get_tmp_file_id();
+
+		$importer->get_source_metadata();
+
+		$importer->add_collection(
+			array(
+				'id'          => $collection->get_id(),
+				'total_items' => $total_items,
+				'mapping'     => $mapping,
+			)
+		);
+
+		return $importer;
+	}
+
+	/**
+	 * Persist a CSV importer into the tnc_bg_process table and open it as running.
+	 *
+	 * @param \Tainacan\Importer\Importer $importer Configured importer instance.
+	 * @return int Background process row ID.
+	 */
+	private function enqueue_bg_importer( $importer ) {
+		$queue = new \Tainacan\Background_Importer();
+		$queue
+			->data( $importer->_to_Array( true ) )
+			->set_name( 'CSV Importer' )
+			->save();
+
+		$process_id = (int) $queue->ID;
+		$this->assertGreaterThan( 0, $process_id );
+		$this->created_process_ids[] = $process_id;
+
+		$queue->open( $process_id );
+
+		return $process_id;
+	}
+
+	/**
+	 * Run an importer until run() returns false and return the iteration count.
+	 *
+	 * @param \Tainacan\Importer\Importer $importer   Importer instance.
+	 * @param int                         $max_steps  Safety bound to avoid infinite loops.
+	 * @return int Total iterations executed including the final false return.
+	 */
+	private function run_importer_to_completion( $importer, $max_steps = 30 ) {
+		$steps = 0;
+
+		do {
+			$result = $importer->run();
+			++$steps;
+			$this->assertLessThanOrEqual( $max_steps, $steps, 'Importer exceeded expected maximum iterations.' );
+		} while ( false !== $result );
+
+		return $steps;
+	}
+
+	/**
+	 * Extract message strings from an importer log or error log array.
+	 *
+	 * @param array $entries Importer log entries.
+	 * @return array List of string messages.
+	 */
+	private function collect_log_messages( array $entries ) {
+		$messages = array();
+		foreach ( $entries as $entry ) {
+			if ( is_array( $entry ) && isset( $entry['message'] ) ) {
+				$messages[] = is_scalar( $entry['message'] ) ? (string) $entry['message'] : wp_json_encode( $entry['message'] );
+			}
+		}
+		return $messages;
+	}
+
+	/**
+	 * Index an array of Item entities by their title.
+	 *
+	 * @param array $items List of \Tainacan\Entities\Item objects.
+	 * @return array Map of item title => item entity.
+	 */
+	private function index_items_by_title( array $items ) {
+		$indexed = array();
+		foreach ( $items as $item ) {
+			$indexed[ $item->get_title() ] = $item;
+		}
+		return $indexed;
 	}
 
 	/**
