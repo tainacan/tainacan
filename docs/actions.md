@@ -451,7 +451,7 @@ Argument | Type | Description
 `$entity` | `\Tainacan\Entities\Entity` | 
 `$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
 
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L686)
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 679](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L679-L688)
 
 ---------------------------------
 <br>
@@ -464,7 +464,7 @@ Argument | Type | Description
 `$entity` | `\Tainacan\Entities\Entity` | 
 `$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
 
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L687)
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 679](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L679-L689)
 
 ---------------------------------
 <br>
@@ -477,7 +477,7 @@ Argument | Type | Description
 `$entity` | `\Tainacan\Entities\Entity` | 
 `$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
 
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L702)
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 679](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L679-L704)
 
 ---------------------------------
 <br>
@@ -490,7 +490,7 @@ Argument | Type | Description
 `$entity` | `\Tainacan\Entities\Entity` | 
 `$permanent` | `bool` | If false, sendo to trash, if true, permanently delete. Default true
 
-Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 677](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L677-L703)
+Source: [class-tainacan-repository.php](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php), [line 679](https://github.com/tainacan/tainacan/blob/master/src/classes/repositories/class-tainacan-repository.php#L679-L705)
 
 ---------------------------------
 <br>
