@@ -99,13 +99,15 @@ class Background_Importer extends Background_Process {
 				throw new \Exception('Process aborted by Importer');
 			}
 			
-			if (false === $runned) {
+			if ( false === $runned ) {
 				$batch->output = $object->get_output();
-				$this->update($key, $batch);
-				return false;
 			}
-			
-			return $batch;
+
+			if ( ! $this->ID || $this->owns_process( $key ) ) {
+				$this->update( $key, $batch );
+			}
+
+			return false === $runned ? false : $batch;
 		}
 		return false;
 		
