@@ -272,7 +272,7 @@ export default function({ attributes, setAttributes, isSelected }) {
                         >
                             <ToggleControl
                                 label={__('Display header', 'tainacan')}
-                                help={ !showCollectionHeader ? __('Toggle to show collection header', 'tainacan') : __('Do not show collection header', 'tainacan')}
+                                help={ !showCollectionHeader ? __('Toggle to show collection header', 'tainacan') : __('The collection header is displayed.', 'tainacan')}
                                 checked={ showCollectionHeader }
                                 onChange={ ( isChecked ) => {
                                         showCollectionHeader = isChecked;
@@ -299,7 +299,7 @@ export default function({ attributes, setAttributes, isSelected }) {
 
                                     <ToggleControl
                                         label={__('Display "Collection" label', 'tainacan')}
-                                        help={ !showCollectionLabel ? __('Toggle to show "Collection" label above header', 'tainacan') : __('Do not show "Collection" label', 'tainacan')}
+                                        help={ !showCollectionLabel ? __('Toggle to show "Collection" label above header', 'tainacan') : __('The "Collection" label is displayed above the header.', 'tainacan')}
                                         checked={ showCollectionLabel }
                                         onChange={ ( isChecked ) => {
                                                 showCollectionLabel = isChecked;

@@ -152,7 +152,7 @@ export default function({ attributes, setAttributes, isSelected }){
                         { layout == 'list' ? 
                             <ToggleControl
                                 label={__('Image', 'tainacan')}
-                                help={ showImage ? __('Toggle to show term\'s image', 'tainacan') : __('Do not show term\'s image', 'tainacan')}
+                                help={ showImage ? __('The term\'s image is displayed.', 'tainacan') : __('Toggle to show term\'s image', 'tainacan')}
                                 checked={ showImage }
                                 onChange={ ( isChecked ) => {
                                         showImage = isChecked;
@@ -165,7 +165,7 @@ export default function({ attributes, setAttributes, isSelected }){
                         { layout == 'grid' ? 
                             <ToggleControl
                                 label={__('Name', 'tainacan')}
-                                help={ showName ? __('Toggle to show term\'s name', 'tainacan') : __('Do not show term\'s name', 'tainacan')}
+                                help={ showName ? __('The term\'s name is displayed.', 'tainacan') : __('Toggle to show term\'s name', 'tainacan')}
                                 checked={ showName }
                                 onChange={ ( isChecked ) => {
                                         showName = isChecked;

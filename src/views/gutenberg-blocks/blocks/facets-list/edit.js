@@ -490,7 +490,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                         >
                         <ToggleControl
                             label={__('Display search bar', 'tainacan')}
-                            help={ showSearchBar ? __('Toggle to show search bar on block', 'tainacan') : __('Do not show search bar', 'tainacan')}
+                            help={ showSearchBar ? __('The search bar is displayed on the block.', 'tainacan') : __('Toggle to show search bar on block', 'tainacan')}
                             checked={ showSearchBar }
                             onChange={ ( isChecked ) => {
                                     showSearchBar = isChecked;
@@ -500,7 +500,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                         />
                         <ToggleControl
                             label={__('Display load more', 'tainacan')}
-                            help={ showLoadMore ? __('Toggle to show "load more" button on block', 'tainacan') : __('Do not show "load more" button', 'tainacan')}
+                            help={ showLoadMore ? __('The "load more" button is displayed on the block.', 'tainacan') : __('Toggle to show "load more" button on block', 'tainacan')}
                             checked={ showLoadMore }
                             onChange={ ( isChecked ) => {
                                     showLoadMore = isChecked;
@@ -526,7 +526,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                         />
                         <ToggleControl
                                 label={__('Items count', 'tainacan')}
-                                help={ showItemsCount ? __("Toggle to show items counter", 'tainacan') : __("Do not show items counter", 'tainacan')}
+                                help={ showItemsCount ? __("The items counter is displayed.", 'tainacan') : __("Toggle to show items counter", 'tainacan')}
                                 checked={ showItemsCount }
                                 onChange={ ( isChecked ) => {
                                         showItemsCount = isChecked;
@@ -558,7 +558,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                             <div>
                                 <ToggleControl
                                     label={__('Link term facets to term page', 'tainacan')}
-                                    help={ linkTermFacetsToTermPage ? __("Link facets to the term items page instead of the collection page filtered by term", 'tainacan') : __("Toggle to link facets to the collection page filtered by the term instead of the term items page", 'tainacan')}
+                                    help={ linkTermFacetsToTermPage ? __("Link facets to the term items page instead of the collection page filtered by term", 'tainacan') : __("Toggle to link facets to the term items page instead of the collection page filtered by term", 'tainacan')}
                                     checked={ linkTermFacetsToTermPage }
                                     onChange={ ( isChecked ) => {
                                             linkTermFacetsToTermPage = isChecked;
@@ -586,7 +586,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                                 { parentTerm !== null && layout !== 'grid' && layout !== undefined ? 
                                     <ToggleControl
                                         label={__('Append child terms', 'tainacan')}
-                                        help={ appendChildTerms ? __("Do not append child terms after each term found", 'tainacan') : __("Toggle to append child terms after each term found", 'tainacan')}
+                                        help={ appendChildTerms ? __("Child terms are appended after each term found.", 'tainacan') : __("Toggle to append child terms after each term found", 'tainacan')}
                                         checked={ appendChildTerms }
                                         onChange={ ( isChecked ) => {
                                                 appendChildTerms = isChecked;
@@ -620,7 +620,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                                     />
                                     <ToggleControl
                                         label={__('Name inside image', 'tainacan')}
-                                        help={ nameInsideImage ? __("Toggle to show facet's name inside the image", 'tainacan') : __("Do not show facet's name image", 'tainacan')}
+                                        help={ nameInsideImage ? __("The facet's name is displayed inside the image.", 'tainacan') : __("Toggle to show facet's name inside the image", 'tainacan')}
                                         checked={ nameInsideImage }
                                         onChange={ ( isChecked ) => {
                                                 nameInsideImage = isChecked;
@@ -682,7 +682,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                                     />
                                     <ToggleControl
                                         label={__('Image', 'tainacan')}
-                                        help={ showImage ? __("Toggle to show facet's image", 'tainacan') : __("Do not show facet's image", 'tainacan')}
+                                        help={ showImage ? __("The facet's image is displayed.", 'tainacan') : __("Toggle to show facet's image", 'tainacan')}
                                         checked={ showImage }
                                         onChange={ ( isChecked ) => {
                                                 showImage = isChecked;

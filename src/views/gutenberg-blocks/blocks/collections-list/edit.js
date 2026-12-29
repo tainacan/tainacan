@@ -157,7 +157,7 @@ export default function({ attributes, setAttributes, isSelected }) {
                         { layout == 'list' ? 
                             <ToggleControl
                                 label={__('Image', 'tainacan')}
-                                help={ showImage ? __('Toggle to show collection\'s image', 'tainacan') : __('Do not show collection\'s image', 'tainacan')}
+                                help={ showImage ? __('The collection\'s image is displayed.', 'tainacan') : __('Toggle to show collection\'s image', 'tainacan')}
                                 checked={ showImage }
                                 onChange={ ( isChecked ) => {
                                         showImage = isChecked;
@@ -171,7 +171,7 @@ export default function({ attributes, setAttributes, isSelected }) {
                             <div>
                                 <ToggleControl
                                     label={__('Name', 'tainacan')}
-                                    help={ showName ? __('Toggle to show collection\'s name', 'tainacan') : __('Do not show collection\'s name', 'tainacan')}
+                                    help={ showName ? __('The collection\'s name is displayed.', 'tainacan') : __('Toggle to show collection\'s name', 'tainacan')}
                                     checked={ showName }
                                     onChange={ ( isChecked ) => {
                                             showName = isChecked;

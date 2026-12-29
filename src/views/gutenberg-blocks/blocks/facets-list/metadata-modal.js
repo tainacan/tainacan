@@ -239,7 +239,7 @@ export default class MetadataModal extends React.Component {
             // Metadata modal
             <Modal
                 className={ 'wp-block-tainacan-modal ' + (currentWPVersion < '5.9' ? 'wp-version-smaller-than-5-9' : '') + (currentWPVersion < '6.1' ? 'wp-version-smaller-than-6-1' : '')  }
-                title={__('Select a metadatum to show it\'s facets on block', 'tainacan')}
+                title={__('Select a metadatum to show its facets on block', 'tainacan')}
                 onRequestClose={ () => this.cancelSelection() }
                 contentLabel={__('Select metadatum', 'tainacan')}>
                 {(

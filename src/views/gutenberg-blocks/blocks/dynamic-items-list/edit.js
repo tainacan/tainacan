@@ -627,7 +627,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                         >
                             <ToggleControl
                                 label={__('Display header', 'tainacan')}
-                                help={ !showCollectionHeader ? __('Toggle to show collection header', 'tainacan') : __('Do not show collection header', 'tainacan')}
+                                help={ !showCollectionHeader ? __('Toggle to show collection header', 'tainacan') : __('The collection header is displayed.', 'tainacan')}
                                 checked={ showCollectionHeader }
                                 onChange={ ( isChecked ) => {
                                         showCollectionHeader = isChecked;
@@ -641,7 +641,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
 
                                     <ToggleControl
                                         label={__('Display "Collection" label', 'tainacan')}
-                                        help={ !showCollectionLabel ? __('Toggle to show "Collection" label above header', 'tainacan') : __('Do not show "Collection" label', 'tainacan')}
+                                        help={ !showCollectionLabel ? __('Toggle to show "Collection" label above header', 'tainacan') : __('The "Collection" label is displayed above the header.', 'tainacan')}
                                         checked={ showCollectionLabel }
                                         onChange={ ( isChecked ) => {
                                                 showCollectionLabel = isChecked;
@@ -686,7 +686,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                             >
                             <ToggleControl
                                 label={__('Display bar', 'tainacan')}
-                                help={ showSearchBar ? __('Toggle to show search bar on block', 'tainacan') : __('Do not show search bar', 'tainacan')}
+                                help={ showSearchBar ? __('The search bar is displayed on the block.', 'tainacan') : __('Toggle to show search bar on block', 'tainacan')}
                                 checked={ showSearchBar }
                                 onChange={ ( isChecked ) => {
                                         showSearchBar = isChecked;
@@ -743,7 +743,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                                     />
                                     <ToggleControl
                                         label={__('Image', 'tainacan')}
-                                        help={ showImage ? __("Toggle to show item's image", 'tainacan') : __("Do not show item's image", 'tainacan')}
+                                        help={ showImage ? __("The item's image is displayed.", 'tainacan') : __("Toggle to show item's image", 'tainacan')}
                                         checked={ showImage }
                                         onChange={ ( isChecked ) => {
                                                 showImage = isChecked;
@@ -758,7 +758,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                                 <div>
                                     <ToggleControl
                                         label={__("Item's title", 'tainacan')}
-                                        help={ showName ? __("Toggle to show item's title", 'tainacan') : __("Do not show item's title", 'tainacan')}
+                                        help={ showName ? __("The item's title is displayed.", 'tainacan') : __("Toggle to show item's title", 'tainacan')}
                                         checked={ showName }
                                         onChange={ ( isChecked ) => {
                                                 showName = isChecked;
@@ -827,7 +827,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }) {
                                     { tainacanViewMode != 'mosaic' && tainacanViewMode != 'masonry' ?
                                         <ToggleControl
                                             label={__('Image', 'tainacan')}
-                                            help={ showImage ? __("Toggle to show item's image", 'tainacan') : __("Do not show item's image", 'tainacan')}
+                                            help={ showImage ? __("The item's image is displayed.", 'tainacan') : __("Toggle to show item's image", 'tainacan')}
                                             checked={ showImage }
                                             onChange={ ( isChecked ) => {
                                                     showImage = isChecked;

@@ -1,6 +1,6 @@
 import tainacanApi from '../../js/axios.js';
 
-const { __ } = wp.i18n;
+const { __, sprintf } = wp.i18n;
 
 const { TextControl, Button, Modal, CheckboxControl, SelectControl, RadioControl, Spinner } = wp.components;
 const currentWPVersion = (typeof tainacan_blocks != 'undefined') ? tainacan_blocks.wp_version : tainacan_plugin.wp_version;
@@ -304,7 +304,11 @@ export default class TermsModal extends React.Component {
             // Terms modal
             <Modal
                     className={ 'wp-block-tainacan-modal ' + (currentWPVersion < '5.9' ? 'wp-version-smaller-than-5-9' : '') + (currentWPVersion < '6.1' ? 'wp-version-smaller-than-6-1' : '')  }
-                    title={__('Select the desired terms from taxonomy ' + this.state.taxonomyName, 'tainacan')}
+                    title={ sprintf(
+                        /* translators: %s: taxonomy name */
+                        __('Select the desired terms from taxonomy %s', 'tainacan'),
+                        this.state.taxonomyName
+                    ) }
                     onRequestClose={ () => this.cancelSelection() }
                     contentLabel={__('Select terms', 'tainacan')}>
                     

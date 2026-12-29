@@ -203,7 +203,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Show item link button', 'tainacan') }
-                                help={ showItemLinkButton ? __('Do not show a button that links to the item public page.', 'tainacan') : __('Toggle to show a button that links to the item public page.', 'tainacan')}
+                                help={ showItemLinkButton ? __('A button that links to the item public page is displayed.', 'tainacan') : __('Toggle to show a button that links to the item public page.', 'tainacan')}
                                 checked={ showItemLinkButton }
                                 onChange={ ( isChecked ) => {
                                         showItemLinkButton = isChecked;
@@ -301,7 +301,7 @@ export default function ({ attributes, setAttributes }) {
                                 initialOpen={ true } >
                             <ToggleControl
                                     label={__('Show metadata sections as steps on the form.', 'tainacan')}
-                                    help={ isLayoutSteps ? __('Do not show the metadata sections as separate steps of the form.', 'tainacan') : __('Toggle to show the metadata sections as steps of the form.', 'tainacan')}
+                                    help={ isLayoutSteps ? __('The metadata sections are displayed as separate steps of the form.', 'tainacan') : __('Toggle to show the metadata sections as steps of the form.', 'tainacan')}
                                     checked={ isLayoutSteps }
                                     onChange={ ( isChecked ) => {
                                             isLayoutSteps = isChecked;
@@ -311,7 +311,7 @@ export default function ({ attributes, setAttributes }) {
                                 />
                             <ToggleControl
                                     label={__('Hide the Document type file button', 'tainacan')}
-                                    help={ hideFileModalButton ? __('Do not show the button for uploading a file document', 'tainacan') : __('Toggle to show the button to upload a file document.', 'tainacan')}
+                                    help={ hideFileModalButton ? __('Do not show the button for uploading a file document', 'tainacan') : __('Toggle to hide the button to upload a file document.', 'tainacan')}
                                     checked={ hideFileModalButton }
                                     onChange={ ( isChecked ) => {
                                             hideFileModalButton = isChecked;
@@ -321,7 +321,7 @@ export default function ({ attributes, setAttributes }) {
                                 />
                             <ToggleControl
                                     label={__('Hide the Document type text button', 'tainacan')}
-                                    help={ hideTextModalButton ? __('Do not show the button for setting a text as document.', 'tainacan') : __('Toggle to show the button to set a text as document.', 'tainacan')}
+                                    help={ hideTextModalButton ? __('Do not show the button for setting a text as document.', 'tainacan') : __('Toggle to hide the button to set a text as document.', 'tainacan')}
                                     checked={ hideTextModalButton }
                                     onChange={ ( isChecked ) => {
                                             hideTextModalButton = isChecked;
@@ -331,7 +331,7 @@ export default function ({ attributes, setAttributes }) {
                                 />
                             <ToggleControl
                                 label={__('Hide the Document type link button', 'tainacan')}
-                                help={ hideLinkModalButton ? __('Do not show the button for setting a link as document.', 'tainacan') : __('Toggle to show the button to set a link as document.', 'tainacan')}
+                                help={ hideLinkModalButton ? __('Do not show the button for setting a link as document.', 'tainacan') : __('Toggle to hide the button to set a link as document.', 'tainacan')}
                                 checked={ hideLinkModalButton }
                                 onChange={ ( isChecked ) => {
                                         hideLinkModalButton = isChecked;
@@ -341,7 +341,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Hide the thumbnail section', 'tainacan')}
-                                help={ hideThumbnailSection ? __('Do not show the thumbnail section.', 'tainacan') : __('Toggle to show the thumbnail section.', 'tainacan')}
+                                help={ hideThumbnailSection ? __('Do not show the thumbnail section.', 'tainacan') : __('Toggle to hide the thumbnail section.', 'tainacan')}
                                 checked={ hideThumbnailSection }
                                 onChange={ ( isChecked ) => {
                                         hideThumbnailSection = isChecked;
@@ -351,7 +351,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Hide the attachments section', 'tainacan')}
-                                help={ hideAttachmentsSection ? __('Do not show the attachments section.', 'tainacan') : __('Toggle to show the attachments section.', 'tainacan')}
+                                help={ hideAttachmentsSection ? __('Do not show the attachments section.', 'tainacan') : __('Toggle to hide the attachments section.', 'tainacan')}
                                 checked={ hideAttachmentsSection }
                                 onChange={ ( isChecked ) => {
                                         hideAttachmentsSection = isChecked;
@@ -361,7 +361,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Show "allow comments" section', 'tainacan')}
-                                help={ showAllowCommentsSection ? __('Show the option to allow comments on the item page.', 'tainacan') : __('Toggle to hide the option to allow comments on the item page.', 'tainacan')}
+                                help={ showAllowCommentsSection ? __('Show the option to allow comments on the item page.', 'tainacan') : __('Toggle to show the option to allow comments on the item page.', 'tainacan')}
                                 checked={ showAllowCommentsSection }
                                 onChange={ ( isChecked ) => {
                                         showAllowCommentsSection = isChecked;
@@ -371,7 +371,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Hide the metadata collapses', 'tainacan')}
-                                help={ hideCollapses ? __('Do not show collapsible controls for each metadatum.', 'tainacan') : __('Toggle to show collapsible controls on each metadatum.', 'tainacan')}
+                                help={ hideCollapses ? __('Do not show collapsible controls for each metadatum.', 'tainacan') : __('Toggle to hide collapsible controls on each metadatum.', 'tainacan')}
                                 checked={ hideCollapses }
                                 onChange={ ( isChecked ) => {
                                         hideCollapses = isChecked;
@@ -381,7 +381,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Hide help information', 'tainacan')}
-                                help={ hideHelpButtons ? __('Do not show the "?" icon with a help tooltip aside the labels.', 'tainacan') : __('Toggle to show the "?" icon with a help tooltip aside the labels.', 'tainacan')}
+                                help={ hideHelpButtons ? __('Do not show the "?" icon with a help tooltip aside the labels.', 'tainacan') : __('Toggle to hide the "?" icon with a help tooltip aside the labels.', 'tainacan')}
                                 checked={ hideHelpButtons }
                                 onChange={ ( isChecked ) => {
                                         hideHelpButtons = isChecked;
@@ -402,7 +402,7 @@ export default function ({ attributes, setAttributes }) {
                             />
                             <ToggleControl
                                 label={__('Hide metadata type', 'tainacan')}
-                                help={ hideMetadataTypes ? __('Do not show the metadata type aside the metadata label.', 'tainacan') : __('Toggle to show the metadata type aside the metadata label.', 'tainacan')}
+                                help={ hideMetadataTypes ? __('Do not show the metadata type aside the metadata label.', 'tainacan') : __('Toggle to hide the metadata type aside the metadata label.', 'tainacan')}
                                 checked={ hideMetadataTypes }
                                 onChange={ ( isChecked ) => {
                                         hideMetadataTypes = isChecked;
