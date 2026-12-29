@@ -52,6 +52,9 @@ classDiagram
         +hook_taxonomies_saved_not_allow_insert_new_terms(taxonomy)
         +metadata_is_enabled(collection, metadata)
         +hook_metadata_update_order(metadata)
+        +current_user_can_query_values(metadatum, collection)
+        +drop_rejected_metadata_orderby(args, rejected_key)
+        -can_query_values(metadatum, collection, seen)
     }
     class Repository {
         +entities_type : string

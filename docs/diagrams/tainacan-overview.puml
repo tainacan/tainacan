@@ -180,6 +180,9 @@
       +hook_taxonomies_saved_not_allow_insert_new_terms(taxonomy)
       +metadata_is_enabled(collection, metadata)
       +hook_metadata_update_order(metadata)
+      +current_user_can_query_values(metadatum, collection)
+      +drop_rejected_metadata_orderby(args, rejected_key)
+      -can_query_values(metadatum, collection, seen)
     }
     class "Item_Metadata\n<b>Repository for managing Tainacan item metadata.</b>" as repositories_Item_Metadata {
       +entities_type : 
@@ -1834,6 +1837,15 @@
       #prepare_item_for_updating(object, new_values)
       #get_readonly_fields()
       #prepare_filters(request)
+      -omit_metadata_the_current_user_cannot_read(args, request)
+      -meta_key_is_present(key)
+      -orderby_names_meta_value(args)
+      -collection_from_request(request)
+      -omit_unreadable_meta_query(meta_query, collection)
+      -is_single_meta_query_clause(meta_query)
+      -meta_query_has_clause(meta_query)
+      -meta_query_has_keyed_clause(meta_query)
+      -current_user_may_query_meta_key(key, collection)
       #get_minimum_safe_perpage()
       +add_support_to_tax_query_like(args)
       #sanitize_value(value, remove_links)
@@ -2418,7 +2430,6 @@
       -visitor_may_navigate_unfiltered(collection)
       -visitor_may_edit_collection_items(collection)
       -narrow_navigation_request(args, collection)
-      -drop_rejected_metadata_orderby(args, rejected_key)
       -navigation_clauses_remain(clauses)
       -narrow_navigation_clauses(query, kind, collection)
       -navigation_metadatum_is_queryable(key, collection)
@@ -2600,7 +2611,9 @@
   __Bulk_Edit ..> repositories_Items
   __Bulk_Edit ..> repositories_Repository
   __Bulk_Edit ..> repositories_Taxonomies
+  api_REST_Controller ..> entities_Collection
   api_REST_Controller ..> entities_Metadatum
+  api_REST_Controller ..> repositories_Collections
   api_REST_Controller ..> repositories_Metadata
   api_REST_Controller ..> repositories_Repository
   api_REST_Controller <|-- api_endpoints_REST_Background_Processes_Controller
@@ -2981,6 +2994,7 @@
   repositories_Metadata ..> entities_Taxonomy
   repositories_Metadata ..> repositories_Items
   repositories_Metadata ..> repositories_Metadata
+  repositories_Metadata ..> repositories_Metadata_Sections
   repositories_Metadata ..> repositories_Taxonomies
   repositories_Metadata_Sections ..> entities_Collection
   repositories_Metadata_Sections ..> entities_Entity

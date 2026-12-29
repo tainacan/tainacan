@@ -73,7 +73,6 @@ classDiagram
         -visitor_may_navigate_unfiltered(collection)
         -visitor_may_edit_collection_items(collection)
         -narrow_navigation_request(args, collection)
-        -drop_rejected_metadata_orderby(args, rejected_key)
         -navigation_clauses_remain(clauses)
         -narrow_navigation_clauses(query, kind, collection)
         -navigation_metadatum_is_queryable(key, collection)
@@ -1024,35 +1023,6 @@ that names that key goes too, including orderby sent as an array.
 |---------------|-----------------------------------------|---------------------|
 | `$args`       | **array**                               | Raw list arguments. |
 | `$collection` | **\Tainacan\Entities\Collection\|null** | List collection.    |
-
-***
-
-### drop_rejected_metadata_orderby
-
-Remove a sort that still names metadata this visitor may not query.
-
-```php
-private drop_rejected_metadata_orderby(array $args, mixed $rejected_key): array
-```
-
-The faceted search sends orderby as the string meta_value or
-meta_value_num. orderby[meta_value_num]=ASC arrives as an array, and a
-string comparison leaves it in place. parse_fetch_args() passes that
-array to array_key_exists(), which throws on PHP 8, and the same array
-would be copied onto the next URL. The key is already gone, so this
-does not filter by the private field. It must not sort by it either.
-
-One column left over is written back as a string. Items::fetch() reads
-the direction from `order`, and parse_fetch_args() cannot map an array.
-Several columns are left untouched: that is the same array orderby this
-helper already forwarded for a key the visitor may read.
-
-**Parameters:**
-
-| Parameter       | Type      | Description                                         |
-|-----------------|-----------|-----------------------------------------------------|
-| `$args`         | **array** | List arguments, after the rejected key was removed. |
-| `$rejected_key` | **mixed** | Metakey that was removed, or an empty string.       |
 
 ***
 

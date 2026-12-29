@@ -67,6 +67,9 @@ classDiagram
         +hook_taxonomies_saved_not_allow_insert_new_terms(taxonomy)
         +metadata_is_enabled(collection, metadata)
         +hook_metadata_update_order(metadata)
+        +current_user_can_query_values(metadatum, collection)
+        +drop_rejected_metadata_orderby(args, rejected_key)
+        -can_query_values(metadatum, collection, seen)
     }
     class Repository {
         +entities_type : string
@@ -1133,6 +1136,70 @@ public hook_metadata_update_order(\Tainacan\Entities\Metadatum $metadata): void
 | Parameter   | Type                             | Description |
 |-------------|----------------------------------|-------------|
 | `$metadata` | **\Tainacan\Entities\Metadatum** |             |
+
+***
+
+### current_user_can_query_values
+
+Whether the current user may match or sort items by this metadatum's values.
+
+```php
+public current_user_can_query_values(\Tainacan\Entities\Metadatum $metadatum, \Tainacan\Entities\Collection|null $collection = null): bool
+```
+
+False when the metadatum cannot be read, when it sits in a private section
+of the given collection, or when a compound parent fails the same checks.
+A parent cycle is treated as unreadable. A section that belongs to another
+collection is ignored, because repository metadata can carry sections from
+several collections and the list is scoped to one of them.
+
+Callers still decide which keys that are not a metadatum they accept.
+
+**Parameters:**
+
+| Parameter     | Type                                    | Description                                 |
+|---------------|-----------------------------------------|---------------------------------------------|
+| `$metadatum`  | **\Tainacan\Entities\Metadatum**        | Metadatum.                                  |
+| `$collection` | **\Tainacan\Entities\Collection\|null** | Collection the list belongs to, when known. |
+
+***
+
+### drop_rejected_metadata_orderby
+
+Remove a sort that still names metadata just dropped from the query.
+
+```php
+public drop_rejected_metadata_orderby(array $args, mixed $rejected_key): array
+```
+
+Sorting by meta_value, whether orderby is the string or orderby[meta_value]=ASC,
+would otherwise keep ordering items by the private value. One remaining column
+is written back as a string, which is the form Items::fetch() reads the direction from.
+
+**Parameters:**
+
+| Parameter       | Type      | Description                                          |
+|-----------------|-----------|------------------------------------------------------|
+| `$args`         | **array** | Query arguments, after the rejected key was removed. |
+| `$rejected_key` | **mixed** | Meta key that was removed.                           |
+
+***
+
+### can_query_values
+
+Walk the metadatum, its sections and its compound parents.
+
+```php
+private can_query_values(\Tainacan\Entities\Metadatum $metadatum, \Tainacan\Entities\Collection|null $collection, array<int,bool> $seen): bool
+```
+
+**Parameters:**
+
+| Parameter     | Type                                    | Description                                             |
+|---------------|-----------------------------------------|---------------------------------------------------------|
+| `$metadatum`  | **\Tainacan\Entities\Metadatum**        | Metadatum.                                              |
+| `$collection` | **\Tainacan\Entities\Collection\|null** | Collection the list belongs to, when known.             |
+| `$seen`       | **array<int,bool>**                     | Metadatum ids already visited, to break a parent cycle. |
 
 ***
 

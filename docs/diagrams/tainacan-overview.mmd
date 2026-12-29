@@ -133,7 +133,9 @@ classDiagram
     __Bulk_Edit ..> repositories_Items
     __Bulk_Edit ..> repositories_Repository
     __Bulk_Edit ..> repositories_Taxonomies
+    api_REST_Controller ..> entities_Collection
     api_REST_Controller ..> entities_Metadatum
+    api_REST_Controller ..> repositories_Collections
     api_REST_Controller ..> repositories_Metadata
     api_REST_Controller ..> repositories_Repository
     api_REST_Controller <|-- api_endpoints_REST_Background_Processes_Controller
@@ -514,6 +516,7 @@ classDiagram
     repositories_Metadata ..> entities_Taxonomy
     repositories_Metadata ..> repositories_Items
     repositories_Metadata ..> repositories_Metadata
+    repositories_Metadata ..> repositories_Metadata_Sections
     repositories_Metadata ..> repositories_Taxonomies
     repositories_Metadata_Sections ..> entities_Collection
     repositories_Metadata_Sections ..> entities_Entity
