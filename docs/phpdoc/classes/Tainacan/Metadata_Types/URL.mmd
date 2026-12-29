@@ -7,4 +7,8 @@ classDiagram
         +get_single_value_as_html(value)
         +get_value_as_string(item_metadata)
         +validate(item_metadata)
+        -get_allowed_url_protocols()
+        -is_allowed_url(url)
+        -parse_url_value(value)
+        -escape_allowed_url(url)
     }

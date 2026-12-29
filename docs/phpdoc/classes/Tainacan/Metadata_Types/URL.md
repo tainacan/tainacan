@@ -19,6 +19,10 @@ classDiagram
         +get_single_value_as_html(value)
         +get_value_as_string(item_metadata)
         +validate(item_metadata)
+        -get_allowed_url_protocols()
+        -is_allowed_url(url)
+        -parse_url_value(value)
+        -escape_allowed_url(url)
     }
 ```
 
@@ -98,11 +102,81 @@ Checks if the value passed is a valid URL or markdown link
 public validate(\Tainacan\Entities\Item_Metadata_Entity $item_metadata): bool
 ```
 
+Values stored before this rule existed are checked too. Item::validate() checks every
+metadatum of the item, so an item holding such a value cannot be saved, including by
+bulk edit, until the URL is corrected. Until then, the value is rendered as plain text.
+
 **Parameters:**
 
 | Parameter        | Type                                        | Description |
 |------------------|---------------------------------------------|-------------|
 | `$item_metadata` | **\Tainacan\Entities\Item_Metadata_Entity** |             |
+
+***
+
+### get_allowed_url_protocols
+
+Protocols accepted in URL metadata.
+
+```php
+private get_allowed_url_protocols(): string[]
+```
+
+***
+
+### is_allowed_url
+
+Whether a URL uses an allowed scheme, or the www. form already accepted by this type.
+
+```php
+private is_allowed_url(mixed $url): bool
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description    |
+|-----------|-----------|----------------|
+| `$url`    | **mixed** | URL candidate. |
+
+***
+
+### parse_url_value
+
+Parse a stored value as a whole URL or a whole Markdown link.
+
+```php
+private parse_url_value(mixed $value): array|null
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description   |
+|-----------|-----------|---------------|
+| `$value`  | **mixed** | Stored value. |
+
+**Return Value:**
+
+Label and URL, or null when the value is not allowed. The label is null for a bare URL.
+
+***
+
+### escape_allowed_url
+
+Escape an allowed URL for an HTML attribute.
+
+```php
+private escape_allowed_url(string $url): string
+```
+
+**Parameters:**
+
+| Parameter | Type       | Description    |
+|-----------|------------|----------------|
+| `$url`    | **string** | URL to escape. |
+
+**Return Value:**
+
+Escaped URL, or an empty string when the URL is not allowed.
 
 ***
 
