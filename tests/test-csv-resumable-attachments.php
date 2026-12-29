@@ -140,6 +140,16 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			$row->processed_last,
 			'processed_last timestamp should be persisted after iteration 1.'
 		);
+		$this->assertNotSame(
+			'0000-00-00 00:00:00',
+			$row->processed_last,
+			'processed_last timestamp should be updated from its default after iteration 1.'
+		);
+		$this->assertGreaterThan(
+			0,
+			strtotime( $row->processed_last . ' UTC' ),
+			'processed_last should be a valid UTC timestamp after iteration 1.'
+		);
 		$this->assertSame(
 			33,
 			(int) $row->progress_value,
@@ -348,9 +358,9 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Write small test CSV fixture.
 		$handle = fopen( $tmp_path, 'w' );
 		$this->assertNotFalse( $handle );
-		fputcsv( $handle, array( 'Title' ) );
+		fputcsv( $handle, array( 'Title' ), ',', '"', '\\' );
 		foreach ( $titles as $title ) {
-			fputcsv( $handle, array( $title ) );
+			fputcsv( $handle, array( $title ), ',', '"', '\\' );
 		}
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close test CSV fixture handle.
 		fclose( $handle );
@@ -469,7 +479,9 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 */
 	private function get_object_property( $target, $name ) {
 		$property = new \ReflectionProperty( $target, $name );
-		$property->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$property->setAccessible( true );
+		}
 		return $property->getValue( $target );
 	}
 
@@ -483,7 +495,9 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 */
 	private function set_object_property( $target, $name, $value ) {
 		$property = new \ReflectionProperty( $target, $name );
-		$property->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$property->setAccessible( true );
+		}
 		$property->setValue( $target, $value );
 	}
 }
