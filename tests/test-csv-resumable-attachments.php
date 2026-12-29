@@ -853,6 +853,82 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 		$this->assertSame( (int) $doc_att_id, (int) $reloaded->get_document() );
 		$this->assertSame( (int) $thumb_att_id, (int) get_post_thumbnail_id( $item->get_id() ) );
 		$this->assertCount( 0, $reloaded->get_attachments() );
+		$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be enabled after REPLACE with an empty cell.' );
+	}
+
+	/**
+	 * Verify that special_attachments|REPLACE suppresses delete-attachment activity
+	 * logs even when special_document runs beforehand and re-enables items_repo logs.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_replace_mode_with_special_document_suppresses_delete_attachment_logs_and_reenables_repo_logs() {
+		$collection = $this->create_test_collection();
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+		$logs_repo  = \Tainacan\Repositories\Logs::get_instance();
+		$media      = \Tainacan\Media::get_instance();
+
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Item With Document And Replaced Attachments',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$fixture_img = __DIR__ . '/attachment/tainacan.jpg';
+		$old_ids     = array(
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+		);
+
+		$before_count = $logs_repo->fetch_count(
+			array(
+				'item_id' => $item->get_id(),
+				'action'  => 'delete-attachment',
+			)
+		);
+
+		$setup = $this->create_csv_importer_fixture(
+			array( 'special_item_id', 'special_document', 'special_attachments|REPLACE' ),
+			array(
+				array( (string) $item->get_id(), '', '' ),
+			),
+			array(
+				'repeated_item' => 'update',
+			),
+			$collection,
+			array()
+		);
+
+		$importer = $setup['importer'];
+
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		foreach ( $old_ids as $old_id ) {
+			$this->assertNull( get_post( $old_id ), 'All previous attachments must be deleted on REPLACE.' );
+		}
+
+		$this->assertSame(
+			$before_count,
+			$logs_repo->fetch_count(
+				array(
+					'item_id' => $item->get_id(),
+					'action'  => 'delete-attachment',
+				)
+			),
+			'REPLACE deletions must suppress delete-attachment activity logs even after handle_document() runs.'
+		);
+		$this->assertTrue(
+			$items_repo->get_enabled_logs(),
+			'Items repository logs must remain enabled after REPLACE deletion completes.'
+		);
 	}
 
 	/**
@@ -936,20 +1012,34 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 		$importer   = $setup['importer'];
 		$items_repo = \Tainacan\Repositories\Items::get_instance();
 
-		$steps = $this->run_importer_to_completion( $importer );
-		$this->assertSame( 4, $steps );
+		// Iteration 1: inserts item and queues 3 attachments.
+		$this->assertNotFalse( $importer->run() );
 
+		// Iteration 2: imports valid1.jpg.
+		$this->assertNotFalse( $importer->run() );
 		$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
 		$this->assertCount( 1, $items );
-		$this->assertCount( 2, $items[0]->get_attachments(), 'Both valid attachments must be imported despite the missing middle file.' );
+		$this->assertCount( 1, $items[0]->get_attachments() );
 
+		// Iteration 3: fails on missing-does-not-exist.jpg; must re-enable logs immediately.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be re-enabled immediately after a failed server attachment.' );
 		$error_messages = $this->collect_log_messages( $importer->get_error_log() );
 		$this->assertStringContainsString(
 			'missing-does-not-exist.jpg',
 			implode( "\n", $error_messages ),
 			'Missing server attachment must be recorded in error_log.'
 		);
-		$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be re-enabled after attachment failure.' );
+		$this->assertCount( 1, $items_repo->fetch( $items[0]->get_id() )->get_attachments() );
+
+		// Iteration 4: imports valid2.jpg and finishes.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$this->assertCount( 2, $items[0]->get_attachments(), 'Both valid attachments must be imported despite the missing middle file.' );
+		$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must remain enabled after remaining attachments finish.' );
 	}
 
 	/**
@@ -1015,20 +1105,34 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			$importer   = $setup['importer'];
 			$items_repo = \Tainacan\Repositories\Items::get_instance();
 
-			$steps = $this->run_importer_to_completion( $importer );
-			$this->assertSame( 4, $steps );
+			// Iteration 1: inserts item and queues 3 URL attachments.
+			$this->assertNotFalse( $importer->run() );
 
+			// Iteration 2: imports ok1.jpg.
+			$this->assertNotFalse( $importer->run() );
 			$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
 			$this->assertCount( 1, $items );
-			$this->assertCount( 2, $items[0]->get_attachments(), 'Both ok1.jpg and ok2.jpg must be attached even when fail.jpg fails.' );
+			$this->assertCount( 1, $items[0]->get_attachments() );
 
+			// Iteration 3: fails on fail.jpg; must re-enable logs immediately.
+			$this->assertNotFalse( $importer->run() );
+			$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be re-enabled immediately after a failed URL attachment.' );
 			$error_messages = $this->collect_log_messages( $importer->get_error_log() );
 			$this->assertStringContainsString(
 				'https://example.test/fail.jpg',
 				implode( "\n", $error_messages ),
 				'Failed URL attachment must be recorded in error_log.'
 			);
-			$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must be re-enabled after URL attachment failure.' );
+			$this->assertCount( 1, $items_repo->fetch( $items[0]->get_id() )->get_attachments() );
+
+			// Iteration 4: imports ok2.jpg and finishes.
+			$this->assertFalse( $importer->run() );
+			$this->assertTrue( $importer->is_finished() );
+
+			$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
+			$this->assertCount( 1, $items );
+			$this->assertCount( 2, $items[0]->get_attachments(), 'Both ok1.jpg and ok2.jpg must be attached even when fail.jpg fails.' );
+			$this->assertTrue( $items_repo->get_enabled_logs(), 'Items repository logs must remain enabled after remaining URL attachments finish.' );
 		} finally {
 			remove_filter( 'pre_http_request', $http_callback, 10 );
 		}

@@ -1761,12 +1761,18 @@ class CSV extends Importer {
 		);
 		$posts_query   = new \WP_Query();
 		$attachs       = $posts_query->query( $previous_imgs );
-		foreach ( $attachs as $att ) {
-			if ( in_array( (int) $att->ID, $excluded_ids, true ) ) {
-				continue;
+
+		$this->items_repo->disable_logs();
+		try {
+			foreach ( $attachs as $att ) {
+				if ( in_array( (int) $att->ID, $excluded_ids, true ) ) {
+					continue;
+				}
+				$this->add_log( 'Deleting attachment [' . $att->ID . '] ' . $att->post_title );
+				wp_delete_attachment( $att->ID, true );
 			}
-			$this->add_log( 'Deleting attachment [' . $att->ID . '] ' . $att->post_title );
-			wp_delete_attachment( $att->ID, true );
+		} finally {
+			$this->items_repo->enable_logs();
 		}
 	}
 
