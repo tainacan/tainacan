@@ -85,30 +85,6 @@ class Elastic_Press_lte4 {
 			$formatted_args = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted_args, $mode_source );
 
 			return $formatted_args;
-
-			/**
-			 * @TODO
-			 * Elasticsearch is not good a substring matches similar to SQL like.
-			 * here we replace `match_phrase` with` wildcard`, but this is not an efficient operation.
-			 */
-			// if ( ! empty( $formatted_args['post_filter']['bool']['must'] ) ) {
-			// 	$array_must = $formatted_args['post_filter']['bool']['must'];
-			// 	for($i = 0; $i < count($array_must); $i++ ) {
-			// 		$el_must = $array_must[$i];
-			// 		if( ! empty($el_must['bool']['must']) ) {
-			// 			$array_must_nested = $el_must['bool']['must'];
-			// 			for($j = 0; $j < count($array_must_nested); $j++ ) {
-			// 				if ( isset ($array_must_nested[$j]['match_phrase'] ) ) {
-			// 					$formatted_args['post_filter']['bool']['must'][$i]['bool']['must'][$j]['match_phrase_prefix'] = 
- 			// 					array_map( function($match) { return "$match"; } ,$array_must_nested[$j]['match_phrase']);
-			// 					unset($formatted_args['post_filter']['bool']['must'][$i]['bool']['must'][$j]['match_phrase']);
-			// 				}
-			// 			}
-			// 		}
-			// 	}
-			// }
-
-			return $formatted_args;
 		 }, 10, 3 );
 		 
 		//add_action('ep_add_query_log', function($query) { //using to DEBUG

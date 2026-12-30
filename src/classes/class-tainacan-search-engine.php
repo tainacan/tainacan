@@ -222,20 +222,25 @@ class Search_Engine {
 	 * Site default matching mode.
 	 *
 	 * A saved mode wins. The old each-word setting still means any until the
-	 * new option exists. Otherwise the default is all.
+	 * new option exists. Otherwise the default is all. Filters can still
+	 * change the result, see apply_default_search_mode_filters().
 	 *
 	 * @return string
 	 */
 	public static function get_default_search_mode() {
-		$mode = '';
+		return self::apply_default_search_mode_filters( self::get_configured_search_mode() );
+	}
 
-		if ( defined( 'TAINACAN_SEARCH_MATCH_MODE' ) ) {
-			$mode = self::sanitize_search_mode( TAINACAN_SEARCH_MATCH_MODE );
-		}
-
-		if ( '' === $mode && defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' ) ) {
-			$mode = TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT ? self::SEARCH_MODE_ANY : self::SEARCH_MODE_ALL;
-		}
+	/**
+	 * Matching mode set by constants or options, before filters.
+	 *
+	 * TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT keeps its old meaning: true is any
+	 * word, false is the exact phrase.
+	 *
+	 * @return string
+	 */
+	public static function get_configured_search_mode() {
+		$mode = self::get_search_mode_forced_by_constant();
 
 		if ( '' === $mode ) {
 			$mode = self::sanitize_search_mode( get_option( 'tainacan_option_search_match_mode', '' ) );
@@ -245,18 +250,49 @@ class Search_Engine {
 			$mode = self::SEARCH_MODE_ANY;
 		}
 
-		if ( '' === $mode ) {
-			$mode = self::SEARCH_MODE_ALL;
+		return '' === $mode ? self::SEARCH_MODE_ALL : $mode;
+	}
+
+	/**
+	 * Matching mode a constant forces, or an empty string.
+	 *
+	 * @return string
+	 */
+	public static function get_search_mode_forced_by_constant() {
+		if ( defined( 'TAINACAN_SEARCH_MATCH_MODE' ) ) {
+			$mode = self::sanitize_search_mode( TAINACAN_SEARCH_MATCH_MODE );
+			if ( '' !== $mode ) {
+				return $mode;
+			}
 		}
 
+		if ( defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' ) ) {
+			return TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT ? self::SEARCH_MODE_ANY : self::SEARCH_MODE_PHRASE;
+		}
+
+		return '';
+	}
+
+	/**
+	 * Run the default matching mode through its filters.
+	 *
+	 * The legacy tainacan-default-search-sentence filter receives true unless
+	 * the mode is any, as it did when the only choices were phrase and each
+	 * word. A callback returning false selects any; one returning true on an
+	 * any default selects phrase. Returning the value unchanged keeps the mode.
+	 *
+	 * @param string $mode Configured mode.
+	 * @return string
+	 */
+	public static function apply_default_search_mode_filters( $mode ) {
 		$mode = self::sanitize_search_mode( apply_filters( 'tainacan-default-search-mode', $mode ) );
 		if ( '' === $mode ) {
 			$mode = self::SEARCH_MODE_ALL;
 		}
 
-		$sentence          = ( self::SEARCH_MODE_PHRASE === $mode );
-		$filtered_sentence = apply_filters( 'tainacan-default-search-sentence', $sentence );
-		if ( (bool) $filtered_sentence !== $sentence ) {
+		$sentence          = ( self::SEARCH_MODE_ANY !== $mode );
+		$filtered_sentence = (bool) apply_filters( 'tainacan-default-search-sentence', $sentence );
+		if ( $filtered_sentence !== $sentence ) {
 			$mode = $filtered_sentence ? self::SEARCH_MODE_PHRASE : self::SEARCH_MODE_ANY;
 		}
 
@@ -385,11 +421,17 @@ class Search_Engine {
 	/**
 	 * Map the matching mode onto an ElasticPress formatted query.
 	 *
-	 * Phrase keeps the current phrase_prefix query. All and any use a word
-	 * match with operator and / or.
+	 * Phrase keeps the current query. ElasticPress builds three clauses (phrase,
+	 * fuzzy match, cross_fields) and the integrations move them all into `must`,
+	 * so every clause would have to match. All and any replace them with one
+	 * clause per word, like the SQL search: each word may match in any field,
+	 * keeps ElasticPress's fuzziness, a quoted group matches as a phrase, and an
+	 * excluded word goes to `must_not`. All requires every word, any at least
+	 * one. The phrase clause moves to `should`, where it only raises the score
+	 * of items with the exact phrase.
 	 *
-	 * @param array          $formatted_args ElasticPress query.
-	 * @param \WP_Query|null $query          Query being formatted.
+	 * @param array                $formatted_args ElasticPress query.
+	 * @param \WP_Query|array|null $query          Query being formatted, or its args.
 	 * @return array
 	 */
 	public static function apply_search_mode_to_elasticpress_args( $formatted_args, $query = null ) {
@@ -419,16 +461,121 @@ class Search_Engine {
 			return $formatted_args;
 		}
 
-		$operator = ( self::SEARCH_MODE_ALL === $mode ) ? 'and' : 'or';
-		foreach ( $formatted_args['query']['bool']['must'] as $index => $clause ) {
+		$phrase_types = array( 'phrase', 'phrase_prefix' );
+		$must         = array();
+		$ranking      = array();
+		$word_match   = null;
+		$any_match    = null;
+		foreach ( $formatted_args['query']['bool']['must'] as $clause ) {
 			if ( ! isset( $clause['multi_match'] ) || ! is_array( $clause['multi_match'] ) ) {
+				$must[] = $clause;
 				continue;
 			}
-			$formatted_args['query']['bool']['must'][ $index ]['multi_match']['type']     = 'best_fields';
-			$formatted_args['query']['bool']['must'][ $index ]['multi_match']['operator'] = $operator;
+			$any_match = null === $any_match ? $clause['multi_match'] : $any_match;
+			$type      = isset( $clause['multi_match']['type'] ) ? $clause['multi_match']['type'] : 'best_fields';
+			if ( in_array( $type, $phrase_types, true ) ) {
+				$ranking[] = $clause;
+			} elseif ( 'best_fields' === $type && null === $word_match ) {
+				$word_match = $clause['multi_match'];
+			}
+		}
+		if ( null === $any_match || ! isset( $any_match['fields'] ) ) {
+			return $formatted_args;
+		}
+
+		$fields    = $any_match['fields'];
+		$fuzziness = ( null !== $word_match && isset( $word_match['fuzziness'] ) ) ? $word_match['fuzziness'] : null;
+		$raw       = isset( $any_match['query'] ) ? (string) $any_match['query'] : '';
+		$terms     = ( $query instanceof \WP_Query ) ? $query->get( 'search_terms' ) : null;
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			$terms = self::split_search_words( $raw );
+		}
+
+		$includes = array();
+		$excludes = array();
+		foreach ( $terms as $term ) {
+			if ( ! is_string( $term ) ) {
+				continue;
+			}
+			$excluded = ( strlen( $term ) > 1 && '-' === $term[0] );
+			$word     = trim( $excluded ? substr( $term, 1 ) : $term, " '\"\n\r\t\v\0" );
+			if ( '' === $word ) {
+				continue;
+			}
+			$match = array(
+				'query'  => $word,
+				'fields' => $fields,
+			);
+			if ( preg_match( '/\s/', $word ) ) {
+				// A quoted group, or a search WordPress kept whole, stays a phrase.
+				$match['type'] = 'phrase';
+			} else {
+				$match['type']     = 'best_fields';
+				$match['operator'] = 'and';
+				if ( null !== $fuzziness && ! $excluded ) {
+					$match['fuzziness'] = $fuzziness;
+				}
+			}
+			if ( $excluded ) {
+				$excludes[] = array( 'multi_match' => $match );
+			} else {
+				$includes[] = array( 'multi_match' => $match );
+			}
+		}
+		if ( empty( $includes ) && empty( $excludes ) ) {
+			return $formatted_args;
+		}
+
+		if ( self::SEARCH_MODE_ALL === $mode || 1 === count( $includes ) ) {
+			$must = array_merge( $must, $includes );
+		} elseif ( ! empty( $includes ) ) {
+			$must[] = array(
+				'bool' => array(
+					'should'               => $includes,
+					'minimum_should_match' => 1,
+				),
+			);
+		}
+		$formatted_args['query']['bool']['must'] = $must;
+
+		if ( ! empty( $excludes ) ) {
+			$must_not = isset( $formatted_args['query']['bool']['must_not'] ) && is_array( $formatted_args['query']['bool']['must_not'] )
+				? $formatted_args['query']['bool']['must_not']
+				: array();
+			$formatted_args['query']['bool']['must_not'] = array_merge( $must_not, $excludes );
+		}
+
+		// Without a required clause, a should clause would become required, so only rank when words must match.
+		if ( ! empty( $ranking ) && ! empty( $includes ) ) {
+			$should = isset( $formatted_args['query']['bool']['should'] ) && is_array( $formatted_args['query']['bool']['should'] )
+				? $formatted_args['query']['bool']['should']
+				: array();
+			$formatted_args['query']['bool']['should'] = array_merge( $should, $ranking );
 		}
 
 		return $formatted_args;
+	}
+
+	/**
+	 * Split a raw search into words the way WP_Query::parse_search() does,
+	 * for queries that did not go through it. Stopwords are kept.
+	 *
+	 * @param string $search Raw search string.
+	 * @return string[]
+	 */
+	public static function split_search_words( $search ) {
+		$search = stripslashes( (string) $search );
+		if ( ! preg_match_all( '/".*?("|$)|((?<=[\\s",+])|^)[^\\s",+]+/', $search, $matches ) ) {
+			return array();
+		}
+		$words = array();
+		foreach ( $matches[0] as $token ) {
+			$token = preg_match( '/^".+"$/', $token ) ? trim( $token, "\"'" ) : trim( $token, "\"' " );
+			if ( '' !== $token ) {
+				$words[] = $token;
+			}
+		}
+		return $words;
 	}
 
 	/**
@@ -1208,6 +1355,10 @@ class Search_Engine {
 			if ( ! ( '' === $sentence || null === $sentence ) ) {
 				return rest_sanitize_boolean( $sentence ) ? self::SEARCH_MODE_PHRASE : self::SEARCH_MODE_ANY;
 			}
+			// Kept on the query so building its clauses reads options and filters once.
+			$mode = self::get_default_search_mode();
+			$this->query_instance->set( 'search_mode', $mode );
+			return $mode;
 		}
 		return self::get_default_search_mode();
 	}
@@ -1264,21 +1415,24 @@ class Search_Engine {
 			return $search;
 		}
 
-		$mode = self::sanitize_search_mode( $wp_query->get( 'search_mode' ) );
-		if ( '' === $mode ) {
-			$sentence = $wp_query->get( 'sentence' );
-			$mode     = ( ! ( '' === $sentence || null === $sentence ) && rest_sanitize_boolean( $sentence ) )
-				? self::SEARCH_MODE_PHRASE
-				: self::SEARCH_MODE_ANY;
-			if ( '' === $sentence || null === $sentence ) {
-				$mode = self::get_default_search_mode();
-			}
-		}
+		$sentence = $wp_query->get( 'sentence' );
+		$mode     = self::resolve_search_mode(
+			$wp_query->get( 'search_mode' ),
+			$sentence,
+			! ( '' === $sentence || null === $sentence )
+		);
 		if ( self::SEARCH_MODE_ANY !== $mode ) {
 			return $search;
 		}
 
 		global $wpdb;
+		// Same columns parse_search() uses: search_columns (WordPress 6.2+) or title, excerpt and content.
+		$allowed_columns = array( 'post_title', 'post_excerpt', 'post_content' );
+		$columns         = (array) $wp_query->get( 'search_columns' );
+		$columns         = array_values( array_intersect( $allowed_columns, $columns ) );
+		if ( empty( $columns ) ) {
+			$columns = $allowed_columns;
+		}
 		$terms    = $wp_query->get( 'search_terms' );
 		$includes = array();
 		$excludes = array();
@@ -1294,13 +1448,12 @@ class Search_Engine {
 			if ( '' === $word ) {
 				continue;
 			}
-			$like   = '%' . $wpdb->esc_like( $word ) . '%';
-			$clause = $wpdb->prepare(
-				"({$wpdb->posts}.post_title LIKE %s OR {$wpdb->posts}.post_excerpt LIKE %s OR {$wpdb->posts}.post_content LIKE %s)",
-				$like,
-				$like,
-				$like
-			);
+			$like    = '%' . $wpdb->esc_like( $word ) . '%';
+			$matches = array();
+			foreach ( $columns as $column ) {
+				$matches[] = $wpdb->prepare( "{$wpdb->posts}.{$column} LIKE %s", $like );
+			}
+			$clause = '(' . implode( ' OR ', $matches ) . ')';
 			if ( $excluded ) {
 				$excludes[] = $clause;
 			} else {
@@ -1315,7 +1468,10 @@ class Search_Engine {
 			$sql .= " AND NOT ($excluded)";
 		}
 
-		return ' AND (' . $sql . ') ';
+		// parse_search() hides password-protected posts from visitors; this clause replaces it.
+		$password = is_user_logged_in() ? '' : " AND ({$wpdb->posts}.post_password = '')";
+
+		return ' AND (' . $sql . ')' . $password . ' ';
 	}
 
 	// add where clause to the search query

@@ -842,8 +842,6 @@ class REST_Items_Controller extends REST_Controller {
 
 		}
 
-		$response = apply_filters('tainacan-api-items-response', $response, $request);
-
 		// Words that took part in the search, and those left out (stopwords), so the UI can explain the result.
 		if ( ! empty( $args['s'] ) ) {
 			$search_summary = \Tainacan\Search_Engine::get_search_terms_summary( $items );
@@ -851,6 +849,8 @@ class REST_Items_Controller extends REST_Controller {
 				$response['search'] = $search_summary;
 			}
 		}
+
+		$response = apply_filters('tainacan-api-items-response', $response, $request);
 
 		$total_items  = $items->found_posts;
 		$max_pages = ceil($total_items / (int) $items->query_vars['posts_per_page']);

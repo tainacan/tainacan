@@ -392,39 +392,163 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 	}
 
 	/**
-	 * ElasticPress query args carry the requested mode into the formatted query.
+	 * The query ElasticPress 4+ builds, after the integrations move its three
+	 * `should` clauses into `must` (phrase_prefix, fuzzy match, cross_fields).
+	 *
+	 * @return array
 	 */
-	public function test_elasticpress_args_follow_the_requested_mode() {
-		$formatted = array(
+	private function elasticpress_formatted_args() {
+		$fields = array( 'post_title', 'post_content', 'meta.123.value' );
+		return array(
 			'query' => array(
 				'bool' => array(
 					'must' => array(
 						array(
 							'multi_match' => array(
-								'query' => 'zelda maracatu',
-								'type'  => 'phrase_prefix',
+								'query'  => 'zelda maracatu',
+								'type'   => 'phrase_prefix',
+								'fields' => $fields,
+								'boost'  => 3,
+							),
+						),
+						array(
+							'multi_match' => array(
+								'query'     => 'zelda maracatu',
+								'fields'    => $fields,
+								'boost'     => 1,
+								'fuzziness' => 'auto',
+							),
+						),
+						array(
+							'multi_match' => array(
+								'query'       => 'zelda maracatu',
+								'type'        => 'cross_fields',
+								'fields'      => $fields,
+								'boost'       => 1,
+								'analyzer'    => 'default',
+								'tie_breaker' => 0.5,
 							),
 						),
 					),
 				),
 			),
 		);
+	}
+
+	/**
+	 * ElasticPress query args carry the requested mode into the formatted query.
+	 * All and any match word by word, in any field, with ElasticPress's fuzziness;
+	 * the phrase clause only ranks.
+	 */
+	public function test_elasticpress_args_follow_the_requested_mode() {
+		$formatted = $this->elasticpress_formatted_args();
+		$fields    = $formatted['query']['bool']['must'][0]['multi_match']['fields'];
 
 		$phrase = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, array( 'search_mode' => 'phrase' ) );
-		$this->assertSame( 'phrase_prefix', $phrase['query']['bool']['must'][0]['multi_match']['type'] );
-		$this->assertArrayNotHasKey( 'operator', $phrase['query']['bool']['must'][0]['multi_match'] );
+		$this->assertSame( $formatted, $phrase );
 
+		// All: one required clause per word, so the words may sit in different fields.
 		$all = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, array( 'search_mode' => 'all' ) );
-		$this->assertSame( 'best_fields', $all['query']['bool']['must'][0]['multi_match']['type'] );
-		$this->assertSame( 'and', $all['query']['bool']['must'][0]['multi_match']['operator'] );
+		$this->assertCount( 2, $all['query']['bool']['must'] );
+		foreach ( array( 'zelda', 'maracatu' ) as $index => $word ) {
+			$match = $all['query']['bool']['must'][ $index ]['multi_match'];
+			$this->assertSame( $word, $match['query'] );
+			$this->assertSame( 'best_fields', $match['type'] );
+			$this->assertSame( 'auto', $match['fuzziness'] );
+			$this->assertSame( $fields, $match['fields'] );
+		}
+		$this->assertCount( 1, $all['query']['bool']['should'] );
+		$this->assertSame( 'phrase_prefix', $all['query']['bool']['should'][0]['multi_match']['type'] );
 
+		// Any: the same word clauses, at least one required.
 		$any = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, array( 'search_mode' => 'any' ) );
-		$this->assertSame( 'best_fields', $any['query']['bool']['must'][0]['multi_match']['type'] );
-		$this->assertSame( 'or', $any['query']['bool']['must'][0]['multi_match']['operator'] );
+		$this->assertCount( 1, $any['query']['bool']['must'] );
+		$any_bool = $any['query']['bool']['must'][0]['bool'];
+		$this->assertSame( 1, $any_bool['minimum_should_match'] );
+		$this->assertCount( 2, $any_bool['should'] );
+		$this->assertSame( 'auto', $any_bool['should'][1]['multi_match']['fuzziness'] );
+
+		// Terms parsed by WordPress win: stopwords gone, exclusions and quoted groups kept.
+		$query = new \WP_Query();
+		$query->set( 'search_mode', 'all' );
+		$query->set( 'search_terms', array( 'zelda', '-maracatu', 'texto poesia' ) );
+		$parsed = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, $query );
+		$this->assertCount( 2, $parsed['query']['bool']['must'] );
+		$this->assertSame( 'zelda', $parsed['query']['bool']['must'][0]['multi_match']['query'] );
+		$this->assertSame( 'phrase', $parsed['query']['bool']['must'][1]['multi_match']['type'] );
+		$this->assertArrayNotHasKey( 'fuzziness', $parsed['query']['bool']['must'][1]['multi_match'] );
+		$this->assertSame( 'maracatu', $parsed['query']['bool']['must_not'][0]['multi_match']['query'] );
+		$this->assertArrayNotHasKey( 'fuzziness', $parsed['query']['bool']['must_not'][0]['multi_match'] );
+
+		// Only an exclusion: nothing is required, so the phrase clause must not become required either.
+		$query->set( 'search_terms', array( '-maracatu' ) );
+		$excluded_only = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, $query );
+		$this->assertSame( array(), $excluded_only['query']['bool']['must'] );
+		$this->assertArrayNotHasKey( 'should', $excluded_only['query']['bool'] );
+
+		// No fuzziness configured: none added.
+		unset( $formatted['query']['bool']['must'][1]['multi_match']['fuzziness'] );
+		$plain = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, array( 'search_mode' => 'all' ) );
+		$this->assertArrayNotHasKey( 'fuzziness', $plain['query']['bool']['must'][0]['multi_match'] );
+	}
+
+	/**
+	 * The legacy sentence filter still selects a mode: false is any word, true on an
+	 * any default is the exact phrase, and returning the value unchanged keeps the mode.
+	 */
+	public function test_legacy_sentence_filter_keeps_its_meaning() {
+		delete_option( 'tainacan_option_search_match_mode' );
+		delete_option( 'tainacan_option_search_each_word_by_default' );
+
+		add_filter( 'tainacan-default-search-sentence', '__return_false' );
+		$this->assertSame( 'any', \Tainacan\Search_Engine::get_default_search_mode() );
+		remove_filter( 'tainacan-default-search-sentence', '__return_false' );
+
+		$unchanged = function ( $sentence ) {
+			return $sentence;
+		};
+		add_filter( 'tainacan-default-search-sentence', $unchanged );
+		$this->assertSame( 'all', \Tainacan\Search_Engine::get_default_search_mode() );
+		update_option( 'tainacan_option_search_match_mode', 'any' );
+		$this->assertSame( 'any', \Tainacan\Search_Engine::get_default_search_mode() );
+		remove_filter( 'tainacan-default-search-sentence', $unchanged );
+
+		add_filter( 'tainacan-default-search-sentence', '__return_true' );
+		$this->assertSame( 'phrase', \Tainacan\Search_Engine::get_default_search_mode() );
+		remove_filter( 'tainacan-default-search-sentence', '__return_true' );
+
+		$this->assertSame( 'any', \Tainacan\Search_Engine::get_configured_search_mode() );
+		delete_option( 'tainacan_option_search_match_mode' );
+	}
+
+	/**
+	 * With the engine off, the native any-word clause keeps WordPress's guard for
+	 * password-protected posts and honors search_columns.
+	 */
+	public function test_native_any_search_keeps_password_guard_and_search_columns() {
+		$collection = $this->collection();
+		$engine     = ( new \ReflectionClass( '\Tainacan\Search_Engine' ) )->newInstanceWithoutConstructor();
 
 		$query = new \WP_Query();
-		$query->set( 'search_mode', 'any' );
-		$from_query = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, $query );
-		$this->assertSame( 'or', $from_query['query']['bool']['must'][0]['multi_match']['operator'] );
+		$query->query_vars = array(
+			's'            => 'zelda maracatu',
+			'search_mode'  => 'any',
+			'search_terms' => array( 'zelda', 'maracatu' ),
+			'post_type'    => array( $collection->get_db_identifier() ),
+		);
+
+		wp_set_current_user( 0 );
+		$visitor = $engine->native_any_search( '', $query );
+		$this->assertStringContainsString( "post_password = ''", $visitor );
+		$this->assertStringContainsString( 'post_excerpt LIKE', $visitor );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertStringNotContainsString( 'post_password', $engine->native_any_search( '', $query ) );
+
+		$query->query_vars['search_columns'] = array( 'post_title' );
+		$title_only = $engine->native_any_search( '', $query );
+		$this->assertStringContainsString( 'post_title LIKE', $title_only );
+		$this->assertStringNotContainsString( 'post_content LIKE', $title_only );
+		$this->assertStringNotContainsString( 'post_excerpt LIKE', $title_only );
 	}
 }

@@ -177,14 +177,14 @@ class Settings extends Pages {
 			'default' => false,
 		) );
 
-		$search_mode_forced = null;
-		if ( defined( 'TAINACAN_SEARCH_MATCH_MODE' ) ) {
-			$search_mode_forced = \Tainacan\Search_Engine::sanitize_search_mode( TAINACAN_SEARCH_MATCH_MODE );
-			if ( '' === $search_mode_forced ) {
-				$search_mode_forced = null;
-			}
-		} elseif ( defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' ) ) {
-			$search_mode_forced = TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT ? 'any' : 'all';
+		// A constant or a filter decides the mode in use; show that one and lock the select.
+		$search_mode_forced = \Tainacan\Search_Engine::get_search_mode_forced_by_constant();
+		$search_mode_in_use = \Tainacan\Search_Engine::get_default_search_mode();
+		if ( '' === $search_mode_forced && $search_mode_in_use !== \Tainacan\Search_Engine::get_configured_search_mode() ) {
+			$search_mode_forced = $search_mode_in_use;
+		}
+		if ( '' === $search_mode_forced ) {
+			$search_mode_forced = null;
 		}
 
 		$this->create_tainacan_setting( array(
@@ -197,7 +197,7 @@ class Settings extends Pages {
 			'input_inner_html' => '<option value="all">' . esc_html__( 'All words', 'tainacan' ) . '</option><option value="any">' . esc_html__( 'Any word', 'tainacan' ) . '</option><option value="phrase">' . esc_html__( 'Exact phrase', 'tainacan' ) . '</option>',
 			'input_disabled' => null !== $search_mode_forced,
 			'sanitize_callback' => array( $this, 'sanitize_search_match_mode' ),
-			'default' => null !== $search_mode_forced ? $search_mode_forced : \Tainacan\Search_Engine::get_default_search_mode(),
+			'default' => null !== $search_mode_forced ? $search_mode_forced : \Tainacan\Search_Engine::get_configured_search_mode(),
 			'forced_value' => $search_mode_forced
 		) );
 
