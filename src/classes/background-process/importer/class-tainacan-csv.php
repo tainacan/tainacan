@@ -1753,11 +1753,12 @@ class CSV extends Importer {
 		}
 
 		$previous_imgs = array(
-			'post_parent'    => $item_id,
-			'post_type'      => 'attachment',
-			'post_status'    => 'any',
-			'posts_per_page' => -1,
-			'no_found_rows'  => true,
+			'post_parent'      => $item_id,
+			'post_type'        => 'attachment',
+			'post_status'      => 'any',
+			'posts_per_page'   => -1,
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
 		);
 		$posts_query   = new \WP_Query();
 		$attachs       = $posts_query->query( $previous_imgs );

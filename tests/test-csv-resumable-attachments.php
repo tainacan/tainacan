@@ -932,6 +932,115 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	}
 
 	/**
+	 * Verify that special_attachments|REPLACE suppresses SQL query filters when
+	 * deleting previous child attachments, logs WP_Post titles, and preserves
+	 * the item document and thumbnail.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_replace_mode_suppresses_query_filters_when_deleting_previous_attachments() {
+		$server_dir = $this->create_server_attachment_dir( array( 'replacement.jpg' ) );
+		$collection = $this->create_test_collection();
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+		$media      = \Tainacan\Media::get_instance();
+
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array(
+				'title'      => 'Item With Filtered Attachments',
+				'collection' => $collection,
+				'status'     => 'publish',
+			),
+			true
+		);
+
+		$fixture_img = __DIR__ . '/attachment/tainacan.jpg';
+		$old_ids     = array(
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+			$media->insert_attachment_from_file( $fixture_img, $item->get_id() ),
+		);
+
+		$old_titles = array();
+		foreach ( $old_ids as $old_id ) {
+			$old_post = get_post( $old_id );
+			$this->assertInstanceOf( \WP_Post::class, $old_post );
+			$old_titles[ $old_id ] = $old_post->post_title;
+		}
+
+		$doc_att_id   = $media->insert_attachment_from_file( $fixture_img, $item->get_id() );
+		$thumb_att_id = $media->insert_attachment_from_file( __DIR__ . '/attachment/codeispoetrywp.jpg', $item->get_id() );
+
+		$item->set_document( $doc_att_id );
+		$item->set_document_type( 'attachment' );
+		$item->set__thumbnail_id( $thumb_att_id );
+		$this->assertTrue( $item->validate() );
+		$item = $items_repo->update( $item );
+
+		$this->assertCount( 3, $item->get_attachments() );
+
+		$setup = $this->create_csv_importer_fixture(
+			array( 'special_item_id', 'special_attachments|REPLACE' ),
+			array(
+				array( (string) $item->get_id(), 'replacement.jpg' ),
+			),
+			array(
+				'server_path'   => $server_dir,
+				'repeated_item' => 'update',
+			),
+			$collection,
+			array()
+		);
+
+		$importer = $setup['importer'];
+
+		$hide_attachments_where = function ( $where, $query ) {
+			if ( $query instanceof \WP_Query && 'attachment' === $query->get( 'post_type' ) ) {
+				return $where . ' AND 1=0 ';
+			}
+			return $where;
+		};
+
+		add_filter( 'posts_where', $hide_attachments_where, 10, 2 );
+
+		try {
+			$steps = $this->run_importer_to_completion( $importer );
+		} finally {
+			remove_filter( 'posts_where', $hide_attachments_where, 10 );
+		}
+
+		$this->assertSame( 2, $steps );
+		$this->assertTrue( $importer->is_finished() );
+		$this->assertEmpty( $importer->get_error_log() );
+
+		$log_messages = $this->collect_log_messages( $importer->get_log() );
+		foreach ( $old_ids as $old_id ) {
+			$this->assertNull(
+				get_post( $old_id ),
+				'Previous child attachment must be deleted on REPLACE even when a posts_where filter is active.'
+			);
+			$this->assertContains(
+				'Deleting attachment [' . $old_id . '] ' . $old_titles[ $old_id ],
+				$log_messages,
+				'Importer log must record the deleted attachment ID and WP_Post title.'
+			);
+		}
+
+		$reloaded = $items_repo->fetch( $item->get_id() );
+		$this->assertNotNull( get_post( $doc_att_id ), 'Attachment document must survive REPLACE.' );
+		$this->assertNotNull( get_post( $thumb_att_id ), 'Thumbnail attachment must survive REPLACE.' );
+		$this->assertSame( (int) $doc_att_id, (int) $reloaded->get_document() );
+		$this->assertSame( 'attachment', $reloaded->get_document_type() );
+		$this->assertSame( (int) $thumb_att_id, (int) get_post_thumbnail_id( $item->get_id() ) );
+
+		$final_attachments = $reloaded->get_attachments();
+		$this->assertCount( 1, $final_attachments, 'Item must have only the 1 newly imported attachment after REPLACE.' );
+		$this->assertNotContains( (int) $final_attachments[0]->ID, array_map( 'intval', $old_ids ) );
+	}
+
+	/**
 	 * Verify that special_attachments|APPEND preserves existing attachments
 	 * and appends new ones incrementally across iterations.
 	 *
