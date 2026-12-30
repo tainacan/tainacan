@@ -24,11 +24,13 @@ classDiagram
         -terms_repository : mixed
         -filters_repository : mixed
         -taxonomies_repository : mixed
+        -related_item_edit_context_filter_added : bool
         -new_terms_ids : mixed
         +__construct()
         +init_objects()
         +register_routes()
         -add_metadata_to_item(item_object, item_array, args)
+        -prime_items_attachments_cache(posts)
         +get_context_edit(item)
         +prepare_item_for_response(item, request)
         +get_item(request)
@@ -52,7 +54,12 @@ classDiagram
         -submission_item_metadata(item_metadata, request)
         -submission_process_terms(value, taxonomy)
         -submission_rollback_new_terms()
+        -remove_submitted_attachment_references(item)
+        -get_submission_thumbnail_from_document(item)
         +submission_item(request)
+        -get_submission_thumbnail_mimes()
+        -submission_upload_matches_type(file, mimes)
+        -submission_thumbnail_is_image(file)
         +submission_item_finish(request)
         +submission_item_permissions_check(request)
         -submission_item_check_recaptcha(request)
@@ -132,6 +139,17 @@ private $taxonomies_repository
 
 ***
 
+### related_item_edit_context_filter_added
+
+Whether the filter that adds the edit context to related items was already
+registered in this request. It must be registered once, not once per item.
+
+```php
+private bool $related_item_edit_context_filter_added
+```
+
+***
+
 ### new_terms_ids
 
 ```php
@@ -187,6 +205,27 @@ private add_metadata_to_item(mixed $item_object, mixed $item_array, array $args 
 | `$item_object` | **mixed** |             |
 | `$item_array`  | **mixed** |             |
 | `$args`        | **array** |             |
+
+***
+
+### prime_items_attachments_cache
+
+Loads, in a single query, the attachments used by the items of a page.
+
+```php
+private prime_items_attachments_cache(array $posts): void
+```
+
+Each item may point to one attachment as its document and another as its
+thumbnail. Reading them item by item (get_post_mime_type(),
+wp_get_attachment_image_src()) costs one query per item when there is no
+persistent object cache. The item metadata is already cached by WP_Query.
+
+**Parameters:**
+
+| Parameter | Type      | Description                        |
+|-----------|-----------|------------------------------------|
+| `$posts`  | **array** | Posts returned by the items query. |
 
 ***
 
@@ -541,6 +580,47 @@ private submission_rollback_new_terms(): mixed
 
 ***
 
+### remove_submitted_attachment_references
+
+Drops references to existing attachments from a submitted item.
+
+```php
+private remove_submitted_attachment_references(\Tainacan\Entities\Item $item): void
+```
+
+Anonymous users can submit items, so an attachment may only come from a
+file uploaded in the finish step, never from an ID in the request. This
+works on the entity, not on the request keys, because Entity::set() calls
+the setters by name and PHP method names are case-insensitive.
+
+**Parameters:**
+
+| Parameter | Type                        | Description                  |
+|-----------|-----------------------------|------------------------------|
+| `$item`   | **\Tainacan\Entities\Item** | Item built from the request. |
+
+***
+
+### get_submission_thumbnail_from_document
+
+Gets a submission's thumbnail from its document.
+
+```php
+private get_submission_thumbnail_from_document(\Tainacan\Entities\Item $item): array{0: int|null, 1: bool}
+```
+
+**Parameters:**
+
+| Parameter | Type                        | Description      |
+|-----------|-----------------------------|------------------|
+| `$item`   | **\Tainacan\Entities\Item** | Submission item. |
+
+**Return Value:**
+
+Thumbnail ID, and whether this call created the attachment.
+
+***
+
 ### submission_item
 
 ```php
@@ -552,6 +632,52 @@ public submission_item(mixed $request): mixed
 | Parameter  | Type      | Description |
 |------------|-----------|-------------|
 | `$request` | **mixed** |             |
+
+***
+
+### get_submission_thumbnail_mimes
+
+Image MIME types accepted as a submission thumbnail.
+
+```php
+private get_submission_thumbnail_mimes(): array
+```
+
+SVG is left out even when a site allows it, because a thumbnail is rendered
+as an image and SVG can carry script.
+
+***
+
+### submission_upload_matches_type
+
+Whether an uploaded file's contents match an allowed extension.
+
+```php
+private submission_upload_matches_type(array $file, array|null $mimes = null): bool
+```
+
+**Parameters:**
+
+| Parameter | Type            | Description                                                             |
+|-----------|-----------------|-------------------------------------------------------------------------|
+| `$file`   | **array**       | One $_FILES-style entry.                                                |
+| `$mimes`  | **array\|null** | Allowed MIME types keyed by extension regex, or null for the site list. |
+
+***
+
+### submission_thumbnail_is_image
+
+Whether a submission thumbnail is a real image of an allowed type.
+
+```php
+private submission_thumbnail_is_image(array $file): bool
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description              |
+|-----------|-----------|--------------------------|
+| `$file`   | **array** | One $_FILES-style entry. |
 
 ***
 

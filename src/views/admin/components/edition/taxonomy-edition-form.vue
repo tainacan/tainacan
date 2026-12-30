@@ -411,8 +411,7 @@
                 this.isLoadingTaxonomy = true;
 
                 // Obtains current taxonomy ID from URL
-                this.pathArray = this.$route.fullPath.split("/").reverse();
-                this.taxonomyId = this.pathArray[1];
+                this.taxonomyId = this.$route.params.taxonomyId;
 
                 this.fetchTaxonomy({ taxonomyId: this.taxonomyId, isContextEdit: true })
                     .then(res => {

@@ -1369,6 +1369,57 @@ class REST_Items_Controller extends REST_Controller {
 		}
 	}
 
+	/**
+	 * Drops references to existing attachments from a submitted item.
+	 *
+	 * Anonymous users can submit items, so an attachment may only come from a
+	 * file uploaded in the finish step, never from an ID in the request. This
+	 * works on the entity, not on the request keys, because Entity::set() calls
+	 * the setters by name and PHP method names are case-insensitive.
+	 *
+	 * @param Entities\Item $item Item built from the request.
+	 * @return void
+	 */
+	private function remove_submitted_attachment_references( $item ) {
+		if ( ! in_array( $item->get_document_type(), array( 'text', 'url' ), true ) ) {
+			$item->set_document_type( 'empty' );
+			$item->set_document( '' );
+		}
+
+		$item->set__thumbnail_id( '' );
+	}
+
+	/**
+	 * Gets a submission's thumbnail from its document.
+	 *
+	 * @param Entities\Item $item Submission item.
+	 * @return array{0: int|null, 1: bool} Thumbnail ID, and whether this call created the attachment.
+	 */
+	private function get_submission_thumbnail_from_document( $item ) {
+		if ( 'attachment' === $item->get_document_type()
+			&& (int) wp_get_post_parent_id( (int) $item->get_document() ) !== (int) $item->get_id() ) {
+			return array( null, false );
+		}
+
+		$created_ids = array();
+		$track       = function ( $attachment_id ) use ( &$created_ids ) {
+			$created_ids[] = (int) $attachment_id;
+		};
+
+		add_action( 'add_attachment', $track );
+		try {
+			$thumbnail_id = $this->items_repository->get_thumbnail_id_from_document( $item );
+		} finally {
+			remove_action( 'add_attachment', $track );
+		}
+
+		if ( empty( $thumbnail_id ) ) {
+			return array( null, false );
+		}
+
+		return array( (int) $thumbnail_id, in_array( (int) $thumbnail_id, $created_ids, true ) );
+	}
+
 	public function submission_item ($request) {
 		$collection_id = $request['collection_id'];
 		$item          = json_decode($request->get_body(), true);
@@ -1390,8 +1441,10 @@ class REST_Items_Controller extends REST_Controller {
 		}
 
 		try {
-			$item['status'] = 'auto-draft';
 			$item = $this->prepare_item_for_database( [ $item, $collection_id ] );
+			// Set on the entity: a "STATUS" key in the request would override a "status" key set here.
+			$item->set_status( 'auto-draft' );
+			$this->remove_submitted_attachment_references( $item );
 			$data = apply_filters('tainacan-submission-item-data', $item, $metadata);
 			if ( \is_null($data) === false ) {
 				$item = $data;
@@ -1526,6 +1579,68 @@ class REST_Items_Controller extends REST_Controller {
 		}
 	}
 
+	/**
+	 * Image MIME types accepted as a submission thumbnail.
+	 *
+	 * SVG is left out even when a site allows it, because a thumbnail is rendered
+	 * as an image and SVG can carry script.
+	 *
+	 * @return array
+	 */
+	private function get_submission_thumbnail_mimes() {
+		$mimes = array();
+
+		foreach ( get_allowed_mime_types() as $extension => $mime ) {
+			if ( 0 === strpos( $mime, 'image/' ) && 'image/svg+xml' !== $mime ) {
+				$mimes[ $extension ] = $mime;
+			}
+		}
+
+		return $mimes;
+	}
+
+	/**
+	 * Whether an uploaded file's contents match an allowed extension.
+	 *
+	 * @param array      $file  One $_FILES-style entry.
+	 * @param array|null $mimes Allowed MIME types keyed by extension regex, or null for the site list.
+	 * @return bool
+	 */
+	private function submission_upload_matches_type( $file, $mimes = null ) {
+		if ( empty( $file['tmp_name'] ) || ! is_string( $file['tmp_name'] ) || ! file_exists( $file['tmp_name'] ) ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'wp_check_filetype_and_ext' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$name    = isset( $file['name'] ) ? $file['name'] : '';
+		$checked = wp_check_filetype_and_ext( $file['tmp_name'], $name, $mimes );
+
+		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
+			return false;
+		}
+
+		return ! \Tainacan\Media::get_instance()->is_unidentified_content( $file['tmp_name'], $checked['type'], 'submission' );
+	}
+
+	/**
+	 * Whether a submission thumbnail is a real image of an allowed type.
+	 *
+	 * @param array $file One $_FILES-style entry.
+	 * @return bool
+	 */
+	private function submission_thumbnail_is_image( $file ) {
+		if ( ! $this->submission_upload_matches_type( $file, $this->get_submission_thumbnail_mimes() ) ) {
+			return false;
+		}
+
+		$image_size = wp_getimagesize( $file['tmp_name'] );
+
+		return is_array( $image_size ) && ! empty( $image_size[0] ) && ! empty( $image_size[1] );
+	}
+
 	public function submission_item_finish ( $request ) {
 		$submission_id = $request['submission_id'];
 		$collection_id = $request['collection_id'];
@@ -1542,64 +1657,123 @@ class REST_Items_Controller extends REST_Controller {
 		$default_status = $collection->get_submission_default_status();
 		$item->set_status($default_status);
 
-		$TainacanMedia = \Tainacan\Media::get_instance();
-		$files = $request->get_file_params();
-
-		$insert_attachments = [];
-		$entities_erros = [];
-		if( isset($files['document']) && !is_array($files['document']['tmp_name']) == 1 && $files['document']['size'] > 0 ) {
-			$tmp_file_name = sys_get_temp_dir() . DIRECTORY_SEPARATOR . \hexdec(\uniqid()) . '_' . sanitize_file_name($files['document']['name']);
-			// phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Keep the upload in the local temp directory under its original filename so Media::insert_attachment_from_file() can read that path. Replacing this with media_handle_upload() is tracked in https://github.com/tainacan/tainacan/issues/1226.
-			move_uploaded_file($files['document']['tmp_name'], $tmp_file_name);
-			$document_id = $TainacanMedia->insert_attachment_from_file($tmp_file_name, $item_id);
-			if($document_id === false) {
-				$entities_erros[] = ["document" => __('Error while creating document', 'tainacan')];
-				wp_delete_attachment($document_id, true);
-			} else {
-				$item->set_document_type('attachment');
-				$item->set_document($document_id);
-				$insert_attachments[] = $document_id;
-			}
-			wp_delete_file($tmp_file_name);
+		if ( ! function_exists( 'media_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
 		}
 
-		if( isset($files['thumbnail']) && !is_array($files['thumbnail']['tmp_name']) == 1 && $files['thumbnail']['size'] > 0 ) {
-			$tmp_file_name = sys_get_temp_dir() . DIRECTORY_SEPARATOR . \hexdec(\uniqid()) . '_' . $files['thumbnail']['name'];
-			// phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Keep the upload in the local temp directory under its original filename so Media::insert_attachment_from_file() can read that path. Replacing this with media_handle_upload() is tracked in https://github.com/tainacan/tainacan/issues/1226.
-			move_uploaded_file($files['thumbnail']['tmp_name'], $tmp_file_name);
-			$thumbnail_id = $TainacanMedia->insert_attachment_from_file($tmp_file_name);
-			if($thumbnail_id === false) {
-				$entities_erros[] = ["thumbnail" => __('Error while creating thumbnail', 'tainacan')];
-				wp_delete_attachment($thumbnail_id, true);
+		$files          = $request->get_file_params();
+		$original_files = $_FILES;
+		$private_files  = \Tainacan\Private_Files::get_instance();
+
+		$upload_overrides = array(
+			'test_form' => false,
+		);
+		if ( defined( 'DIR_TESTDATA' ) && DIR_TESTDATA ) {
+			$upload_overrides['action'] = 'wp_handle_sideload';
+		}
+
+		// Only attachments created by this request: they are deleted if it fails.
+		$insert_attachments = array();
+		$entities_erros     = array();
+		if ( isset( $files['document'] ) && ! is_array( $files['document']['tmp_name'] ) && $files['document']['size'] > 0 ) {
+			if ( ! $this->submission_upload_matches_type( $files['document'] ) ) {
+				$entities_erros[] = array( 'document' => __( 'Error while creating document', 'tainacan' ) );
 			} else {
-				$item->set__thumbnail_id($thumbnail_id);
-				$insert_attachments[] = $thumbnail_id;
+				$_FILES['document'] = $files['document'];
+
+				$document_id = $private_files->with_fixed_upload_item(
+					$item_id,
+					function () use ( $item_id, $upload_overrides ) {
+						return media_handle_upload( 'document', $item_id, array(), $upload_overrides );
+					}
+				);
+				if ( is_wp_error( $document_id ) ) {
+					$entities_erros[] = array( 'document' => __( 'Error while creating document', 'tainacan' ) );
+				} else {
+					$item->set_document_type( 'attachment' );
+					$item->set_document( $document_id );
+					$insert_attachments[] = $document_id;
+				}
 			}
-			wp_delete_file($tmp_file_name);
+		}
+
+		if ( isset( $files['thumbnail'] ) && ! is_array( $files['thumbnail']['tmp_name'] ) && $files['thumbnail']['size'] > 0 ) {
+			if ( ! $this->submission_thumbnail_is_image( $files['thumbnail'] ) ) {
+				$entities_erros[] = array( 'thumbnail' => __( 'Error while creating thumbnail', 'tainacan' ) );
+			} else {
+				$_FILES['thumbnail'] = $files['thumbnail'];
+
+				$thumbnail_overrides          = $upload_overrides;
+				$thumbnail_overrides['mimes'] = $this->get_submission_thumbnail_mimes();
+				$thumbnail_id                 = $private_files->with_fixed_upload_item(
+					0,
+					function () use ( $thumbnail_overrides ) {
+						return media_handle_upload( 'thumbnail', 0, array(), $thumbnail_overrides );
+					}
+				);
+				if ( is_wp_error( $thumbnail_id ) || ! wp_attachment_is_image( $thumbnail_id ) ) {
+					if ( ! is_wp_error( $thumbnail_id ) ) {
+						wp_delete_attachment( $thumbnail_id, true );
+					}
+					$entities_erros[] = array( 'thumbnail' => __( 'Error while creating thumbnail', 'tainacan' ) );
+				} else {
+					$item->set__thumbnail_id( $thumbnail_id );
+					$insert_attachments[] = $thumbnail_id;
+				}
+			}
 		} else {
-			$thumbnail_id = $this->items_repository->get_thumbnail_id_from_document($item);
-			if (!is_null($thumbnail_id)) {
-				set_post_thumbnail( $item_id, (int) $thumbnail_id );
-				$insert_attachments[] = $thumbnail_id;
+			list( $thumbnail_id, $thumbnail_created ) = $this->get_submission_thumbnail_from_document( $item );
+			if ( ! is_null( $thumbnail_id ) ) {
+				set_post_thumbnail( $item_id, $thumbnail_id );
+				if ( $thumbnail_created ) {
+					$insert_attachments[] = $thumbnail_id;
+				}
 			}
 		}
 
-		if( isset($files['attachments']) ) {
-			$attachments = is_array($files['attachments']['tmp_name']) ? $files['attachments']['tmp_name'] : [$files['attachments']['tmp_name']];
-			$attachments_name = is_array($files['attachments']['name']) ? $files['attachments']['name'] : [$files['attachments']['name']];
-			for ($i = 0; $i < count($attachments); $i++) {
-				$tmp_file_name = sys_get_temp_dir() . DIRECTORY_SEPARATOR . \hexdec(\uniqid()) . '_' . $attachments_name[$i];
-				// phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Keep the upload in the local temp directory under its original filename so Media::insert_attachment_from_file() can read that path. Replacing this with media_handle_upload() is tracked in https://github.com/tainacan/tainacan/issues/1226.
-				move_uploaded_file($attachments[$i], $tmp_file_name);
-				$attachment_id = $TainacanMedia->insert_attachment_from_file($tmp_file_name, $item_id);
-				wp_delete_file($tmp_file_name);
-				if($attachment_id === false) {
-					$entities_erros[] = ['attachments' => __('Error while creating attachment ', 'tainacan') . "($attachments_name[$i])" ];
+		if ( isset( $files['attachments'] ) ) {
+			$attachments_files = array();
+			if ( is_array( $files['attachments']['tmp_name'] ) ) {
+				foreach ( array_keys( $files['attachments']['tmp_name'] ) as $index ) {
+					$attachments_files[] = array(
+						'name'     => $files['attachments']['name'][ $index ] ?? '',
+						'type'     => $files['attachments']['type'][ $index ] ?? '',
+						'tmp_name' => $files['attachments']['tmp_name'][ $index ] ?? '',
+						'error'    => $files['attachments']['error'][ $index ] ?? 0,
+						'size'     => $files['attachments']['size'][ $index ] ?? 0,
+					);
+				}
+			} else {
+				$attachments_files[] = $files['attachments'];
+			}
+
+			foreach ( $attachments_files as $attachment_file ) {
+				$attachment_name = $attachment_file['name'] ?? '';
+				if ( ! $this->submission_upload_matches_type( $attachment_file ) ) {
+					$entities_erros[] = array( 'attachments' => __( 'Error while creating attachment ', 'tainacan' ) . "($attachment_name)" );
+					break;
+				}
+
+				$_FILES['tainacan_submission_attachment'] = $attachment_file;
+
+				$attachment_id = $private_files->with_fixed_upload_item(
+					$item_id,
+					function () use ( $item_id, $upload_overrides ) {
+						return media_handle_upload( 'tainacan_submission_attachment', $item_id, array(), $upload_overrides );
+					}
+				);
+				unset( $_FILES['tainacan_submission_attachment'] );
+				if ( is_wp_error( $attachment_id ) ) {
+					$entities_erros[] = array( 'attachments' => __( 'Error while creating attachment ', 'tainacan' ) . "($attachment_name)" );
 					break;
 				}
 				$insert_attachments[] = $attachment_id;
 			}
 		}
+
+		$_FILES = $original_files;
 
 		if( !empty($entities_erros) ) {
 			foreach($insert_attachments as $remove_id) {

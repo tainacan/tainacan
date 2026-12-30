@@ -30,15 +30,43 @@ Every time you edit an item or a collection, or even bulk edit items, the folder
 
 ## Protecting folders
 
-You need to add a rule to your `.htaccess` to block access to all prefixed folders inside your uploads directory. This could be done with a rule like this:
+On Apache, Tainacan writes the rules itself to `uploads/tainacan-items/.htaccess`, between `# BEGIN Tainacan Items Rules` and `# END Tainacan Items Rules`. It writes them when the plugin is activated and once more after an update that changes them. The rules:
+
+- block any URL with a folder starting with the `_x_` prefix;
+- send requests for files that do not exist to WordPress, so the permission check can serve private files;
+- send `X-Content-Type-Options: nosniff` with item files (needs `mod_headers`), so browsers use the declared type and never sniff a file as HTML.
+
+If that file cannot be written, add the same rule to the site's `.htaccess`, right below the `RewriteEngine On` line:
 
 ```
 RewriteRule ^wp-content/uploads/tainacan-items/.*_x_\d+/.+$ - [F,L]
 ```
 
-This line will go right below the `RewriteEngine On` line.
-
 Even if a person manages to find out the real file path, with the prefixed folder name, he/she will not be able to access it, only via the clean URL that will go through the permission check.
+
+### Nginx
+
+Nginx does not read `.htaccess` files, so the rules must go in the server configuration. Inside the `server` block of the site:
+
+```nginx
+location ^~ /wp-content/uploads/tainacan-items/ {
+    add_header X-Content-Type-Options "nosniff" always;
+
+    # Block direct access to private folders
+    location ~ /_x_\d+/ {
+        return 403;
+    }
+
+    # Let WordPress serve private files after the permission check
+    try_files $uri /index.php?$args;
+}
+```
+
+Adjust the path if the site uses a different uploads folder or sets `TAINACAN_ITEMS_UPLOADS_DIR`, and the `_x_` part if it sets `TAINACAN_PRIVATE_FOLDER_PREFIX`.
+
+### Headers of private files
+
+Private files served through the permission check get their `Content-Type` from the file extension, never from the contents, along with `X-Content-Type-Options: nosniff`. Images (except SVG), audio, video and PDF open in the browser. Other files are downloaded (`Content-Disposition: attachment`). Every response except PDF is sent with `Content-Security-Policy: sandbox`.
 
 
 ## Changing base folder and prefixes

@@ -257,3 +257,19 @@ rewrite rules until they are flushed.
 
 * This method is **static**.
 ***
+
+### add_nosniff_header_to_items_uploads_htaccess
+
+Rewrites the uploads .htaccess rules on existing sites.
+
+```php
+public static add_nosniff_header_to_items_uploads_htaccess(): mixed
+```
+
+Private_Files::add_htaccess_rules() runs on plugin activation, which an
+update does not trigger. Running it here adds the
+X-Content-Type-Options: nosniff header for item files on sites that
+were already active.
+
+* This method is **static**.
+***

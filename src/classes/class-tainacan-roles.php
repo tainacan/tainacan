@@ -746,10 +746,12 @@ class Roles {
 						}
 
 					} elseif ( \strpos($cap, 'tnc_col_') === 0 ) {
-						// check if the user is the owner only when checking tnc_col_* capabilities
+						// Ownership applies only to a logged-in user checking tnc_col_* capabilities.
+						// User 0 is every logged-out visitor, and a collection created without a
+						// current user also has author 0. That match must not grant ownership.
 						$collection = tainacan_collections()->fetch( (int) $col_id );
 						if ( $collection instanceof \Tainacan\Entities\Collection ) {
-							if ( (int) $collection->get_author_id() == (int) $user->ID ) {
+							if ( (int) $user->ID > 0 && (int) $collection->get_author_id() === (int) $user->ID ) {
 								$allcaps = array_merge($allcaps, [ $cap => true ]);
 							}
 						}
