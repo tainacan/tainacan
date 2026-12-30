@@ -486,6 +486,17 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 		$this->assertSame( array(), $excluded_only['query']['bool']['must'] );
 		$this->assertArrayNotHasKey( 'should', $excluded_only['query']['bool'] );
 
+		// The exclusion prefix follows WordPress's filter, as in the SQL search.
+		$tilde = function () {
+			return '~';
+		};
+		add_filter( 'wp_query_search_exclusion_prefix', $tilde );
+		$query->set( 'search_terms', array( 'zelda', '~maracatu', '-texto' ) );
+		$prefixed = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, $query );
+		remove_filter( 'wp_query_search_exclusion_prefix', $tilde );
+		$this->assertSame( 'maracatu', $prefixed['query']['bool']['must_not'][0]['multi_match']['query'] );
+		$this->assertSame( '-texto', $prefixed['query']['bool']['must'][1]['multi_match']['query'] );
+
 		// No fuzziness configured: none added.
 		unset( $formatted['query']['bool']['must'][1]['multi_match']['fuzziness'] );
 		$plain = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, array( 'search_mode' => 'all' ) );
@@ -493,12 +504,18 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 	}
 
 	/**
-	 * The legacy sentence filter still selects a mode: false is any word, true on an
+	 * The deprecated sentence filter still selects a mode: false is any word, true on an
 	 * any default is the exact phrase, and returning the value unchanged keeps the mode.
+	 * True no longer forces phrase over the all default; tainacan-default-search-mode does.
 	 */
 	public function test_legacy_sentence_filter_keeps_its_meaning() {
+		$this->setExpectedDeprecated( 'tainacan-default-search-sentence' );
 		delete_option( 'tainacan_option_search_match_mode' );
 		delete_option( 'tainacan_option_search_each_word_by_default' );
+
+		add_filter( 'tainacan-default-search-sentence', '__return_true' );
+		$this->assertSame( 'all', \Tainacan\Search_Engine::get_default_search_mode() );
+		remove_filter( 'tainacan-default-search-sentence', '__return_true' );
 
 		add_filter( 'tainacan-default-search-sentence', '__return_false' );
 		$this->assertSame( 'any', \Tainacan\Search_Engine::get_default_search_mode() );
@@ -550,5 +567,17 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 		$this->assertStringContainsString( 'post_title LIKE', $title_only );
 		$this->assertStringNotContainsString( 'post_content LIKE', $title_only );
 		$this->assertStringNotContainsString( 'post_excerpt LIKE', $title_only );
+
+		// post_search_columns can narrow the columns, but never add an unknown one.
+		unset( $query->query_vars['search_columns'] );
+		$content_only = function () {
+			return array( 'post_content', 'post_name' );
+		};
+		add_filter( 'post_search_columns', $content_only );
+		$filtered = $engine->native_any_search( '', $query );
+		remove_filter( 'post_search_columns', $content_only );
+		$this->assertStringContainsString( 'post_content LIKE', $filtered );
+		$this->assertStringNotContainsString( 'post_title LIKE', $filtered );
+		$this->assertStringNotContainsString( 'post_name', $filtered );
 	}
 }

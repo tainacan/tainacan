@@ -276,10 +276,11 @@ class Search_Engine {
 	/**
 	 * Run the default matching mode through its filters.
 	 *
-	 * The legacy tainacan-default-search-sentence filter receives true unless
-	 * the mode is any, as it did when the only choices were phrase and each
-	 * word. A callback returning false selects any; one returning true on an
-	 * any default selects phrase. Returning the value unchanged keeps the mode.
+	 * The legacy tainacan-default-search-sentence filter is deprecated in favour
+	 * of tainacan-default-search-mode. It receives true unless the mode is any,
+	 * as it did when the only choices were phrase and each word. A callback
+	 * returning false selects any; one returning true selects phrase only when
+	 * the default is any, so it no longer forces phrase over the all default.
 	 *
 	 * @param string $mode Configured mode.
 	 * @return string
@@ -291,7 +292,12 @@ class Search_Engine {
 		}
 
 		$sentence          = ( self::SEARCH_MODE_ANY !== $mode );
-		$filtered_sentence = (bool) apply_filters( 'tainacan-default-search-sentence', $sentence );
+		$filtered_sentence = (bool) apply_filters_deprecated(
+			'tainacan-default-search-sentence',
+			array( $sentence ),
+			'1.6.0',
+			'tainacan-default-search-mode'
+		);
 		if ( $filtered_sentence !== $sentence ) {
 			$mode = $filtered_sentence ? self::SEARCH_MODE_PHRASE : self::SEARCH_MODE_ANY;
 		}
@@ -384,8 +390,9 @@ class Search_Engine {
 			if ( ! is_string( $term ) || '' === $term ) {
 				continue;
 			}
-			if ( '-' === $term[0] && strlen( $term ) > 1 ) {
-				$excluded[] = substr( $term, 1 );
+			list( $is_excluded, $word ) = self::strip_exclusion_prefix( $term );
+			if ( $is_excluded && '' !== $word ) {
+				$excluded[] = $word;
 			} else {
 				$terms[] = $term;
 			}
@@ -497,8 +504,8 @@ class Search_Engine {
 			if ( ! is_string( $term ) ) {
 				continue;
 			}
-			$excluded = ( strlen( $term ) > 1 && '-' === $term[0] );
-			$word     = trim( $excluded ? substr( $term, 1 ) : $term, " '\"\n\r\t\v\0" );
+			list( $excluded, $word ) = self::strip_exclusion_prefix( $term );
+			$word                    = trim( $word, " '\"\n\r\t\v\0" );
 			if ( '' === $word ) {
 				continue;
 			}
@@ -1047,7 +1054,7 @@ class Search_Engine {
 			if ( ! is_string( $term ) || '' === $term ) {
 				continue;
 			}
-			list( $excluded, $word ) = $this->strip_exclusion_prefix( $term );
+			list( $excluded, $word ) = self::strip_exclusion_prefix( $term );
 			if ( ! $excluded && '' !== $word ) {
 				return $search_orderby;
 			}
@@ -1061,7 +1068,7 @@ class Search_Engine {
 	 * @param string $term Search word, possibly starting with the exclusion prefix.
 	 * @return array{0: bool, 1: string} Whether the word is excluded, and the word without the prefix.
 	 */
-	private function strip_exclusion_prefix( $term ) {
+	public static function strip_exclusion_prefix( $term ) {
 		$prefix = apply_filters( 'wp_query_search_exclusion_prefix', '-' );
 		if ( ! is_string( $prefix ) || '' === $prefix ) {
 			return array( false, $term );
@@ -1376,7 +1383,7 @@ class Search_Engine {
 			if ( ! is_string( $term ) || '' === $term ) {
 				continue;
 			}
-			list( $excluded, $word ) = $this->strip_exclusion_prefix( $term );
+			list( $excluded, $word ) = self::strip_exclusion_prefix( $term );
 			$clause = $this->build_term_clause( $word );
 			if ( '' === $clause ) {
 				continue;
@@ -1428,8 +1435,13 @@ class Search_Engine {
 		global $wpdb;
 		// Same columns parse_search() uses: search_columns (WordPress 6.2+) or title, excerpt and content.
 		$allowed_columns = array( 'post_title', 'post_excerpt', 'post_content' );
-		$columns         = (array) $wp_query->get( 'search_columns' );
-		$columns         = array_values( array_intersect( $allowed_columns, $columns ) );
+		$columns         = array_filter( (array) $wp_query->get( 'search_columns' ) );
+		if ( empty( $columns ) ) {
+			$columns = $allowed_columns;
+		}
+		/** This filter is documented in wp-includes/class-wp-query.php */
+		$columns = (array) apply_filters( 'post_search_columns', $columns, (string) $wp_query->get( 's' ), $wp_query );
+		$columns = array_values( array_intersect( $allowed_columns, $columns ) );
 		if ( empty( $columns ) ) {
 			$columns = $allowed_columns;
 		}
@@ -1443,7 +1455,7 @@ class Search_Engine {
 			if ( ! is_string( $term ) || '' === $term ) {
 				continue;
 			}
-			list( $excluded, $word ) = $this->strip_exclusion_prefix( $term );
+			list( $excluded, $word ) = self::strip_exclusion_prefix( $term );
 			$word                    = $this->trim_search_term( $word );
 			if ( '' === $word ) {
 				continue;
