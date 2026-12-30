@@ -165,7 +165,6 @@
                     <b-dropdown
                             v-else
                             ref="tainacan-textual-search-input"
-                            v-a11y-dropdown
                             :trigger-tabindex="-1"
                             class="tainacan-textual-search-input"
                             :mobile-modal="false"
