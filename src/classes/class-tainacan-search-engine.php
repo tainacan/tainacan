@@ -126,6 +126,16 @@ class Search_Engine {
 	private $taxonomy_post_types = [];
 
 	/**
+	 * Metadata ids dropped from at least one searched collection, keyed by id.
+	 *
+	 * Only these keep a per-post-type restriction. Any other key is stored only on
+	 * items of collections where it was returned, so a plain IN already scopes it.
+	 *
+	 * @var array<int, bool>
+	 */
+	private $hidden_metadata_ids = [];
+
+	/**
 	 * Whether this is a Tainacan-specific search.
 	 *
 	 * @since 0.1.0
@@ -277,6 +287,7 @@ class Search_Engine {
 		$this->metadata_post_types = [];
 		$this->relationship_post_types = [];
 		$this->taxonomy_post_types = [];
+		$this->hidden_metadata_ids = [];
 		$this->is_tainacan_search = false;
 
 		if (!$this->query_instance->is_search() || empty($this->query_instance->query_vars['s']) ) {
@@ -333,12 +344,46 @@ class Search_Engine {
 
 		$this->searched_post_types = array_values( array_unique( $this->searched_post_types ) );
 		sort( $this->searched_post_types );
+		$this->widen_unrestricted_scopes();
 		$this->is_tainacan_search = true;
 		$this->taxonomies = array_keys( $this->taxonomy_post_types );
 		$this->relationships = array_map( 'intval', array_keys( $this->relationship_post_types ) );
 		$this->relationship_targets = array_values( $targets );
 		$this->compound_ids = array_values( array_unique( $compounds ) );
 		$this->metadata_ids = array_map( 'intval', array_keys( $this->metadata_post_types ) );
+	}
+
+	/**
+	 * Allow a key on every searched post type when no searched collection hides it.
+	 *
+	 * A collection metadatum is returned, with the same capability checks, for every
+	 * collection whose items can store its values, so a plain IN already scopes it. A
+	 * repository-level metadatum is restricted only where it was dropped. A taxonomy
+	 * stays restricted when it is registered on a searched post type that may not
+	 * match it.
+	 */
+	private function widen_unrestricted_scopes() {
+		$all = $this->searched_post_types;
+		foreach ( array_keys( $this->metadata_post_types ) as $id ) {
+			if ( ! isset( $this->hidden_metadata_ids[ (int) $id ] ) ) {
+				$this->metadata_post_types[ $id ] = $all;
+			}
+		}
+		foreach ( array_keys( $this->relationship_post_types ) as $id ) {
+			if ( ! isset( $this->hidden_metadata_ids[ (int) $id ] ) ) {
+				$this->relationship_post_types[ $id ] = $all;
+			}
+		}
+		foreach ( $this->taxonomy_post_types as $taxonomy => $types ) {
+			$object = get_taxonomy( $taxonomy );
+			if ( ! $object ) {
+				continue;
+			}
+			$registered = array_intersect( (array) $object->object_type, $all );
+			if ( ! array_diff( $registered, $types ) ) {
+				$this->taxonomy_post_types[ $taxonomy ] = $all;
+			}
+		}
 	}
 
 	/**
@@ -400,6 +445,7 @@ class Search_Engine {
 				$visible[] = $metadatum;
 			}
 		}
+		$this->hidden_metadata_ids += $hidden;
 		return $visible;
 	}
 

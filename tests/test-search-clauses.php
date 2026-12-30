@@ -395,6 +395,161 @@ class Test_Search_Clauses extends TAINACAN_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 	}
 
+	private function ids_across( $collections, $search, $statuses = array( 'publish' ) ) {
+		$query = new \WP_Query( array(
+			'post_type'      => array_map( function ( $collection ) {
+				return $collection->get_db_identifier();
+			}, $collections ),
+			's'              => $search,
+			'sentence'       => false,
+			'posts_per_page' => -1,
+			'post_status'    => $statuses,
+			'fields'         => 'ids',
+		) );
+		return array_map( 'intval', $query->posts );
+	}
+
+	private function set_term( $item, $metadatum, $term_name ) {
+		$item_metadata = new \Tainacan\Entities\Item_Metadata_Entity( $item, $metadatum );
+		$item_metadata->set_value( $term_name );
+		$this->assertTrue( $item_metadata->validate(), wp_json_encode( $item_metadata->get_errors() ) );
+		\Tainacan\Repositories\Item_Metadata::get_instance()->insert( $item_metadata );
+	}
+
+	public function test_relationship_to_an_unreadable_collection_matches_nothing() {
+		$host_collection = $this->collection();
+		$private_collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array(
+				'name'   => 'Closed collection',
+				'status' => 'private',
+			),
+			true
+		);
+		$hidden = $this->item( $private_collection, 'segredopublico' );
+		$host = $this->item( $host_collection, 'host aberto' );
+		$relationship = $this->tainacan_entity_factory->create_entity(
+			'metadatum',
+			array(
+				'name'                  => 'Links to closed',
+				'status'                => 'publish',
+				'collection'            => $host_collection,
+				'metadata_type'         => 'Tainacan\Metadata_Types\Relationship',
+				'metadata_type_options' => array(
+					'collection_id' => $private_collection->get_id(),
+					'search'        => $private_collection->get_core_title_metadatum()->get_id(),
+				),
+			),
+			true
+		);
+		add_post_meta( $host->get_id(), (string) $relationship->get_id(), (string) $hidden->get_id() );
+
+		$subscriber = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber );
+		$this->assertNotContains( $host->get_id(), $this->item_ids( $host_collection, 'segredopublico', false, array( 'publish' ) ) );
+		$this->assertNotContains( $host->get_id(), $this->item_ids( $host_collection, (string) $hidden->get_id(), false, array( 'publish' ) ) );
+
+		wp_set_current_user( $this->user_id );
+		$this->assertContains( $host->get_id(), $this->item_ids( $host_collection, 'segredopublico', false, array( 'publish' ) ) );
+	}
+
+	public function test_private_metadatum_stays_hidden_in_a_search_across_collections() {
+		$first = $this->collection();
+		$second = $this->collection();
+		$private = $this->text_metadatum( $first, 'Secret note', 'private' );
+		$public = $this->text_metadatum( $second, 'Open note' );
+		$secret_host = $this->item( $first, 'zelda alpha' );
+		$open_host = $this->item( $second, 'open host' );
+		$this->tainacan_item_metadata_factory->create_item_metadata( $secret_host, $private, 'sigilocruzado' );
+		$this->tainacan_item_metadata_factory->create_item_metadata( $open_host, $public, 'abertocruzado' );
+
+		$subscriber = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber );
+		$ids = $this->ids_across( array( $first, $second ), 'sigilocruzado abertocruzado' );
+		$this->assertContains( $open_host->get_id(), $ids );
+		$this->assertNotContains( $secret_host->get_id(), $ids );
+		// Excluding a word stored only in a private field must not remove the item either.
+		$this->assertContains( $secret_host->get_id(), $this->ids_across( array( $first, $second ), 'zelda -sigilocruzado' ) );
+
+		wp_set_current_user( $this->user_id );
+		$ids = $this->ids_across( array( $first, $second ), 'sigilocruzado abertocruzado' );
+		$this->assertContains( $secret_host->get_id(), $ids );
+		$this->assertContains( $open_host->get_id(), $ids );
+	}
+
+	public function test_shared_taxonomy_stays_hidden_where_its_metadatum_is_private() {
+		$open = $this->collection();
+		$closed = $this->collection();
+		$taxonomy = $this->tainacan_entity_factory->create_entity(
+			'taxonomy',
+			array(
+				'name'            => 'Shared vocabulary',
+				'allow_insert'    => 'yes',
+				'status'          => 'publish',
+				'collections_ids' => array( $open->get_id(), $closed->get_id() ),
+			),
+			true
+		);
+		$metadatum = function ( $collection, $status ) use ( $taxonomy ) {
+			return $this->tainacan_entity_factory->create_entity(
+				'metadatum',
+				array(
+					'name'                  => 'Vocabulary ' . $status,
+					'collection'            => $collection,
+					'metadata_type'         => 'Tainacan\Metadata_Types\Taxonomy',
+					'status'                => $status,
+					'metadata_type_options' => array(
+						'allow_new_terms' => 'yes',
+						'taxonomy_id'     => $taxonomy->get_id(),
+					),
+				),
+				true
+			);
+		};
+		$open_meta = $metadatum( $open, 'publish' );
+		$closed_meta = $metadatum( $closed, 'private' );
+		$open_item = $this->item( $open, 'open term host' );
+		$closed_item = $this->item( $closed, 'closed term host' );
+		$this->set_term( $open_item, $open_meta, 'termoaberto' );
+		$this->set_term( $closed_item, $closed_meta, 'termofechado' );
+
+		$subscriber = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber );
+		$ids = $this->ids_across( array( $open, $closed ), 'termoaberto termofechado' );
+		$this->assertContains( $open_item->get_id(), $ids );
+		$this->assertNotContains( $closed_item->get_id(), $ids );
+
+		wp_set_current_user( $this->user_id );
+		$this->assertContains( $closed_item->get_id(), $this->ids_across( array( $open, $closed ), 'termofechado' ) );
+	}
+
+	public function test_collection_metadata_are_not_restricted_by_post_type_across_collections() {
+		$first = $this->collection();
+		$second = $this->collection();
+		$first_meta = $this->text_metadatum( $first, 'First note' );
+		$second_meta = $this->text_metadatum( $second, 'Second note' );
+		$first_item = $this->item( $first, 'first host' );
+		$second_item = $this->item( $second, 'second host' );
+		$this->tainacan_item_metadata_factory->create_item_metadata( $first_item, $first_meta, 'cruzado' );
+		$this->tainacan_item_metadata_factory->create_item_metadata( $second_item, $second_meta, 'cruzado' );
+
+		$query = new \WP_Query( array(
+			'post_type'      => array( $first->get_db_identifier(), $second->get_db_identifier() ),
+			's'              => 'cruzado',
+			'sentence'       => false,
+			'posts_per_page' => -1,
+			'post_status'    => 'publish',
+			'fields'         => 'ids',
+		) );
+		$ids = array_map( 'intval', $query->posts );
+		$this->assertContains( $first_item->get_id(), $ids );
+		$this->assertContains( $second_item->get_id(), $ids );
+
+		global $wpdb;
+		$this->assertStringNotContainsString( "AND {$wpdb->posts}.post_type IN ('" . $first->get_db_identifier() . "')", $query->request );
+		$this->assertStringNotContainsString( "AND {$wpdb->posts}.post_type IN ('" . $second->get_db_identifier() . "')", $query->request );
+	}
+
 	public function test_repository_metadatum_in_a_private_section_is_hidden_for_that_collection() {
 		$hidden_collection = $this->collection();
 		$open_collection = $this->collection();
