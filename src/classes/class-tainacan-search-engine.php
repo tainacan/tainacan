@@ -180,8 +180,25 @@ class Search_Engine {
 			// Native WordPress search already ANDs words. Phrase and any still need
 			// the query vars normalized, and any needs the OR rewrite.
 			add_action( 'pre_get_posts', array( &$this, 'normalize_search_sentence' ) );
+			add_filter( 'post_search_columns', array( &$this, 'remember_search_columns' ), PHP_INT_MAX, 3 );
 			add_filter( 'posts_search', array( &$this, 'native_any_search' ), 10, 2 );
 		}
+	}
+
+	/**
+	 * Keep the columns WordPress resolved for the search, so native_any_search
+	 * does not run post_search_columns a second time.
+	 *
+	 * @param string[]  $columns  Columns after other post_search_columns callbacks.
+	 * @param string    $search   Search string.
+	 * @param \WP_Query $wp_query Query being parsed.
+	 * @return string[] The columns, unchanged.
+	 */
+	public function remember_search_columns( $columns, $search, $wp_query ) {
+		if ( $wp_query instanceof \WP_Query ) {
+			$wp_query->set( 'tainacan_search_columns', (array) $columns );
+		}
+		return $columns;
 	}
 
 	/**
@@ -1433,14 +1450,13 @@ class Search_Engine {
 		}
 
 		global $wpdb;
-		// Same columns parse_search() uses: search_columns (WordPress 6.2+) or title, excerpt and content.
+		// Same columns parse_search() uses: what post_search_columns returned, else
+		// search_columns (WordPress 6.2+), else title, excerpt and content.
 		$allowed_columns = array( 'post_title', 'post_excerpt', 'post_content' );
-		$columns         = array_filter( (array) $wp_query->get( 'search_columns' ) );
-		if ( empty( $columns ) ) {
-			$columns = $allowed_columns;
+		$columns         = $wp_query->get( 'tainacan_search_columns' );
+		if ( ! is_array( $columns ) ) {
+			$columns = array_filter( (array) $wp_query->get( 'search_columns' ) );
 		}
-		/** This filter is documented in wp-includes/class-wp-query.php */
-		$columns = (array) apply_filters( 'post_search_columns', $columns, (string) $wp_query->get( 's' ), $wp_query );
 		$columns = array_values( array_intersect( $allowed_columns, $columns ) );
 		if ( empty( $columns ) ) {
 			$columns = $allowed_columns;

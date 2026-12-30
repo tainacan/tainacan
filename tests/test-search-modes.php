@@ -568,14 +568,20 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 		$this->assertStringNotContainsString( 'post_content LIKE', $title_only );
 		$this->assertStringNotContainsString( 'post_excerpt LIKE', $title_only );
 
-		// post_search_columns can narrow the columns, but never add an unknown one.
+		// The post_search_columns result WordPress computed is reused, never
+		// filtered again, and cannot add an unknown column.
 		unset( $query->query_vars['search_columns'] );
-		$content_only = function () {
+		$calls        = 0;
+		$content_only = function () use ( &$calls ) {
+			$calls++;
 			return array( 'post_content', 'post_name' );
 		};
 		add_filter( 'post_search_columns', $content_only );
+		$columns = apply_filters( 'post_search_columns', array( 'post_title', 'post_excerpt', 'post_content' ), 'zelda maracatu', $query );
+		$engine->remember_search_columns( $columns, 'zelda maracatu', $query );
 		$filtered = $engine->native_any_search( '', $query );
 		remove_filter( 'post_search_columns', $content_only );
+		$this->assertSame( 1, $calls );
 		$this->assertStringContainsString( 'post_content LIKE', $filtered );
 		$this->assertStringNotContainsString( 'post_title LIKE', $filtered );
 		$this->assertStringNotContainsString( 'post_name', $filtered );
