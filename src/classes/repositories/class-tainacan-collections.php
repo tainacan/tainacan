@@ -332,6 +332,14 @@ class Collections extends Repository {
 				'enum'  => [ 'open', 'closed' ],
 				'validation'  => v::optional(v::stringType()->in( [ 'open', 'closed' ] )),
 			],
+			'disabled_mappers' => [
+				'map'         => 'meta',
+				'title'       => __( 'Disabled mappers', 'tainacan' ),
+				'description' => __( 'The list of mappers disabled in this collection.', 'tainacan' ),
+				'type'        => 'array',
+				'items'       => [ 'type' => 'string' ],
+				'default'     => [],
+			],
 			'allow_item_slug_editing'  => [
 				'map'         => 'meta',
 				'title'       => __( 'Allow changing the item slug', 'tainacan' ),

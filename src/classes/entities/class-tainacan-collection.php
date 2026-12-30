@@ -49,6 +49,7 @@ class Collection extends Entity {
 		$submission_anonymous_user,
 		$submission_default_status,
 		$submission_use_recaptcha,
+		$disabled_mappers,
 		$item_require_document,
 		$item_enabled_document_types,
 		$item_publication_label,
@@ -624,6 +625,15 @@ class Collection extends Entity {
 	}
 
 	/**
+	 * Get the list of disabled mappers for this collection.
+	 *
+	 * @return array
+	 */
+	function get_disabled_mappers() {
+		return $this->get_mapped_property( 'disabled_mappers' );
+	}
+
+	/**
 	 * Checks if submission items are allowed for the current collection.
 	 *
 	 * @return string "yes"|"no"
@@ -988,6 +998,16 @@ class Collection extends Entity {
 	 */
 	function set_header_image_id( $value ) {
 		$this->set_mapped_property( 'header_image_id', $value );
+	}
+
+	/**
+	 * Set the list of disabled mappers for this collection.
+	 *
+	 * @param array $value Mapper slugs to disable.
+	 * @return void
+	 */
+	function set_disabled_mappers( $value ) {
+		$this->set_mapped_property( 'disabled_mappers', $value );
 	}
 
 	/**

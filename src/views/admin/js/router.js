@@ -24,6 +24,8 @@ const ItemEditionForm = () => import('../components/edition/item-edition-form.vu
 const ItemBulkEditionForm = () => import('../components/edition/item-bulk-edition-form.vue');
 const TaxonomyEditionForm = () => import('../components/edition/taxonomy-edition-form.vue');
 const ExporterEditionForm = () => import('../components/edition/exporter-edition-form.vue');
+const MappersPage = () => import('../pages/lists/mappers-page.vue');
+const MapperEditionForm = () => import('../components/edition/mapper-edition-form.vue');
 
 const i18nGet = function (key) {
   let string = tainacan_plugin.i18n[key];
@@ -158,6 +160,24 @@ const routes = [
                 }
             },
             {
+                path: 'mappers',
+                component: MappersPage,
+                name: 'CollectionMappersPage',
+                meta: {
+                    title: i18nGet('title_collection_mappers'),
+                    menuLink: 'mappers'
+                }
+            },
+            {
+                path: 'mappers/:mapperSlug',
+                component: MapperEditionForm,
+                name: 'CollectionMappersEditionForm',
+                meta: {
+                    title: i18nGet('title_collection_mappers_edit'),
+                    menuLink: 'mappers'
+                }
+            },
+            {
                 path: 'sequence/:sequenceId([0-9a-f]+)',
                 name: 'SavedSequenceEditionForm',
                 component: ItemEditionForm,
@@ -185,6 +205,9 @@ const routes = [
     { path: '/filters', name: 'FiltersPage', component: FiltersPage, meta: { title: i18nGet('title_repository_filters_page') } },
 
     { path: '/metadata', name: 'MetadataPage', component: MetadataPage, meta: { title: i18nGet('title_repository_metadata_page') } },
+
+    { path: '/mappers', name: 'MappersPage', component: MappersPage, meta: { title: i18nGet('title_repository_mappers_page') } },
+    { path: '/mappers/:mapperSlug', name: 'MappersEditionForm', component: MapperEditionForm, meta: { title: i18nGet('title_repository_mappers_edit') } },
 
     { path: '/taxonomies', name: 'TaxonomyPage', component: TaxonomyPage, meta: { title: i18nGet('title_taxonomies_page') } },
     { path: '/taxonomies/new', name: 'TaxonomyCreationForm', component: TaxonomyEditionForm, meta: { title: i18nGet('title_create_taxonomy_page') } },

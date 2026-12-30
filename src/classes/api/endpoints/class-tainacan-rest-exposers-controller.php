@@ -52,6 +52,14 @@ class REST_Exposers_Controller extends REST_Controller {
 				'permission_callback' => array($this, 'get_items_permissions_check')
 			)
 		));
+
+		register_rest_route($this->namespace, '/collection/(?P<collection_id>[\d]+)/' . $this->rest_base, array(
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array($this, 'get_items'),
+				'permission_callback' => array($this, 'get_items_permissions_check')
+			)
+		));
 	}
 
 	/**
@@ -62,14 +70,27 @@ class REST_Exposers_Controller extends REST_Controller {
 	public function get_items( $request ) {
 		
 		$exposers = $this->exposers->get_exposers();
-		
+
+		$collection_id    = isset( $request['collection_id'] ) ? (int) $request['collection_id'] : 0;
+		$disabled_mappers = [];
+		if ( $collection_id > 0 ) {
+			$collection = \Tainacan\Repositories\Collections::get_instance()->fetch( $collection_id );
+			if ( $collection instanceof \Tainacan\Entities\Collection ) {
+				$disabled_mappers = (array) $collection->get_disabled_mappers();
+			}
+		}
+
 		$response = [];
-		
 		
 		foreach ($exposers as $exposer) {
 			if ( class_exists($exposer) ) {
-				$e = new $exposer();
-				$response[] = $e->_toArray();
+				$e = ( new $exposer() )->_toArray();
+				if ( isset( $e['mappers'] ) && is_array( $e['mappers'] ) ) {
+					$e['mappers'] = array_values( array_filter( $e['mappers'], static function ( $mapper ) use ( $disabled_mappers ) {
+						return ! in_array( $mapper, $disabled_mappers, true );
+					} ) );
+				}
+				$response[] = $e;
 			}
 		}
 		

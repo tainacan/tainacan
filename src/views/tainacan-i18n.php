@@ -39,6 +39,8 @@ return apply_filters( 'tainacan-i18n', [
 	'activity'                                       => __( 'Activity', 'tainacan' ),
 	'term'                                           => __( 'Term', 'tainacan' ),
 	'terms'                                          => __( 'Terms', 'tainacan' ),
+	'mapper'                                         => __( 'Mapper', 'tainacan' ),
+	'mappers'                                        => __( 'Mappers', 'tainacan' ),
 	'mapping'                                        => __( 'Mapping', 'tainacan' ),
 	'importers'                                      => __( 'Importers', 'tainacan' ),
 	'processes'                                      => __( 'Processes', 'tainacan' ),
@@ -171,6 +173,10 @@ return apply_filters( 'tainacan-i18n', [
 	'title_exporter_page'                            => __( 'Exporter', 'tainacan'),
 	'title_collection_capabilities'					 => __( 'Capabilities Related to the Collection', 'tainacan'),
 	'title_repository_capabilities'					 => __( 'Capabilities Related to the Repository', 'tainacan'),
+	'title_repository_mappers_page'					 => __( 'Repository Mappers', 'tainacan'),
+	'title_collection_mappers'						 => __( 'Collection Mappers', 'tainacan'),
+	'title_collection_mappers_edit'					 => __( 'Edit mapper of', 'tainacan'),
+	'title_repository_mappers_edit'					 => __( 'Edit repository mapper', 'tainacan'),
 	'title_slides-help-modal'						 => __( 'Welcome to the slides view mode', 'tainacan'),
 
 	// Labels (used mainly on Aria Labels and Inputs)
