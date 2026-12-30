@@ -624,7 +624,7 @@ Argument | Type | Description
 `$filename` | `string` | The filename that will be created
 `$post_id` | `int` | (optional) the post this attachement should be attached to. empty for none
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 535](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L535-L558)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 582](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L582-L605)
 
 ---------------------------------
 <br>
@@ -640,7 +640,7 @@ Argument | Type | Description
 `$attach_data` |  | 
 `$post_id` | `int` | (optional) the post this attachement should be attached to. empty for none
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 535](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L535-L605)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 582](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L582-L652)
 
 ---------------------------------
 <br>

@@ -35,10 +35,12 @@ classDiagram
         +attachment_page_add_var(vars)
         -flush_buffers()
         -get_file_name_from_url(url)
+        -get_file_name_from_url_path(url)
         +insert_attachment_from_url(url, post_id)
         +insert_attachment_from_file(filename, post_id)
         +save_remote_file(url)
         +is_unidentified_content(path, type, context)
+        -get_extension_from_contents(path)
         -validate_attachment_blob_contents(blob, filename)
         +insert_attachment_from_blob(blob, filename, post_id)
         +get_mime_content_type(filename)
@@ -330,6 +332,26 @@ private get_file_name_from_url(mixed $url): mixed
 
 ***
 
+### get_file_name_from_url_path
+
+File name from the path of a URL, without its query string or fragment.
+
+```php
+private get_file_name_from_url_path(string $url): string
+```
+
+**Parameters:**
+
+| Parameter | Type       | Description |
+|-----------|------------|-------------|
+| `$url`    | **string** |             |
+
+**Return Value:**
+
+The last path segment, or 'file' when the path has none.
+
+***
+
 ### insert_attachment_from_url
 
 Insert an attachment from an URL address.
@@ -423,6 +445,30 @@ header, count as identified.
 **Return Value:**
 
 True when the file must be rejected.
+
+***
+
+### get_extension_from_contents
+
+Extension for a file whose name has none that is allowed, taken from its contents.
+
+```php
+private get_extension_from_contents(string $path): string|false
+```
+
+Only images (not SVG), audio, video and PDF get one, so the result can
+never name an HTML, SVG or script file. Contents that fileinfo cannot
+identify get none.
+
+**Parameters:**
+
+| Parameter | Type       | Description |
+|-----------|------------|-------------|
+| `$path`   | **string** | File path.  |
+
+**Return Value:**
+
+Extension allowed for the current user, or false.
 
 ***
 
