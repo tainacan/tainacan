@@ -933,13 +933,12 @@ class Oaipmh_Importer extends Importer {
 		}
 
 		$item_ids = get_posts([
-			'post_type'        => $collection->get_db_identifier(),
-			'post_status'      => 'any',
-			'posts_per_page'   => -1,
-			'fields'           => 'ids',
-			'suppress_filters' => true,
-			'no_found_rows'    => true,
-			'meta_query'       => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded by the records of one page.
+			'post_type'      => $collection->get_db_identifier(),
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+			'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded by the records of one page.
 				[
 					'key'   => self::ITEM_RUN_META,
 					'value' => (string) $this->get_transient('run_id'),

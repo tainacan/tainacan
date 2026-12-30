@@ -172,7 +172,9 @@
             }
         },
         created() {
-            this.selectedCollection = this.$route.query.sourceCollection;
+            // Query params are not validated by the router. Anything but a positive integer is ignored.
+            const sourceCollection = this.$route.query.sourceCollection;
+            this.selectedCollection = /^[1-9]\d*$/.test(sourceCollection) ? Number(sourceCollection) : undefined;
 
             this.exporterType = this.$route.params.exporterSlug;
 

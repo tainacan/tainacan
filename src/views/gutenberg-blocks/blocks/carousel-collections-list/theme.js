@@ -29,7 +29,7 @@ export default (element) => {
                             blockId: block.id,
                             selectedCollections: JSON.parse(getDataAttribute(block, 'selected-collections', '[]')),
                             maxItemsNumber: Number(getDataAttribute(block, 'max-collections-number', 12)),
-                            maxCollectionsPerScreen: Number(getDataAttribute(block, 'max-collections-per-screen', 9)),
+                            maxCollectionsPerScreen: Number(getDataAttribute(block, 'max-collections-per-screen', 6)),
                             spaceBetweenCollections: Number(getDataAttribute(block, 'space-between-collections', 32)),
                             spaceAroundCarousel: Number(getDataAttribute(block, 'space-around-carousel', 50)),
                             arrowsPosition: getDataAttribute(block, 'arrows-position', 'around'),
@@ -41,7 +41,6 @@ export default (element) => {
                             imageSize: getDataAttribute(block, 'image-size', 'tainacan-medium'),
                             hideName: getDataAttribute(block, 'hide-name', 'false') == 'true',
                             showCollectionThumbnail: getDataAttribute(block, 'show-collection-thumbnail', 'false') == 'true',
-                            tainacanApiRoot: getDataAttribute(block, 'tainacan-api-root'),
                         });
                     }
                 });

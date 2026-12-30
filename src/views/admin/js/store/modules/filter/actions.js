@@ -257,7 +257,9 @@ export const fetchTaxonomyFilters = ({ dispatch, commit }, { taxonomyId, collect
             .then((res) => {
                 let taxonomy = res.taxonomy;
                 if (taxonomy.collections_ids != undefined && taxonomy.collections_ids.length != undefined) {
-                    const collectionsToSearch = collectionsIds.length ? collectionsIds : taxonomy.collections_ids;
+                    // These ids may come from the page URL, so only positive integers are kept.
+                    const validCollectionsIds = [].concat(collectionsIds).filter((id) => /^[1-9]\d*$/.test(id));
+                    const collectionsToSearch = validCollectionsIds.length ? validCollectionsIds : taxonomy.collections_ids;
                     const endpoint = '/filters/?include_control_metadata_types=true&include_disabled=false&append_from_collections=' + collectionsToSearch.join(',');
 
                     axios.tainacanApi.get(endpoint)

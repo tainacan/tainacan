@@ -1334,6 +1334,43 @@ class TAINACAN_REST_Items_Controller extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals( 200, $response->get_status() );
 		$this->assertCount( 1, $response->get_data()['items'] );
 	}
+
+	/**
+	 * Items of a trashed collection must be readable and deletable by users
+	 * who can read the collection, instead of causing a fatal error.
+	 */
+	public function test_items_of_trashed_collection_do_not_cause_fatal_error() {
+		$collection = $this->tainacan_entity_factory->create_entity(
+			'collection',
+			array( 'name' => 'Trashed collection', 'status' => 'publish' ),
+			true
+		);
+		$item = $this->tainacan_entity_factory->create_entity(
+			'item',
+			array( 'title' => 'Item', 'status' => 'publish', 'collection' => $collection ),
+			true
+		);
+
+		wp_trash_post( $collection->get_id() );
+
+		$list = $this->server->dispatch( new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $collection->get_id() . '/items' ) );
+		$this->assertEquals( 200, $list->get_status() );
+		$this->assertCount( 1, $list->get_data()['items'] );
+
+		$single = $this->server->dispatch( new \WP_REST_Request( 'GET', $this->namespace . '/items/' . $item->get_id() ) );
+		$this->assertEquals( 200, $single->get_status() );
+
+		$user = get_current_user_id();
+		wp_set_current_user( 0 );
+		$anonymous = $this->server->dispatch( new \WP_REST_Request( 'GET', $this->namespace . '/items/' . $item->get_id() ) );
+		$this->assertEquals( 401, $anonymous->get_status() );
+		wp_set_current_user( $user );
+
+		$delete = new \WP_REST_Request( 'DELETE', $this->namespace . '/items/' . $item->get_id() );
+		$delete->set_query_params( array( 'permanently' => true ) );
+		$this->assertEquals( 200, $this->server->dispatch( $delete )->get_status() );
+		$this->assertNull( get_post( $item->get_id() ) );
+	}
 }
 
 ?>

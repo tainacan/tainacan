@@ -264,7 +264,9 @@ export default {
     },
     created() {
         this.importerType = this.$route.params.importerSlug;
-        this.collectionId = this.$route.query.targetCollection;
+        // Query params are not validated by the router. Anything but a positive integer is ignored.
+        const targetCollection = this.$route.query.targetCollection;
+        this.collectionId = /^[1-9]\d*$/.test(targetCollection) ? Number(targetCollection) : undefined;
         this.sessionId = this.$route.params.sessionId;
 
         if (this.collectionId != undefined) {

@@ -69,6 +69,31 @@ class TAINACAN_REST_Taxonomies_Controller extends TAINACAN_UnitApiTestCase {
 		$this->assertEquals('Nome', $data['name']);
 	}
 
+	public function test_create_taxonomy_does_not_leak_previous_fields(){
+		// First: a taxonomy with a description.
+		$first_json = json_encode([
+			'name'        => 'First taxonomy',
+			'description' => 'kept description',
+			'status'      => 'publish'
+		]);
+		$request = new \WP_REST_Request( 'POST', $this->namespace . '/taxonomies' );
+		$request->set_body( $first_json );
+		$first = $this->server->dispatch( $request )->get_data();
+		$this->assertEquals( 'First taxonomy', $first['name'] );
+
+		// Second: no description. It must not inherit the first one.
+		$second_json = json_encode([
+			'name'   => 'Second taxonomy',
+			'status' => 'publish'
+		]);
+		$request2 = new \WP_REST_Request( 'POST', $this->namespace . '/taxonomies' );
+		$request2->set_body( $second_json );
+		$second = $this->server->dispatch( $request2 )->get_data();
+
+		$this->assertEquals( 'Second taxonomy', $second['name'] );
+		$this->assertTrue( empty( $second['description'] ) );
+	}
+
 	public function test_get_taxonomy_by_id(){
 		$taxonomy = $this->tainacan_entity_factory->create_entity(
 			'taxonomy',

@@ -15,6 +15,62 @@ updates, deletion, and querying with proper validation and logging.
 ```mermaid
 classDiagram
     direction TB
+    class Metadata {
+        +entities_type : mixed
+        #default_metadata : mixed
+        #current_taxonomy : mixed
+        +metadata_types : mixed
+        +core_metadata : mixed
+        #init()
+        #_get_map()
+        +get_cpt_labels()
+        +register_post_type()
+        +get_default_metadata_attribute()
+        +register_metadata_type(class_name)
+        +unregister_metadata_type(class_name)
+        +fetch(args, output)
+        +fetch_ids(args)
+        +fetch_by_collection(collection, args)
+        +fetch_ids_by_collection(collection, args)
+        +fetch_by_metadata_section(metadata_section, args)
+        +order_result(result, collection, include_disabled)
+        +insert(metadatum)
+        +pre_update_metadata_repository_level(metadatum, attributes)
+        +update(object, new_values)
+        +fetch_metadata_types(output)
+        +maybe_update_core_metadata_meta_keys(collection_new, collection_old, old_title_metadatum, old_description_metadatum)
+        -get_data_core_metadata(collection)
+        +register_core_metadata(collection, force)
+        +register_control_metadata(collection, force)
+        +disable_delete_core_metadata(before, post)
+        +force_delete_core_metadata(before, post, force_delete)
+        +get_core_metadata(collection)
+        +get_core_title_metadatum(collection)
+        +get_core_description_metadatum(collection)
+        +insert_array_metadatum(data)
+        -remove_current_clause_from_query(query, field, current)
+        -build_items_ids_request(items_filter, collection_id)
+        -items_sql_for_counts(items_query, collection_id)
+        -union_derived_table(selects)
+        -get_count_rows(sql)
+        -count_direct_term_children(term_ids)
+        -count_items_for_terms(term_ids, taxonomy, items_sql)
+        -count_items_for_metadatum_values(metadatum_id, values, items_sql)
+        +fetch_all_metadatum_values(metadatum_id, args)
+        +_process_terms_tree(tree, search_value, search_type)
+        -pre_update_taxonomy_metadatum(metadatum)
+        -update_taxonomy_metadatum(metadatum)
+        -update_metadata_type_index(metadatum)
+        +delete(entity, permanent)
+        -delete_taxonomy_metadatum(metadatum)
+        +hook_taxonomies_saved_as_private(taxonomy)
+        +hook_taxonomies_saved_not_allow_insert_new_terms(taxonomy)
+        +metadata_is_enabled(collection, metadata)
+        +hook_metadata_update_order(metadata)
+        +current_user_can_query_values(metadatum, collection)
+        +drop_rejected_metadata_orderby(args, rejected_key)
+        -can_query_values(metadatum, collection, seen)
+    }
     class Repository {
         +entities_type : string
         #use_logs : bool
@@ -51,53 +107,6 @@ classDiagram
         +get_descendants_ids(id, depth)
         +get_capabilities()
         #sanitize_value(content, remove_links)
-    }
-    class Metadata {
-        +entities_type : mixed
-        #default_metadata : mixed
-        #current_taxonomy : mixed
-        +metadata_types : mixed
-        +core_metadata : mixed
-        #init()
-        #_get_map()
-        +get_cpt_labels()
-        +register_post_type()
-        +get_default_metadata_attribute()
-        +register_metadata_type(class_name)
-        +unregister_metadata_type(class_name)
-        +fetch(args, output)
-        +fetch_ids(args)
-        +fetch_by_collection(collection, args)
-        +fetch_ids_by_collection(collection, args)
-        +fetch_by_metadata_section(metadata_section, args)
-        +order_result(result, collection, include_disabled)
-        +insert(metadatum)
-        +pre_update_metadata_repository_level(metadatum, attributes)
-        +update(object, new_values)
-        +fetch_metadata_types(output)
-        +maybe_update_core_metadata_meta_keys(collection_new, collection_old, old_title_metadatum, old_description_metadatum)
-        -get_data_core_metadata(collection)
-        +register_core_metadata(collection, force)
-        +register_control_metadata(collection, force)
-        +disable_delete_core_metadata(before, post)
-        +force_delete_core_metadata(before, post, force_delete)
-        +get_core_metadata(collection)
-        +get_core_title_metadatum(collection)
-        +get_core_description_metadatum(collection)
-        +insert_array_metadatum(data)
-        -remove_current_clause_from_query(query, field, current)
-        -add_clause_to_query(query, clause)
-        +fetch_all_metadatum_values(metadatum_id, args)
-        +_process_terms_tree(tree, search_value, search_type)
-        -pre_update_taxonomy_metadatum(metadatum)
-        -update_taxonomy_metadatum(metadatum)
-        -update_metadata_type_index(metadatum)
-        +delete(entity, permanent)
-        -delete_taxonomy_metadatum(metadatum)
-        +hook_taxonomies_saved_as_private(taxonomy)
-        +hook_taxonomies_saved_not_allow_insert_new_terms(taxonomy)
-        +metadata_is_enabled(collection, metadata)
-        +hook_metadata_update_order(metadata)
     }
     Metadata ..> Metadata
     Repository ..> Metadata
@@ -724,22 +733,171 @@ are and count as "another clause"; a current metadatum clause inside them is not
 
 ***
 
-### add_clause_to_query
+### build_items_ids_request
 
-Adds a clause that must always match (AND) to a meta_query/tax_query. When the
-group's root relation is OR, the group is nested under a new AND group so the new
-clause does not become one more disjunct.
+SQL that selects the IDs of items matching a facet filter, without running it.
 
 ```php
-private add_clause_to_query(array $query, array $clause): array
+private build_items_ids_request(array $items_filter, mixed $collection_id): string
 ```
+
+Facet counts join this request. It is the same request the value list builds:
+every item in the collection (or in the filtered set), with the facet's own
+clause already removed by the caller when that removal is required.
 
 **Parameters:**
 
-| Parameter | Type      | Description                       |
-|-----------|-----------|-----------------------------------|
-| `$query`  | **array** | The meta_query or tax_query array |
-| `$clause` | **array** | The clause to add                 |
+| Parameter        | Type      | Description                                                 |
+|------------------|-----------|-------------------------------------------------------------|
+| `$items_filter`  | **array** | Arguments accepted by Items::fetch().                       |
+| `$collection_id` | **mixed** | Collection to scope, or null for every readable collection. |
+
+**Return Value:**
+
+WP_Query request SQL, or an empty string when it cannot be built.
+
+***
+
+### items_sql_for_counts
+
+Item-ID SQL used to count facet values.
+
+```php
+private items_sql_for_counts(string|false $items_query, mixed $collection_id): string
+```
+
+Reuses the value-list request when the facet is filtering items. When it is
+not (`items_filter` false), counts still consider the items of the collection,
+so a request for every item is built once.
+
+**Parameters:**
+
+| Parameter        | Type              | Description                               |
+|------------------|-------------------|-------------------------------------------|
+| `$items_query`   | **string\|false** | Request already built for the value list. |
+| `$collection_id` | **mixed**         | Collection to scope, or null.             |
+
+***
+
+### union_derived_table
+
+Join prepared SELECT branches into one derived table.
+
+```php
+private union_derived_table(string[] $selects): string
+```
+
+`UNION ALL` runs on MySQL 5.7, MySQL 8, and MariaDB. A `VALUES` list is
+shorter, but MariaDB spells it `VALUES (a),(b)` and MySQL 8 spells it
+`VALUES ROW(a), ROW(b)`. MySQL 5.7 accepts neither, and WordPress 6.5
+still allows MySQL 5.5.5. Revisit when that support is dropped.
+
+**Parameters:**
+
+| Parameter  | Type         | Description                 |
+|------------|--------------|-----------------------------|
+| `$selects` | **string[]** | Prepared SELECT statements. |
+
+**Return Value:**
+
+SELECT branches joined by UNION ALL, without the outer alias.
+
+***
+
+### get_count_rows
+
+Run a count query and return the database error instead of an empty result.
+
+```php
+private get_count_rows(string $sql): array|\WP_Error
+```
+
+An empty result means every value has no items. A failed query must not
+look the same, or the facet reports `total_items` 0.
+
+**Parameters:**
+
+| Parameter | Type       | Description   |
+|-----------|------------|---------------|
+| `$sql`    | **string** | Prepared SQL. |
+
+***
+
+### count_direct_term_children
+
+Direct child counts for many terms, one grouped query.
+
+```php
+private count_direct_term_children(int[] $term_ids): array<int,string>|\WP_Error
+```
+
+Matches the previous per-term `COUNT(term_id) WHERE parent = %%d`: only the
+immediate children, whether or not they have items.
+
+**Parameters:**
+
+| Parameter   | Type      | Description              |
+|-------------|-----------|--------------------------|
+| `$term_ids` | **int[]** | Term IDs being returned. |
+
+**Return Value:**
+
+Term ID => child count, as a numeric string.
+
+***
+
+### count_items_for_terms
+
+Item counts for many terms, one grouped query, rolling descendants up.
+
+```php
+private count_items_for_terms(int[] $term_ids, string $taxonomy, string $items_sql): array<int,int>|\WP_Error
+```
+
+The per-value count used to add a tax_query clause without `include_children`,
+and WordPress defaults that flag to true. A parent term therefore counts items
+tagged only with a descendant, and an item tagged with the term and a
+descendant (or with two descendants) counts once. The descendant list comes
+from the cached term hierarchy (`get_term_children`).
+
+**Parameters:**
+
+| Parameter    | Type       | Description                                       |
+|--------------|------------|---------------------------------------------------|
+| `$term_ids`  | **int[]**  | Term IDs being returned.                          |
+| `$taxonomy`  | **string** | Taxonomy slug.                                    |
+| `$items_sql` | **string** | Item-ID request to join. Not executed on its own. |
+
+**Return Value:**
+
+Term ID => number of items.
+
+***
+
+### count_items_for_metadatum_values
+
+Item counts for many metadata values, one grouped query.
+
+```php
+private count_items_for_metadatum_values(int|string $metadatum_id, array $values, string $items_sql): array<string,int>|\WP_Error
+```
+
+The join uses the column collation, the same way a meta_query `=` comparison
+does, so an item stored as "Even" counts for a listed "even". The group is
+binary, so "even" and "Even" on the same page each keep that count instead
+of collapsing into one row. Each item is counted once.
+
+**Parameters:**
+
+| Parameter       | Type            | Description                                       |
+|-----------------|-----------------|---------------------------------------------------|
+| `$metadatum_id` | **int\|string** | Metadatum ID, stored as the meta key.             |
+| `$values`       | **array**       | Metadata values being returned.                   |
+| `$items_sql`    | **string**      | Item-ID request to join. Not executed on its own. |
+
+**Return Value:**
+
+Value => number of items. Numeric strings may be stored under an int key.
 
 ***
 
@@ -748,7 +906,7 @@ private add_clause_to_query(array $query, array $clause): array
 Return all possible values for a metadatum
 
 ```php
-public fetch_all_metadatum_values(int $metadatum_id, array|string $args = []): array
+public fetch_all_metadatum_values(int $metadatum_id, array|string $args = []): array|\WP_Error
 ```
 
 Each metadata is a label with the metadatum name and the value.
@@ -787,7 +945,7 @@ it returns all metadata
 
 **Return Value:**
 
-Array with the total number of values found. The total number of pages with the current number and the results with id and label for each value. Terms also include parent, taxonomy and number of children.
+Array with the total number of values found. The total number of pages with the current number and the results with id and label for each value. Terms also include parent, taxonomy and number of children. A failed count query returns a WP_Error instead of zeros.
 
 ***
 
@@ -978,6 +1136,70 @@ public hook_metadata_update_order(\Tainacan\Entities\Metadatum $metadata): void
 | Parameter   | Type                             | Description |
 |-------------|----------------------------------|-------------|
 | `$metadata` | **\Tainacan\Entities\Metadatum** |             |
+
+***
+
+### current_user_can_query_values
+
+Whether the current user may match or sort items by this metadatum's values.
+
+```php
+public current_user_can_query_values(\Tainacan\Entities\Metadatum $metadatum, \Tainacan\Entities\Collection|null $collection = null): bool
+```
+
+False when the metadatum cannot be read, when it sits in a private section
+of the given collection, or when a compound parent fails the same checks.
+A parent cycle is treated as unreadable. A section that belongs to another
+collection is ignored, because repository metadata can carry sections from
+several collections and the list is scoped to one of them.
+
+Callers still decide which keys that are not a metadatum they accept.
+
+**Parameters:**
+
+| Parameter     | Type                                    | Description                                 |
+|---------------|-----------------------------------------|---------------------------------------------|
+| `$metadatum`  | **\Tainacan\Entities\Metadatum**        | Metadatum.                                  |
+| `$collection` | **\Tainacan\Entities\Collection\|null** | Collection the list belongs to, when known. |
+
+***
+
+### drop_rejected_metadata_orderby
+
+Remove a sort that still names metadata just dropped from the query.
+
+```php
+public drop_rejected_metadata_orderby(array $args, mixed $rejected_key): array
+```
+
+Sorting by meta_value, whether orderby is the string or orderby[meta_value]=ASC,
+would otherwise keep ordering items by the private value. One remaining column
+is written back as a string, which is the form Items::fetch() reads the direction from.
+
+**Parameters:**
+
+| Parameter       | Type      | Description                                          |
+|-----------------|-----------|------------------------------------------------------|
+| `$args`         | **array** | Query arguments, after the rejected key was removed. |
+| `$rejected_key` | **mixed** | Meta key that was removed.                           |
+
+***
+
+### can_query_values
+
+Walk the metadatum, its sections and its compound parents.
+
+```php
+private can_query_values(\Tainacan\Entities\Metadatum $metadatum, \Tainacan\Entities\Collection|null $collection, array<int,bool> $seen): bool
+```
+
+**Parameters:**
+
+| Parameter     | Type                                    | Description                                             |
+|---------------|-----------------------------------------|---------------------------------------------------------|
+| `$metadatum`  | **\Tainacan\Entities\Metadatum**        | Metadatum.                                              |
+| `$collection` | **\Tainacan\Entities\Collection\|null** | Collection the list belongs to, when known.             |
+| `$seen`       | **array<int,bool>**                     | Metadatum ids already visited, to break a parent cycle. |
 
 ***
 

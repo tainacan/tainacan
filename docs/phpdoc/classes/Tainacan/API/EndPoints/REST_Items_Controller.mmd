@@ -9,11 +9,13 @@ classDiagram
         -terms_repository : mixed
         -filters_repository : mixed
         -taxonomies_repository : mixed
+        -related_item_edit_context_filter_added : bool
         -new_terms_ids : mixed
         +__construct()
         +init_objects()
         +register_routes()
         -add_metadata_to_item(item_object, item_array, args)
+        -prime_items_attachments_cache(posts)
         +get_context_edit(item)
         +prepare_item_for_response(item, request)
         +get_item(request)
@@ -37,7 +39,12 @@ classDiagram
         -submission_item_metadata(item_metadata, request)
         -submission_process_terms(value, taxonomy)
         -submission_rollback_new_terms()
+        -remove_submitted_attachment_references(item)
+        -get_submission_thumbnail_from_document(item)
         +submission_item(request)
+        -get_submission_thumbnail_mimes()
+        -submission_upload_matches_type(file, mimes)
+        -submission_thumbnail_is_image(file)
         +submission_item_finish(request)
         +submission_item_permissions_check(request)
         -submission_item_check_recaptcha(request)

@@ -63,7 +63,7 @@ export const fetchRoles = ({ commit }) => {
 export const fetchRole = ({ commit }, roleSlug) => {
     return new Promise((resolve, reject) => {
 
-        axios.tainacanApi.get('/roles/' + roleSlug)
+        axios.tainacanApi.get('/roles/' + encodeURIComponent(roleSlug))
             .then(res => {
                 const role = res.data
                 commit('setRole', role);

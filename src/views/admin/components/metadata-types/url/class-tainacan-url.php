@@ -134,62 +134,59 @@ class URL extends Metadata_Type {
 	public function get_single_value_as_html($value) {
 
 		$link_as_button = $this->get_option('link-as-button') == 'yes';
-		$return = '';
+		$parsed         = $this->parse_url_value( is_string( $value ) ? $value : '' );
 
-		if ($link_as_button) {
-			$mkstr = preg_replace(
-				'/\[([^\]]+)\]\(([^\)]+)\)/',
-				'<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="\2" target="_blank" title="\1">\1</a></div>',
-				$value
-			);
-			$return = $this->make_clickable_links($mkstr);
-		} else {
-
-			// First, we try WordPress autoembed
-			$tainacan_embed = \Tainacan\Embed::get_instance();
-			$embed = $tainacan_embed->embed( $value );
-			
-			// If it didn't work, it will still ba a URL
- 			if ( esc_url($embed) == esc_url($value) ) {
-
-				// Than we can force the usage of an iframe
-				if ( $this->get_option('force-iframe') == 'yes' ) {
-
-					// URL points to an image file
-					if ( $this->get_option('is-image') == 'yes' ) {
-						$return = sprintf('<a href="%s" target="blank"><img src="%s" /></a>', $value, $value);
-
-					// URL points to a content that is not an image
-					} else {
-						$iframeMininumHeight = '100%';
-
-						if (!empty($this->get_option('iframe-min-height')))
-							$iframeMininumHeight = $this->get_option('iframe-min-height');
-
-						// Creates an embed with responsive wrapper
-						$tainacan_embed = \Tainacan\Embed::get_instance();
-						$iframe_allowfullscreen = $this->get_option('iframe-allowfullscreen') == 'yes' ? ' allowfullscreen' : '';
-						$return = $tainacan_embed->add_responsive_wrapper( '<iframe src="' . $value . '" width="100%" height="' . $iframeMininumHeight  . '" style="border:none;"' . $iframe_allowfullscreen . '></iframe>' );
-					}
-
-				// Or we can leave it as a link
-				} else {
-					$mkstr = preg_replace(
-						'/\[([^\]]+)\]\(([^\)]+)\)/',
-						'<a href="\2" target="_blank" title="\1">\1</a>',
-						$value
-					);
-					$return = $this->make_clickable_links($mkstr);
-				}
-
-			// If the autoembed did work, we pass the responsive wrapper to it
-			} else {
-				$tainacan_embed = \Tainacan\Embed::get_instance();
-				$return = $tainacan_embed->add_responsive_wrapper($embed);
-			}
+		// Values stored before validation required an allowed scheme are shown as text.
+		if ( null === $parsed ) {
+			return esc_html( is_scalar( $value ) ? (string) $value : '' );
 		}
 
-		return $return;
+		list( $label, $url ) = $parsed;
+		$safe_url            = $this->escape_allowed_url( $url );
+
+		if ( '' === $safe_url ) {
+			return esc_html( $value );
+		}
+
+		if ( $link_as_button ) {
+			$text = null === $label ? $url : $label;
+			return '<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="' . $safe_url . '" target="_blank" title="' . esc_attr( $text ) . '">' . esc_html( $text ) . '</a></div>';
+		}
+
+		// First, we try WordPress autoembed. A labelled link stays a link, so its label is kept.
+		$tainacan_embed = \Tainacan\Embed::get_instance();
+		$embed          = null === $label ? $tainacan_embed->embed( $url ) : $url;
+
+		// If it didn't work, it will still ba a URL
+		if ( esc_url( $embed ) == esc_url( $url ) ) {
+
+			// Than we can force the usage of an iframe
+			if ( $this->get_option( 'force-iframe' ) == 'yes' ) {
+
+				// URL points to an image file
+				if ( $this->get_option( 'is-image' ) == 'yes' ) {
+					return sprintf( '<a href="%s" target="_blank"><img src="%s" /></a>', $safe_url, $safe_url );
+				}
+
+				$iframeMininumHeight = '100%';
+
+				if ( ! empty( $this->get_option( 'iframe-min-height' ) ) ) {
+					$iframeMininumHeight = $this->get_option( 'iframe-min-height' );
+				}
+
+				$iframe_allowfullscreen = $this->get_option( 'iframe-allowfullscreen' ) == 'yes' ? ' allowfullscreen' : '';
+				return $tainacan_embed->add_responsive_wrapper( '<iframe src="' . $safe_url . '" width="100%" height="' . esc_attr( $iframeMininumHeight ) . '" style="border:none;"' . $iframe_allowfullscreen . '></iframe>' );
+			}
+
+			if ( null !== $label ) {
+				return '<a href="' . $safe_url . '" target="_blank" title="' . esc_attr( $label ) . '">' . esc_html( $label ) . '</a>';
+			}
+
+			return '<a href="' . $safe_url . '" rel="nofollow">' . esc_html( $url ) . '</a>';
+		}
+
+		// If the autoembed did work, we pass the responsive wrapper to it
+		return $tainacan_embed->add_responsive_wrapper( $embed );
 	}
 
 	/**
@@ -240,13 +237,15 @@ class URL extends Metadata_Type {
 
 	/**
 	 * Checks if the value passed is a valid URL or markdown link
+	 *
+	 * Values stored before this rule existed are checked too. Item::validate() checks every
+	 * metadatum of the item, so an item holding such a value cannot be saved, including by
+	 * bulk edit, until the URL is corrected. Until then, the value is rendered as plain text.
+	 *
 	 * @return boolean
 	 */
 	public function validate(\Tainacan\Entities\Item_Metadata_Entity $item_metadata) {
 		$value = $item_metadata->get_value();
-		//$reg_mrkd = '~\[(.+)\]\(([^ ]+)?\)~i';
-		$reg_url = '~^((www\.|http:\/\/www\.|http:\/\/|https:\/\/www\.|https:\/\/|ftp:\/\/www\.|ftp:\/\/|ftps:\/\/www\.|ftps:\/\/)[^"<\s]+)(?![^<>]*>|[^"]*?<\/a)$~i';
-		$reg_full = '~\[(.+)\]\((((www\.|http:\/\/www\.|http:\/\/|https:\/\/www\.|https:\/\/|ftp:\/\/www\.|ftp:\/\/|ftps:\/\/www\.|ftps:\/\/)[^"<\s]+)(?![^<>]*>|[^"]*?<\/a))?\)~i';
 
 		// Multivalued metadata --------------
 		if ( is_array($value) ) {
@@ -255,12 +254,11 @@ class URL extends Metadata_Type {
 				// Empty strings are valid
 				if ( !empty($url_value) ) {
 
-					$url_value = trim($url_value);
+					$url_value = is_string( $url_value ) ? trim( $url_value ) : $url_value;
 
-					// If this seems to be a markdown link, we check if the url inside it is ok as well
-					if ( !preg_match($reg_url, $url_value) && !preg_match($reg_full, $url_value) ) {
+					if ( null === $this->parse_url_value( $url_value ) ) {
 						/* translators: %s is the value given to the URL metadatum */
-						$this->add_error( sprintf( __('"%s" is invalid. Please provide a valid, full URL or a Markdown link in the form of [label](url).', 'tainacan'), $url_value ) );
+						$this->add_error( sprintf( __('"%s" is invalid. Please provide a valid, full URL or a Markdown link in the form of [label](url).', 'tainacan'), is_scalar( $url_value ) ? $url_value : '' ) );
 						return false;
 					}
 				}
@@ -272,16 +270,100 @@ class URL extends Metadata_Type {
 		// Empty strings are valid
 		if ( !empty($value) ) {
 
-			$value = trim($value);
+			$value = is_string( $value ) ? trim( $value ) : $value;
 
-			// If this seems to be a markdown link, we check if the url inside it is ok as well
-			if ( !preg_match($reg_url, $value) && !preg_match($reg_full, $value) ) {
+			if ( null === $this->parse_url_value( $value ) ) {
 				/* translators: %s is the value given to the URL metadatum */
-				$this->add_error( sprintf( __('"%s" is invalid. Please provide a valid, full URL or a Markdown link in the form of [label](url).', 'tainacan'), $value ) );
+				$this->add_error( sprintf( __('"%s" is invalid. Please provide a valid, full URL or a Markdown link in the form of [label](url).', 'tainacan'), is_scalar( $value ) ? $value : '' ) );
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Protocols accepted in URL metadata.
+	 *
+	 * @return string[]
+	 */
+	private function get_allowed_url_protocols() {
+		return array( 'http', 'https', 'ftp', 'ftps' );
+	}
+
+	/**
+	 * Whether a URL uses an allowed scheme, or the www. form already accepted by this type.
+	 *
+	 * @param mixed $url URL candidate.
+	 * @return bool
+	 */
+	private function is_allowed_url( $url ) {
+		if ( ! is_string( $url ) ) {
+			return false;
+		}
+
+		$url = trim( $url );
+		if ( '' === $url || preg_match( '/["<>\s]/', $url ) ) {
+			return false;
+		}
+
+		$candidate = $url;
+		if ( preg_match( '~^www\.~i', $candidate ) && false === strpos( $candidate, '://' ) ) {
+			$candidate = 'https://' . $candidate;
+		}
+
+		$scheme = wp_parse_url( $candidate, PHP_URL_SCHEME );
+		$host   = wp_parse_url( $candidate, PHP_URL_HOST );
+		if ( ! is_string( $scheme ) || ! is_string( $host ) || '' === $host ) {
+			return false;
+		}
+
+		if ( ! in_array( strtolower( $scheme ), $this->get_allowed_url_protocols(), true ) ) {
+			return false;
+		}
+
+		return '' !== $this->escape_allowed_url( $url );
+	}
+
+	/**
+	 * Parse a stored value as a whole URL or a whole Markdown link.
+	 *
+	 * @param mixed $value Stored value.
+	 * @return array|null Label and URL, or null when the value is not allowed. The label is null for a bare URL.
+	 */
+	private function parse_url_value( $value ) {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+
+		$value = trim( $value );
+		if ( preg_match( '~^\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)$~', $value, $matches ) ) {
+			$url = trim( $matches[2] );
+			if ( ! $this->is_allowed_url( $url ) ) {
+				return null;
+			}
+			return array( $matches[1], $url );
+		}
+
+		if ( ! $this->is_allowed_url( $value ) ) {
+			return null;
+		}
+
+		return array( null, $value );
+	}
+
+	/**
+	 * Escape an allowed URL for an HTML attribute.
+	 *
+	 * @param string $url URL to escape.
+	 * @return string Escaped URL, or an empty string when the URL is not allowed.
+	 */
+	private function escape_allowed_url( $url ) {
+		$url = trim( $url );
+		if ( preg_match( '~^www\.~i', $url ) && false === strpos( $url, '://' ) ) {
+			$url = 'https://' . $url;
+		}
+
+		return esc_url( $url, $this->get_allowed_url_protocols() );
 	}
 
 }

@@ -29,47 +29,6 @@ tokens. When the token ends, or a page fails for good, the collection stops.
 ```mermaid
 classDiagram
     direction TB
-    class Oaipmh_Importer {
-        -metadata_cache : Metadatum
-        -current_record_identifier : string
-        -current_item_id : int
-        +__construct(attributes)
-        +set_url(url)
-        +validate_options()
-        +get_source_metadata()
-        +add_collection(collection)
-        +save_mapping(collection_id, mapping)
-        +get_mapping(collection_id)
-        +options_form()
-        +read_set_names()
-        #finish_set_names()
-        #prepare_sets_metadatum()
-        +process_collections()
-        +process_item(index, collection_definition)
-        +insert(records, collection_index)
-        -insert_record(identifier, processed_item, collection_index)
-        +remember_created_item(item)
-        +after_inserted_item(inserted_item, collection_index)
-        #values_for_mapping(record, mapping)
-        #set_names_of(set_specs)
-        #fit_term_name(name)
-        #get_identifiers_inserted_by_this_run(collection_id, identifiers)
-        #ensure_total_pages(minimum_pages, estimated_pages, is_final)
-        #parse_record(record)
-        #collect_dc_elements(metadata, elements)
-        #get_mapped_metadatum(metadatum_id)
-        #describe_source_field(source_field)
-        #is_repository_mode()
-        #get_set_spec()
-        #fetch_oai(params)
-        #get_max_response_size()
-        #parse_retry_after(header)
-        #schedule_flow_control_wait(seconds, code)
-        #register_failed_attempt(can_retry)
-        #reset_attempts()
-        #wait_for_provider()
-        #parse_xml(body)
-    }
     class Importer {
         -id : identifier
         #tmp_file : string
@@ -152,6 +111,47 @@ classDiagram
         +after_inserted_item(insertedItem, collection_index)
         +run()
         +create_new_metadata(metadata_description, collection_id, parent_id)
+    }
+    class Oaipmh_Importer {
+        -metadata_cache : Metadatum
+        -current_record_identifier : string
+        -current_item_id : int
+        +__construct(attributes)
+        +set_url(url)
+        +validate_options()
+        +get_source_metadata()
+        +add_collection(collection)
+        +save_mapping(collection_id, mapping)
+        +get_mapping(collection_id)
+        +options_form()
+        +read_set_names()
+        #finish_set_names()
+        #prepare_sets_metadatum()
+        +process_collections()
+        +process_item(index, collection_definition)
+        +insert(records, collection_index)
+        -insert_record(identifier, processed_item, collection_index)
+        +remember_created_item(item)
+        +after_inserted_item(inserted_item, collection_index)
+        #values_for_mapping(record, mapping)
+        #set_names_of(set_specs)
+        #fit_term_name(name)
+        #get_identifiers_inserted_by_this_run(collection_id, identifiers)
+        #ensure_total_pages(minimum_pages, estimated_pages, is_final)
+        #parse_record(record)
+        #collect_dc_elements(metadata, elements)
+        #get_mapped_metadatum(metadatum_id)
+        #describe_source_field(source_field)
+        #is_repository_mode()
+        #get_set_spec()
+        #fetch_oai(params)
+        #get_max_response_size()
+        #parse_retry_after(header)
+        #schedule_flow_control_wait(seconds, code)
+        #register_failed_attempt(can_retry)
+        #reset_attempts()
+        #wait_for_provider()
+        #parse_xml(body)
     }
     Importer <|-- Oaipmh_Importer
 ```

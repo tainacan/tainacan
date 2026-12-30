@@ -3,6 +3,7 @@ import CarouselItemsListTheme from './theme.vue';
 import { ThumbnailHelperPlugin } from '../../../admin/js/utilities.js';
 import TainacanProgressiveImage from '../../../admin/components/other/tainacan-progressive-image.vue';
 import getDataAttribute from '../../js/compatibility/tainacan-blocks-compat-data-attributes.js';
+import { resolveSelectedItemsForMount } from '../../js/compatibility/tainacan-blocks-parent-items.js';
 
 export default (element) => {
 
@@ -25,11 +26,12 @@ export default (element) => {
                         block.classList.add('has-mounted');
                     },
                     render() {
+                        const resolvedItems = resolveSelectedItemsForMount(block, getDataAttribute(block, 'load-strategy', 'search'));
                         return h(CarouselItemsListTheme, {
                             blockId: block.id,
                             searchURL: getDataAttribute(block, 'search-url'),
-                            selectedItems: JSON.parse(getDataAttribute(block, 'selected-items', '[]')),
-                            loadStrategy: getDataAttribute(block, 'load-strategy', 'search'),
+                            selectedItems: resolvedItems.selectedItems,
+                            loadStrategy: resolvedItems.loadStrategy,
                             collectionId: getDataAttribute(block, 'collection-id', undefined),
                             maxItemsNumber: Number(getDataAttribute(block, 'max-items-number', 12)),
                             maxItemsPerScreen: Number(getDataAttribute(block, 'max-items-per-screen', 7)),
@@ -47,7 +49,6 @@ export default (element) => {
                             showCollectionLabel: getDataAttribute(block, 'show-collection-label', false) == 'true',
                             collectionBackgroundColor: getDataAttribute(block, 'collection-background-color', '#373839'),
                             collectionTextColor: getDataAttribute(block, 'collection-text-color', '#ffffff'),
-                            tainacanApiRoot: getDataAttribute(block, 'tainacan-api-root'),
                             variableItemsWidth: getDataAttribute(block, 'variable-items-width', false) == 'true',
                             order: getDataAttribute(block, 'order'),
                             orderBy: getDataAttribute(block, 'order-by'),
