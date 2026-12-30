@@ -339,20 +339,26 @@ class Media {
 
 	private function get_file_name_from_url($url) {
 		$response = wp_remote_head($url);
-		if (is_wp_error($response)) {
-			return basename($url);
-		}
-	
-		$headers = wp_remote_retrieve_headers($response);
-		$fileName = null;
-	
-		if (isset($headers['content-disposition'])) {
-			if (preg_match('/filename="([^"]+)"/', $headers['content-disposition'], $matches)) {
-				$fileName = $matches[1];
-				return $fileName;
+		if (!is_wp_error($response)) {
+			$headers = wp_remote_retrieve_headers($response);
+			if (isset($headers['content-disposition'])) {
+				if (preg_match('/filename="([^"]+)"/', $headers['content-disposition'], $matches)) {
+					return $matches[1];
+				}
 			}
 		}
-		return basename($url);
+		return $this->get_file_name_from_url_path($url);
+	}
+
+	/**
+	 * File name from the path of a URL, without its query string or fragment.
+	 *
+	 * @param string $url
+	 * @return string The last path segment, or 'file' when the path has none.
+	 */
+	private function get_file_name_from_url_path($url) {
+		$name = rawurldecode( wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+		return '' === $name ? 'file' : $name;
 	}
 
 	/**
@@ -474,6 +480,39 @@ class Media {
 	}
 
 	/**
+	 * Extension for a file whose name has none that is allowed, taken from its contents.
+	 *
+	 * Only images (not SVG), audio, video and PDF get one, so the result can
+	 * never name an HTML, SVG or script file. Contents that fileinfo cannot
+	 * identify get none.
+	 *
+	 * @param string $path File path.
+	 * @return string|false Extension allowed for the current user, or false.
+	 */
+	private function get_extension_from_contents( $path ) {
+		$mime = false;
+		if ( extension_loaded( 'fileinfo' ) ) {
+			$finfo = finfo_open( FILEINFO_MIME_TYPE );
+			$mime  = $finfo ? finfo_file( $finfo, $path ) : false;
+		}
+		if ( ! $mime || 'application/octet-stream' === $mime ) {
+			$mime = wp_get_image_mime( $path );
+		}
+
+		if ( ! $mime || 'image/svg+xml' === $mime || ! preg_match( '~^(image|audio|video)/|^application/pdf$~', $mime ) ) {
+			return false;
+		}
+
+		foreach ( get_allowed_mime_types() as $extensions => $type ) {
+			if ( $type === $mime ) {
+				return strtok( $extensions, '|' );
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Check blob contents against the file name before writing to uploads.
 	 *
 	 * @param string|resource $blob     File contents.
@@ -518,6 +557,14 @@ class Media {
 		}
 
 		$checked = wp_check_filetype_and_ext( $tmp_file, $filename );
+		if ( empty( $checked['ext'] ) ) {
+			$extension = $this->get_extension_from_contents( $tmp_file );
+			if ( $extension ) {
+				// Sanitizing again turns a middle extension that is not allowed, such as .php, into .php_.
+				$filename = sanitize_file_name( $filename . '.' . $extension );
+				$checked  = wp_check_filetype_and_ext( $tmp_file, $filename );
+			}
+		}
 		$unidentified = ! empty( $checked['type'] ) && $this->is_unidentified_content( $tmp_file, $checked['type'], 'blob' );
 		wp_delete_file( $tmp_file );
 
