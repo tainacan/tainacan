@@ -449,8 +449,10 @@ class Search_Engine {
 	 * fuzzy match, cross_fields) and the integrations move them all into `must`,
 	 * so every clause would have to match. All and any replace them with one
 	 * clause per word, like the SQL search: each word may match in any field,
-	 * keeps ElasticPress's fuzziness, a quoted group matches as a phrase, and an
-	 * excluded word goes to `must_not`. All requires every word, any at least
+	 * a quoted group matches as a phrase, and an excluded word goes to
+	 * `must_not`. Words match without fuzziness: ElasticPress's `auto` applies
+	 * to stemmed tokens, which are often short enough for one edit to match
+	 * unrelated words. All requires every word, any at least
 	 * one. The phrase clause moves to `should`, where it only raises the score
 	 * of items with the exact phrase.
 	 *
@@ -488,7 +490,6 @@ class Search_Engine {
 		$phrase_types = array( 'phrase', 'phrase_prefix' );
 		$must         = array();
 		$ranking      = array();
-		$word_match   = null;
 		$any_match    = null;
 		foreach ( $formatted_args['query']['bool']['must'] as $clause ) {
 			if ( ! isset( $clause['multi_match'] ) || ! is_array( $clause['multi_match'] ) ) {
@@ -499,18 +500,15 @@ class Search_Engine {
 			$type      = isset( $clause['multi_match']['type'] ) ? $clause['multi_match']['type'] : 'best_fields';
 			if ( in_array( $type, $phrase_types, true ) ) {
 				$ranking[] = $clause;
-			} elseif ( 'best_fields' === $type && null === $word_match ) {
-				$word_match = $clause['multi_match'];
 			}
 		}
 		if ( null === $any_match || ! isset( $any_match['fields'] ) ) {
 			return $formatted_args;
 		}
 
-		$fields    = $any_match['fields'];
-		$fuzziness = ( null !== $word_match && isset( $word_match['fuzziness'] ) ) ? $word_match['fuzziness'] : null;
-		$raw       = isset( $any_match['query'] ) ? (string) $any_match['query'] : '';
-		$terms     = ( $query instanceof \WP_Query ) ? $query->get( 'search_terms' ) : null;
+		$fields = $any_match['fields'];
+		$raw    = isset( $any_match['query'] ) ? (string) $any_match['query'] : '';
+		$terms  = ( $query instanceof \WP_Query ) ? $query->get( 'search_terms' ) : null;
 		if ( ! is_array( $terms ) || empty( $terms ) ) {
 			$terms = self::split_search_words( $raw );
 		}
@@ -536,9 +534,6 @@ class Search_Engine {
 			} else {
 				$match['type']     = 'best_fields';
 				$match['operator'] = 'and';
-				if ( null !== $fuzziness && ! $excluded ) {
-					$match['fuzziness'] = $fuzziness;
-				}
 			}
 			if ( $excluded ) {
 				$excludes[] = array( 'multi_match' => $match );

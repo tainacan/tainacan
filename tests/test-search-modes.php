@@ -437,8 +437,8 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 
 	/**
 	 * ElasticPress query args carry the requested mode into the formatted query.
-	 * All and any match word by word, in any field, with ElasticPress's fuzziness;
-	 * the phrase clause only ranks.
+	 * All and any match word by word, in any field, without ElasticPress's
+	 * fuzziness; the phrase clause only ranks.
 	 */
 	public function test_elasticpress_args_follow_the_requested_mode() {
 		$formatted = $this->elasticpress_formatted_args();
@@ -454,7 +454,7 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 			$match = $all['query']['bool']['must'][ $index ]['multi_match'];
 			$this->assertSame( $word, $match['query'] );
 			$this->assertSame( 'best_fields', $match['type'] );
-			$this->assertSame( 'auto', $match['fuzziness'] );
+			$this->assertArrayNotHasKey( 'fuzziness', $match );
 			$this->assertSame( $fields, $match['fields'] );
 		}
 		$this->assertCount( 1, $all['query']['bool']['should'] );
@@ -466,7 +466,7 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 		$any_bool = $any['query']['bool']['must'][0]['bool'];
 		$this->assertSame( 1, $any_bool['minimum_should_match'] );
 		$this->assertCount( 2, $any_bool['should'] );
-		$this->assertSame( 'auto', $any_bool['should'][1]['multi_match']['fuzziness'] );
+		$this->assertArrayNotHasKey( 'fuzziness', $any_bool['should'][1]['multi_match'] );
 
 		// Terms parsed by WordPress win: stopwords gone, exclusions and quoted groups kept.
 		$query = new \WP_Query();
@@ -496,11 +496,6 @@ class Test_Search_Modes extends TAINACAN_UnitTestCase {
 		remove_filter( 'wp_query_search_exclusion_prefix', $tilde );
 		$this->assertSame( 'maracatu', $prefixed['query']['bool']['must_not'][0]['multi_match']['query'] );
 		$this->assertSame( '-texto', $prefixed['query']['bool']['must'][1]['multi_match']['query'] );
-
-		// No fuzziness configured: none added.
-		unset( $formatted['query']['bool']['must'][1]['multi_match']['fuzziness'] );
-		$plain = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted, array( 'search_mode' => 'all' ) );
-		$this->assertArrayNotHasKey( 'fuzziness', $plain['query']['bool']['must'][0]['multi_match'] );
 	}
 
 	/**
