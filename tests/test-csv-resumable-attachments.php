@@ -112,7 +112,7 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			}
 		}
 
-		foreach ( $this->created_dirs as $dir_path ) {
+		foreach ( array_reverse( $this->created_dirs ) as $dir_path ) {
 			if ( ! empty( $dir_path ) && is_dir( $dir_path ) ) {
 				$entries = scandir( $dir_path );
 				if ( is_array( $entries ) ) {
@@ -1016,6 +1016,14 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 		$this->assertEmpty( $importer->get_error_log() );
 
 		$log_messages = $this->collect_log_messages( $importer->get_log() );
+		$this->assertContains(
+			sprintf(
+				'Queued 1 attachment(s) for item %d (CSV line 2) [mode: REPLACE]',
+				$item->get_id()
+			),
+			$log_messages,
+			'REPLACE enqueue log must record item ID, CSV line, and REPLACE mode.'
+		);
 		foreach ( $old_ids as $old_id ) {
 			$this->assertNull(
 				get_post( $old_id ),
@@ -1221,7 +1229,17 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 			$this->assertNotFalse( $importer->run() );
 			$items = $items_repo->fetch( array(), $setup['collection'], 'OBJECT' );
 			$this->assertCount( 1, $items );
-			$this->assertCount( 1, $items[0]->get_attachments() );
+			$ok1_atts = $items[0]->get_attachments();
+			$this->assertCount( 1, $ok1_atts );
+			$this->assertContains(
+				sprintf(
+					'Attachment 1/3 for item %d (CSV line 2): IMPORTED (attachment ID %d) [URL] https://example.test/ok1.jpg',
+					$items[0]->get_id(),
+					(int) $ok1_atts[0]->ID
+				),
+				$this->collect_log_messages( $importer->get_log() ),
+				'Successful URL attachment import must log structured [URL] entry with attachment ID.'
+			);
 
 			// Iteration 3: fails on fail.jpg; must re-enable logs immediately.
 			$this->assertNotFalse( $importer->run() );
@@ -1495,6 +1513,426 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 		$items = \Tainacan\Repositories\Items::get_instance()->fetch( array(), $setup['collection'], 'OBJECT' );
 		$this->assertCount( 1, $items );
 		$this->assertCount( 2, $items[0]->get_attachments(), 'External subclass coexistence must produce exactly 2 attachments without double queuing.' );
+	}
+
+	/**
+	 * Verify structured attachment logs include enqueue mode, CSV line, progress
+	 * position, full server path, WordPress attachment ID, error log entry, and
+	 * final queue summary, and that auxiliary transients are cleared afterward.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_attachment_logs_include_progress_full_path_attachment_id_csv_line_and_summary() {
+		$server_dir = $this->create_server_attachment_dir( array( 'valid1.jpg', 'valid2.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Row Zero Item', '' ),
+				array( 'Row One Line Three', 'valid1.jpg||missing.jpg||valid2.jpg' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$collection = $setup['collection'];
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Iteration 1: inserts Row 0 (CSV line 2) and advances to Row 1 (CSV line 3).
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 1, (int) $importer->get_current_collection_item() );
+
+		// Iteration 2: inserts Row 1 (CSV line 3) and queues 3 attachments.
+		$this->assertNotFalse( $importer->run() );
+		$items   = $this->index_items_by_title( $items_repo->fetch( array(), $collection, 'OBJECT' ) );
+		$item_id = (int) $items['Row One Line Three']->get_id();
+
+		// Iteration 3: imports valid1.jpg (1/3).
+		$this->assertNotFalse( $importer->run() );
+		$atts_after_one = $items_repo->fetch( $item_id )->get_attachments();
+		$this->assertCount( 1, $atts_after_one );
+		$att1_id = (int) $atts_after_one[0]->ID;
+
+		// Iteration 4: fails missing.jpg (2/3).
+		$this->assertNotFalse( $importer->run() );
+
+		// Iteration 5: imports valid2.jpg (3/3) and finishes.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		$atts_after_three = $items_repo->fetch( $item_id )->get_attachments();
+		$this->assertCount( 2, $atts_after_three );
+		$att2_id = 0;
+		foreach ( $atts_after_three as $att ) {
+			if ( (int) $att->ID !== $att1_id ) {
+				$att2_id = (int) $att->ID;
+			}
+		}
+		$this->assertGreaterThan( 0, $att2_id );
+
+		$full_valid1  = trailingslashit( $server_dir ) . 'valid1.jpg';
+		$full_missing = trailingslashit( $server_dir ) . 'missing.jpg';
+		$full_valid2  = trailingslashit( $server_dir ) . 'valid2.jpg';
+
+		$main_logs  = $this->collect_log_messages( $importer->get_log() );
+		$error_logs = $this->collect_log_messages( $importer->get_error_log() );
+
+		$expected_enqueue = sprintf(
+			'Queued 3 attachment(s) for item %d (CSV line 3) [mode: APPEND]',
+			$item_id
+		);
+		$expected_att1    = sprintf(
+			'Attachment 1/3 for item %d (CSV line 3): IMPORTED (attachment ID %d) [server] %s',
+			$item_id,
+			$att1_id,
+			$full_valid1
+		);
+		$expected_att2    = sprintf(
+			'Attachment 2/3 for item %d (CSV line 3): FAILED [server] %s — Reason: File not found (see error log)',
+			$item_id,
+			$full_missing
+		);
+		$expected_err2    = sprintf(
+			'Item %d (CSV line 3) — Attachment 2/3 FAILED [server]: %s — Reason: File not found',
+			$item_id,
+			$full_missing
+		);
+		$expected_att3    = sprintf(
+			'Attachment 3/3 for item %d (CSV line 3): IMPORTED (attachment ID %d) [server] %s',
+			$item_id,
+			$att2_id,
+			$full_valid2
+		);
+		$expected_summary = sprintf(
+			'Finished attachments for item %d (CSV line 3): 2 imported, 1 failed (3 total)',
+			$item_id
+		);
+
+		$this->assertContains( $expected_enqueue, $main_logs );
+		$this->assertContains( $expected_att1, $main_logs );
+		$this->assertContains( $expected_att2, $main_logs );
+		$this->assertContains( $expected_err2, $error_logs );
+		$this->assertContains( $expected_att3, $main_logs );
+		$this->assertContains( $expected_summary, $main_logs );
+
+		$att3_index    = array_search( $expected_att3, $main_logs, true );
+		$summary_index = array_search( $expected_summary, $main_logs, true );
+		$this->assertIsInt( $att3_index );
+		$this->assertIsInt( $summary_index );
+		$this->assertGreaterThan( $att3_index, $summary_index, 'Summary line must be logged after the final attachment.' );
+
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_item_id' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments_total' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments_failed' ) );
+	}
+
+	/**
+	 * Verify failure diagnostics distinguish specific server-path and URL causes
+	 * in both the error log and main log.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_attachment_failure_diagnostics_distinguish_server_and_url_causes() {
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Case 1: Unset server_path.
+		$unset_setup = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Unset Server Path Item', 'orphan.jpg' ),
+			)
+		);
+		$this->run_importer_to_completion( $unset_setup['importer'] );
+		$unset_items = $items_repo->fetch( array(), $unset_setup['collection'], 'OBJECT' );
+		$this->assertCount( 1, $unset_items );
+		$unset_id = (int) $unset_items[0]->get_id();
+
+		$unset_errors = $this->collect_log_messages( $unset_setup['importer']->get_error_log() );
+		$this->assertContains(
+			sprintf(
+				'Item %d (CSV line 2) — Attachment 1/1 FAILED [server]: /orphan.jpg — Reason: server_path is not set',
+				$unset_id
+			),
+			$unset_errors
+		);
+
+		// Cases 2-4: Directory, empty 0-byte file, and HTML disguised as .jpg.
+		$server_dir = $this->create_server_attachment_dir( array() );
+		$subdir     = $server_dir . DIRECTORY_SEPARATOR . 'nested-dir';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Create subdirectory fixture for non-regular-file test.
+		$this->assertTrue( mkdir( $subdir, 0777, true ) );
+		$this->created_dirs[] = $subdir;
+
+		$empty_file = $server_dir . DIRECTORY_SEPARATOR . 'empty.jpg';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Write empty fixture file.
+		$this->assertNotFalse( file_put_contents( $empty_file, '' ) );
+
+		$html_fake_jpg = $server_dir . DIRECTORY_SEPARATOR . 'disguised.jpg';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Write HTML payload disguised as .jpg.
+		$this->assertNotFalse( file_put_contents( $html_fake_jpg, '<html><body>not an image</body></html>' ) );
+
+		// Cases 5-6: Blocked loopback URL and valid public URL failing download.
+		$blocked_url = 'http://127.0.0.1:1/blocked.jpg';
+		$public_url  = 'https://93.184.216.34/fail.jpg';
+		$this->assertFalse( wp_http_validate_url( $blocked_url ), 'Loopback URL on port 1 must be rejected by wp_http_validate_url().' );
+		$this->assertNotFalse( wp_http_validate_url( $public_url ), 'Public IPv4 URL must pass wp_http_validate_url() without DNS.' );
+
+		$http_callback = function ( $preempt, $parsed_args, $url ) use ( $blocked_url, $public_url ) {
+			if ( $url === $blocked_url || $url === $public_url ) {
+				return new \WP_Error( 'http_request_failed', 'Simulated HTTP failure.' );
+			}
+			return $preempt;
+		};
+
+		add_filter( 'pre_http_request', $http_callback, 10, 3 );
+
+		try {
+			$diag_setup = $this->create_csv_importer_fixture(
+				array( 'Title', 'special_attachments' ),
+				array(
+					array(
+						'Diagnostics Item',
+						implode(
+							'||',
+							array(
+								'nested-dir',
+								'empty.jpg',
+								'disguised.jpg',
+								$blocked_url,
+								$public_url,
+							)
+						),
+					),
+				),
+				array( 'server_path' => $server_dir )
+			);
+
+			$this->run_importer_to_completion( $diag_setup['importer'] );
+		} finally {
+			remove_filter( 'pre_http_request', $http_callback, 10 );
+		}
+
+		$diag_items = $items_repo->fetch( array(), $diag_setup['collection'], 'OBJECT' );
+		$this->assertCount( 1, $diag_items );
+		$diag_id = (int) $diag_items[0]->get_id();
+
+		$prefix    = trailingslashit( $server_dir );
+		$diag_errs = $this->collect_log_messages( $diag_setup['importer']->get_error_log() );
+		$diag_logs = $this->collect_log_messages( $diag_setup['importer']->get_log() );
+
+		$this->assertContains(
+			sprintf(
+				'Item %d (CSV line 2) — Attachment 1/5 FAILED [server]: %snested-dir — Reason: Path is not a regular file',
+				$diag_id,
+				$prefix
+			),
+			$diag_errs
+		);
+		$this->assertContains(
+			sprintf(
+				'Item %d (CSV line 2) — Attachment 2/5 FAILED [server]: %sempty.jpg — Reason: File is empty',
+				$diag_id,
+				$prefix
+			),
+			$diag_errs
+		);
+		$this->assertContains(
+			sprintf(
+				'Item %d (CSV line 2) — Attachment 3/5 FAILED [server]: %sdisguised.jpg — Reason: Rejected by media validation or upload failed (unsupported/mismatched file type or upload error)',
+				$diag_id,
+				$prefix
+			),
+			$diag_errs
+		);
+		$this->assertContains(
+			sprintf(
+				'Item %d (CSV line 2) — Attachment 4/5 FAILED [URL]: %s — Reason: Invalid or blocked URL',
+				$diag_id,
+				$blocked_url
+			),
+			$diag_errs
+		);
+		$this->assertContains(
+			sprintf(
+				'Item %d (CSV line 2) — Attachment 5/5 FAILED [URL]: %s — Reason: Download failed or media validation rejected the file (see server error log for details)',
+				$diag_id,
+				$public_url
+			),
+			$diag_errs
+		);
+		$this->assertContains(
+			sprintf(
+				'Attachment 4/5 for item %d (CSV line 2): FAILED [URL] %s — Reason: Invalid or blocked URL (see error log)',
+				$diag_id,
+				$blocked_url
+			),
+			$diag_logs
+		);
+		$this->assertContains(
+			sprintf(
+				'Finished attachments for item %d (CSV line 2): 0 imported, 5 failed (5 total)',
+				$diag_id
+			),
+			$diag_logs
+		);
+	}
+
+	/**
+	 * Verify that deleting the target item before attachment 2/3 records the item
+	 * ID, CSV line, position, and remaining count in both main and error logs.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_deleted_item_mid_queue_logs_item_csv_line_and_position_in_both_logs() {
+		$server_dir = $this->create_server_attachment_dir( array( 'd1.jpg', 'd2.jpg', 'd3.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Deleted Mid Queue', 'd1.jpg||d2.jpg||d3.jpg' ),
+				array( 'Subsequent Row', '' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$collection = $setup['collection'];
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Iteration 1: creates item on CSV line 2 and queues 3 attachments.
+		$this->assertNotFalse( $importer->run() );
+		$items = $items_repo->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$item_id = (int) $items[0]->get_id();
+
+		// Iteration 2: imports attachment 1/3.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertCount( 1, $items_repo->fetch( $item_id )->get_attachments() );
+
+		// Delete target item before attachment 2/3 runs.
+		wp_delete_post( $item_id, true );
+
+		// Iteration 3: detects missing item at 2/3, logs in both logs, clears queue, advances.
+		$this->assertNotFalse( $importer->run() );
+
+		$expected_msg = sprintf(
+			'Item %d (CSV line 2) — Item not found while processing attachment 2/3; skipping 2 remaining attachment(s).',
+			$item_id
+		);
+		$this->assertContains( $expected_msg, $this->collect_log_messages( $importer->get_log() ) );
+		$this->assertContains( $expected_msg, $this->collect_log_messages( $importer->get_error_log() ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_item_id' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments_total' ) );
+		$this->assertNull( $importer->get_transient( 'csv_pending_attachments_failed' ) );
+
+		// Iteration 4: imports row 2 cleanly and finishes.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+	}
+
+	/**
+	 * Verify get_progress_label() reports live attachment progress across
+	 * iterations, resets after the queue drains, and handles legacy batches
+	 * missing csv_pending_attachments_total without negative counts or warnings.
+	 *
+	 * @group importer
+	 * @group csv-resumable
+	 * @return void
+	 */
+	public function test_progress_label_reports_live_attachment_progress_and_resets_after_drain() {
+		$server_dir = $this->create_server_attachment_dir( array( 'p1.jpg', 'p2.jpg', 'p3.jpg' ) );
+		$setup      = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Progress Label Item', 'p1.jpg||p2.jpg||p3.jpg' ),
+				array( 'Trailing Item', '' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$importer   = $setup['importer'];
+		$collection = $setup['collection'];
+		$items_repo = \Tainacan\Repositories\Items::get_instance();
+
+		// Before run: base progress label.
+		$this->assertSame( 'Importing Items', $importer->get_progress_label() );
+
+		// Iteration 1: item inserted, 3 attachments queued.
+		$this->assertNotFalse( $importer->run() );
+		$items = $items_repo->fetch( array(), $collection, 'OBJECT' );
+		$this->assertCount( 1, $items );
+		$item_id = (int) $items[0]->get_id();
+		$this->assertSame(
+			sprintf( 'Importing Items (item %d: 0/3 attachments)', $item_id ),
+			$importer->get_progress_label()
+		);
+
+		// Iteration 2: 1st attachment imported.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame(
+			sprintf( 'Importing Items (item %d: 1/3 attachments)', $item_id ),
+			$importer->get_progress_label()
+		);
+
+		// Iteration 3: 2nd attachment imported.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame(
+			sprintf( 'Importing Items (item %d: 2/3 attachments)', $item_id ),
+			$importer->get_progress_label()
+		);
+
+		// Iteration 4: 3rd attachment imported, queue cleared, resets to base label.
+		$this->assertNotFalse( $importer->run() );
+		$this->assertSame( 'Importing Items', $importer->get_progress_label() );
+
+		// Iteration 5: finishes trailing row.
+		$this->assertFalse( $importer->run() );
+		$this->assertTrue( $importer->is_finished() );
+
+		// Legacy fallback check: remove csv_pending_attachments_total while 2 items remain.
+		$legacy_setup = $this->create_csv_importer_fixture(
+			array( 'Title', 'special_attachments' ),
+			array(
+				array( 'Legacy Queue Item', 'p1.jpg||p2.jpg||p3.jpg' ),
+			),
+			array( 'server_path' => $server_dir )
+		);
+
+		$legacy_importer = $legacy_setup['importer'];
+
+		// Iteration 1 (queues 3) + Iteration 2 (imports 1st, 2 remain).
+		$this->assertNotFalse( $legacy_importer->run() );
+		$legacy_items   = $items_repo->fetch( array(), $legacy_setup['collection'], 'OBJECT' );
+		$legacy_item_id = (int) $legacy_items[0]->get_id();
+
+		$this->assertNotFalse( $legacy_importer->run() );
+		$this->assertCount( 2, $legacy_importer->get_transient( 'csv_pending_attachments' ) );
+
+		// Simulate an older serialized batch that predates csv_pending_attachments_total.
+		$legacy_importer->delete_transient( 'csv_pending_attachments_total' );
+
+		$this->assertSame(
+			sprintf( 'Importing Items (item %d: 0/2 attachments)', $legacy_item_id ),
+			$legacy_importer->get_progress_label()
+		);
+
+		// Drain remaining 2 attachments cleanly without negative counts or warnings.
+		$this->assertNotFalse( $legacy_importer->run() );
+		$this->assertSame(
+			sprintf( 'Importing Items (item %d: 1/2 attachments)', $legacy_item_id ),
+			$legacy_importer->get_progress_label()
+		);
+
+		$this->assertFalse( $legacy_importer->run() );
+		$this->assertTrue( $legacy_importer->is_finished() );
+		$this->assertEmpty( $legacy_importer->get_error_log() );
+		$this->assertCount( 3, $items_repo->fetch( $legacy_item_id )->get_attachments() );
 	}
 
 	/**
