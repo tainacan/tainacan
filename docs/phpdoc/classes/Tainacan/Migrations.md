@@ -273,3 +273,17 @@ were already active.
 
 * This method is **static**.
 ***
+
+### store_search_match_mode_for_existing_sites
+
+Keep any-word matching when that old setting was turned on.
+
+```php
+public static store_search_match_mode_for_existing_sites(): mixed
+```
+
+The new option wins when it is already set. A site that never stored
+a matching mode uses the new default, all words.
+
+* This method is **static**.
+***

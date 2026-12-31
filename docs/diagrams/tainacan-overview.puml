@@ -37,6 +37,19 @@
     -is_tainacan_search : bool
     -is_inner_query : bool
     +__construct(ajax_query)
+    +remember_search_columns(columns, search, wp_query)
+    +register_search_query_vars(vars)
+    {static} +get_search_match_modes()
+    {static} +sanitize_search_mode(mode)
+    {static} +get_default_search_mode()
+    {static} +get_configured_search_mode()
+    {static} +get_search_mode_forced_by_constant()
+    {static} +apply_default_search_mode_filters(mode)
+    {static} +resolve_search_mode(search_mode, sentence, sentence_was_provided)
+    {static} +apply_search_mode_to_query_args(args, raw)
+    {static} +get_search_terms_summary(wp_query)
+    {static} +apply_search_mode_to_elasticpress_args(formatted_args, query)
+    {static} +split_search_words(search)
     +search_hooks()
     +normalize_search_sentence(wp_query)
     -query_has_only_item_post_types(wp_query)
@@ -53,7 +66,7 @@
     -like_pattern(term)
     -trim_search_term(term)
     +guard_exclusion_only_orderby(search_orderby, wp_query)
-    -strip_exclusion_prefix(term)
+    {static} +strip_exclusion_prefix(term)
     -build_term_clause(term)
     -related_item_status_sql()
     -related_query_includes_status(status)
@@ -62,10 +75,11 @@
     -taxonomy_exists_sql(esc_term)
     -meta_exists_sql(esc_term)
     -scoped_in_sql(column, scopes)
+    -get_active_search_mode()
     -search_clauses()
+    +native_any_search(search, wp_query)
     +search_where(where, wp_query)
     +distinct(query)
-    -get_default_sentence()
   }
   class "Roles\n<b>Manages roles and capabilities for the Tainacan plugin.</b>" as Roles {
     -capabilities : array
@@ -1102,7 +1116,7 @@
       +is_active()
       +init()
       +prepare_meta_allowed_keys(allowed_keys)
-      +modify_formatted_args(formatted_args)
+      +modify_formatted_args(formatted_args, args, query)
       +elasticpress_config_mapping(mapping)
       +ep_post_sync_args(post_args, post_id)
       +filter_args(args, type)
@@ -2203,7 +2217,6 @@
         -submission_item_check_recaptcha(request)
         +get_endpoint_args_for_item_schema(method)
         +get_wp_query_params()
-        -get_default_search_sentence()
         +process_request_filters(args)
         +get_attachments_schema()
         +get_list_schema()
@@ -2445,6 +2458,7 @@
       +get_enabled_view_modes()
       +get_default_order()
       +get_default_orderby()
+      +get_default_search_mode()
       +get_default_search_sentence()
       +get_enable_item_link_query_params()
       +tainacan_get_collection_id()
@@ -2681,6 +2695,7 @@
   api_endpoints_REST_Exporters_Controller ..> repositories_Collections
   api_endpoints_REST_Exposers_Controller ..> exposers_Exposers_Handler
   api_endpoints_REST_Exposers_Controller ..> mappers_Mappers_Handler
+  api_endpoints_REST_Facets_Controller ..> Search_Engine
   api_endpoints_REST_Facets_Controller ..> entities_Entity
   api_endpoints_REST_Facets_Controller ..> entities_Metadatum
   api_endpoints_REST_Facets_Controller ..> repositories_Metadata
@@ -2702,6 +2717,7 @@
   api_endpoints_REST_Item_Metadata_Controller ..> repositories_Items
   api_endpoints_REST_Item_Metadata_Controller ..> repositories_Metadata
   api_endpoints_REST_Items_Controller ..> Private_Files
+  api_endpoints_REST_Items_Controller ..> Search_Engine
   api_endpoints_REST_Items_Controller ..> entities_Collection
   api_endpoints_REST_Items_Controller ..> entities_Item
   api_endpoints_REST_Items_Controller ..> entities_Item_Metadata_Entity
@@ -2941,6 +2957,7 @@
   exposers_JSON_LD ..> exposers_Exposers_Handler
   exposers_Xml ..> exposers_Exposers_Handler
   helpers_Logs_Wp_Posts_Migration ..> repositories_Logs
+  integrations_Elastic_Press ..> Search_Engine
   integrations_Elastic_Press ..> entities_Item
   integrations_Elastic_Press ..> entities_Metadatum
   integrations_Elastic_Press ..> integrations_Elastic_Press
@@ -2952,6 +2969,7 @@
   integrations_Elastic_Press ..> repositories_Metadata
   integrations_Elastic_Press ..> repositories_Taxonomies
   integrations_Elastic_Press ..> repositories_Terms
+  integrations_Elastic_Press_lte4 ..> Search_Engine
   integrations_Elastic_Press_lte4 ..> repositories_Collections
   integrations_Elastic_Press_lte4 ..> repositories_Filters
   integrations_Elastic_Press_lte4 ..> repositories_Item_Metadata
@@ -3062,6 +3080,7 @@
   repositories_Terms ..> entities_Taxonomy
   repositories_Terms ..> entities_Term
   repositories_Terms ..> repositories_Taxonomies
+  theme-helper_Theme_Helper ..> Search_Engine
   theme-helper_Theme_Helper ..> entities_Collection
   theme-helper_Theme_Helper ..> entities_Item
   theme-helper_Theme_Helper ..> entities_Item_Metadata_Entity

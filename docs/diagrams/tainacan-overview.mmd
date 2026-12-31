@@ -176,6 +176,7 @@ classDiagram
     api_endpoints_REST_Exporters_Controller ..> repositories_Collections
     api_endpoints_REST_Exposers_Controller ..> exposers_Exposers_Handler
     api_endpoints_REST_Exposers_Controller ..> mappers_Mappers_Handler
+    api_endpoints_REST_Facets_Controller ..> Search_Engine
     api_endpoints_REST_Facets_Controller ..> entities_Entity
     api_endpoints_REST_Facets_Controller ..> entities_Metadatum
     api_endpoints_REST_Facets_Controller ..> repositories_Metadata
@@ -197,6 +198,7 @@ classDiagram
     api_endpoints_REST_Item_Metadata_Controller ..> repositories_Items
     api_endpoints_REST_Item_Metadata_Controller ..> repositories_Metadata
     api_endpoints_REST_Items_Controller ..> Private_Files
+    api_endpoints_REST_Items_Controller ..> Search_Engine
     api_endpoints_REST_Items_Controller ..> entities_Collection
     api_endpoints_REST_Items_Controller ..> entities_Item
     api_endpoints_REST_Items_Controller ..> entities_Item_Metadata_Entity
@@ -436,6 +438,7 @@ classDiagram
     exposers_JSON_LD ..> exposers_Exposers_Handler
     exposers_Xml ..> exposers_Exposers_Handler
     helpers_Logs_Wp_Posts_Migration ..> repositories_Logs
+    integrations_Elastic_Press ..> Search_Engine
     integrations_Elastic_Press ..> entities_Item
     integrations_Elastic_Press ..> entities_Metadatum
     integrations_Elastic_Press ..> integrations_Elastic_Press
@@ -447,6 +450,7 @@ classDiagram
     integrations_Elastic_Press ..> repositories_Metadata
     integrations_Elastic_Press ..> repositories_Taxonomies
     integrations_Elastic_Press ..> repositories_Terms
+    integrations_Elastic_Press_lte4 ..> Search_Engine
     integrations_Elastic_Press_lte4 ..> repositories_Collections
     integrations_Elastic_Press_lte4 ..> repositories_Filters
     integrations_Elastic_Press_lte4 ..> repositories_Item_Metadata
@@ -557,6 +561,7 @@ classDiagram
     repositories_Terms ..> entities_Taxonomy
     repositories_Terms ..> entities_Term
     repositories_Terms ..> repositories_Taxonomies
+    theme_helper_Theme_Helper ..> Search_Engine
     theme_helper_Theme_Helper ..> entities_Collection
     theme_helper_Theme_Helper ..> entities_Item
     theme_helper_Theme_Helper ..> entities_Item_Metadata_Entity

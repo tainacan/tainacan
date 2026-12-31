@@ -182,9 +182,11 @@ classDiagram
     Search_Engine ..> Media
     Settings ..> Gutenberg_Blocks
     Settings ..> Media
+    Settings ..> Search_Engine
     System_Check ..> Private_Files
     Theme_Helper ..> Mappers_Handler
     Theme_Helper ..> Media
+    Theme_Helper ..> Search_Engine
     Theme_Helper ..> Theme_Helper
 ```
 #### Classes

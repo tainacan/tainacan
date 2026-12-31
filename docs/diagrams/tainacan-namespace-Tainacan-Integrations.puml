@@ -37,7 +37,7 @@
     +is_active()
     +init()
     +prepare_meta_allowed_keys(allowed_keys)
-    +modify_formatted_args(formatted_args)
+    +modify_formatted_args(formatted_args, args, query)
     +elasticpress_config_mapping(mapping)
     +ep_post_sync_args(post_args, post_id)
     +filter_args(args, type)

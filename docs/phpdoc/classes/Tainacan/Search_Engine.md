@@ -36,6 +36,19 @@ classDiagram
         -is_tainacan_search : bool
         -is_inner_query : bool
         +__construct(ajax_query)
+        +remember_search_columns(columns, search, wp_query)
+        +register_search_query_vars(vars)
+        +$get_search_match_modes()
+        +$sanitize_search_mode(mode)
+        +$get_default_search_mode()
+        +$get_configured_search_mode()
+        +$get_search_mode_forced_by_constant()
+        +$apply_default_search_mode_filters(mode)
+        +$resolve_search_mode(search_mode, sentence, sentence_was_provided)
+        +$apply_search_mode_to_query_args(args, raw)
+        +$get_search_terms_summary(wp_query)
+        +$apply_search_mode_to_elasticpress_args(formatted_args, query)
+        +$split_search_words(search)
         +search_hooks()
         +normalize_search_sentence(wp_query)
         -query_has_only_item_post_types(wp_query)
@@ -52,7 +65,7 @@ classDiagram
         -like_pattern(term)
         -trim_search_term(term)
         +guard_exclusion_only_orderby(search_orderby, wp_query)
-        -strip_exclusion_prefix(term)
+        +$strip_exclusion_prefix(term)
         -build_term_clause(term)
         -related_item_status_sql()
         -related_query_includes_status(status)
@@ -61,12 +74,21 @@ classDiagram
         -taxonomy_exists_sql(esc_term)
         -meta_exists_sql(esc_term)
         -scoped_in_sql(column, scopes)
+        -get_active_search_mode()
         -search_clauses()
+        +native_any_search(search, wp_query)
         +search_where(where, wp_query)
         +distinct(query)
-        -get_default_sentence()
     }
 ```
+
+## Constants
+
+| Constant             | Visibility | Type | Value    |
+|----------------------|------------|------|----------|
+| `SEARCH_MODE_PHRASE` | public     |      | 'phrase' |
+| `SEARCH_MODE_ALL`    | public     |      | 'all'    |
+| `SEARCH_MODE_ANY`    | public     |      | 'any'    |
 
 ## Properties
 
@@ -255,6 +277,250 @@ public __construct(bool $ajax_query = false): mixed
 
 ***
 
+### remember_search_columns
+
+Keep the columns WordPress resolved for the search, so native_any_search
+does not run post_search_columns a second time.
+
+```php
+public remember_search_columns(string[] $columns, string $search, \WP_Query $wp_query): string[]
+```
+
+**Parameters:**
+
+| Parameter   | Type          | Description                                        |
+|-------------|---------------|----------------------------------------------------|
+| `$columns`  | **string[]**  | Columns after other post_search_columns callbacks. |
+| `$search`   | **string**    | Search string.                                     |
+| `$wp_query` | **\WP_Query** | Query being parsed.                                |
+
+**Return Value:**
+
+The columns, unchanged.
+
+***
+
+### register_search_query_vars
+
+Keep search_mode on WP_Query when it arrives from the query string.
+
+```php
+public register_search_query_vars(string[] $vars): string[]
+```
+
+**Parameters:**
+
+| Parameter | Type         | Description        |
+|-----------|--------------|--------------------|
+| `$vars`   | **string[]** | Public query vars. |
+
+***
+
+### get_search_match_modes
+
+Allowed matching modes.
+
+```php
+public static get_search_match_modes(): string[]
+```
+
+* This method is **static**.
+***
+
+### sanitize_search_mode
+
+Return a known matching mode, or an empty string.
+
+```php
+public static sanitize_search_mode(mixed $mode): string
+```
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter | Type      | Description     |
+|-----------|-----------|-----------------|
+| `$mode`   | **mixed** | Candidate mode. |
+
+***
+
+### get_default_search_mode
+
+Site default matching mode.
+
+```php
+public static get_default_search_mode(): string
+```
+
+A saved mode wins. The old each-word setting still means any until the
+new option exists. Otherwise the default is all. Filters can still
+change the result, see apply_default_search_mode_filters().
+
+* This method is **static**.
+***
+
+### get_configured_search_mode
+
+Matching mode set by constants or options, before filters.
+
+```php
+public static get_configured_search_mode(): string
+```
+
+TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT keeps its old meaning: true is any
+word, false is the exact phrase.
+
+* This method is **static**.
+***
+
+### get_search_mode_forced_by_constant
+
+Matching mode a constant forces, or an empty string.
+
+```php
+public static get_search_mode_forced_by_constant(): string
+```
+
+* This method is **static**.
+***
+
+### apply_default_search_mode_filters
+
+Run the default matching mode through its filters.
+
+```php
+public static apply_default_search_mode_filters(string $mode): string
+```
+
+The legacy tainacan-default-search-sentence filter is deprecated in favour
+of tainacan-default-search-mode. It receives true unless the mode is any,
+as it did when the only choices were phrase and each word. A callback
+returning false selects any; one returning true selects phrase only when
+the default is any, so it no longer forces phrase over the all default.
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter | Type       | Description      |
+|-----------|------------|------------------|
+| `$mode`   | **string** | Configured mode. |
+
+***
+
+### resolve_search_mode
+
+Resolve the matching mode for one search.
+
+```php
+public static resolve_search_mode(mixed $search_mode, mixed $sentence, bool $sentence_was_provided): string
+```
+
+search_mode wins when it names a known mode. Otherwise sentence true maps
+to phrase and sentence false maps to any. An omitted pair uses the site default.
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter                | Type      | Description                                  |
+|--------------------------|-----------|----------------------------------------------|
+| `$search_mode`           | **mixed** | Requested search_mode, if any.               |
+| `$sentence`              | **mixed** | Requested sentence, if any.                  |
+| `$sentence_was_provided` | **bool**  | Whether sentence was present on the request. |
+
+***
+
+### apply_search_mode_to_query_args
+
+Apply the resolved matching mode to WP_Query arguments.
+
+```php
+public static apply_search_mode_to_query_args(array $args, array $raw): array
+```
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter | Type      | Description                                         |
+|-----------|-----------|-----------------------------------------------------|
+| `$args`   | **array** | Query args after REST mapping.                      |
+| `$raw`    | **array** | Raw request parameters used to detect omitted keys. |
+
+***
+
+### get_search_terms_summary
+
+Words of a search as the query used them.
+
+```php
+public static get_search_terms_summary(\WP_Query $wp_query): array|null
+```
+
+Reads the list WordPress built in parse_search(): `terms` are the words
+that must match, `excluded` the words prefixed with a dash, and `ignored`
+the words WordPress dropped (stopwords and single letters). A phrase, or a
+search WordPress kept whole, has no ignored words. Returns null when the
+query has no parsed terms, as can happen when another engine runs it.
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter   | Type          | Description                               |
+|-------------|---------------|-------------------------------------------|
+| `$wp_query` | **\WP_Query** | Query that has already parsed the search. |
+
+**Return Value:**
+
+Array with `terms`, `excluded` and `ignored` lists of strings.
+
+***
+
+### apply_search_mode_to_elasticpress_args
+
+Map the matching mode onto an ElasticPress formatted query.
+
+```php
+public static apply_search_mode_to_elasticpress_args(array $formatted_args, \WP_Query|array|null $query = null): array
+```
+
+Phrase keeps the current query. ElasticPress builds three clauses (phrase,
+fuzzy match, cross_fields) and the integrations move them all into `must`,
+so every clause would have to match. All and any replace them with one
+clause per word, like the SQL search: each word may match in any field,
+a quoted group matches as a phrase, and an excluded word goes to
+`must_not`. Words match without fuzziness: ElasticPress's `auto` applies
+to stemmed tokens, which are often short enough for one edit to match
+unrelated words. All requires every word, any at least
+one. The phrase clause moves to `should`, where it only raises the score
+of items with the exact phrase.
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter         | Type                       | Description                         |
+|-------------------|----------------------------|-------------------------------------|
+| `$formatted_args` | **array**                  | ElasticPress query.                 |
+| `$query`          | **\WP_Query\|array\|null** | Query being formatted, or its args. |
+
+***
+
+### split_search_words
+
+Split a raw search into words the way WP_Query::parse_search() does,
+for queries that did not go through it. Stopwords are kept.
+
+```php
+public static split_search_words(string $search): string[]
+```
+
+* This method is **static**.
+**Parameters:**
+
+| Parameter | Type       | Description        |
+|-----------|------------|--------------------|
+| `$search` | **string** | Raw search string. |
+
+***
+
 ### search_hooks
 
 Sets up WordPress hooks for search functionality.
@@ -267,17 +533,15 @@ public search_hooks(): void
 
 ### normalize_search_sentence
 
-Cast the sentence query var before WordPress tokenizes the search.
+Resolve search_mode and cast sentence before WordPress tokenizes the search.
 
 ```php
 public normalize_search_sentence(\WP_Query $wp_query): void
 ```
 
 The query string delivers sentence=false as the string "false", which is
-truthy and would make parse_search() keep the whole phrase. An omitted
-sentence is stored as an empty string by fill_query_vars(); that stays
-per-word here, because the items route applies the repository default
-before the query is built.
+truthy and would make parse_search() keep the whole phrase. Phrase keeps
+sentence true. All and any set sentence false so WordPress splits the words.
 
 **Parameters:**
 
@@ -540,9 +804,10 @@ is empty. A lone -word becomes " DESC", and a stopword plus -word becomes
 Split a WordPress exclusion prefix off a search word.
 
 ```php
-private strip_exclusion_prefix(string $term): array{0: bool, 1: string}
+public static strip_exclusion_prefix(string $term): array{0: bool, 1: string}
 ```
 
+* This method is **static**.
 **Parameters:**
 
 | Parameter | Type       | Description                                               |
@@ -721,17 +986,48 @@ Boolean expression, or an empty string when there are no keys.
 
 ***
 
+### get_active_search_mode
+
+Matching mode of the query in progress.
+
+```php
+private get_active_search_mode(): string
+```
+
+***
+
 ### search_clauses
 
-OR of one clause per word. Words with the exclusion prefix are required to miss.
+One clause per word. All joins those clauses with AND, any with OR.
 
 ```php
 private search_clauses(): string
 ```
 
+Words with the exclusion prefix are required to miss.
+
 **Return Value:**
 
 SQL boolean expression, or an empty string when there are no words.
+
+***
+
+### native_any_search
+
+OR native title, excerpt and content matches when the engine is disabled.
+
+```php
+public native_any_search(string $search, \WP_Query $wp_query): string
+```
+
+WordPress ANDs the words. Phrase and all keep that native clause.
+
+**Parameters:**
+
+| Parameter   | Type          | Description                |
+|-------------|---------------|----------------------------|
+| `$search`   | **string**    | Search SQL from WordPress. |
+| `$wp_query` | **\WP_Query** | Query being built.         |
 
 ***
 
@@ -761,15 +1057,5 @@ public distinct(mixed $query): mixed
 | Parameter | Type      | Description |
 |-----------|-----------|-------------|
 | `$query`  | **mixed** |             |
-
-***
-
-### get_default_sentence
-
-Default value for the sentence query var when not explicitly set.
-
-```php
-private get_default_sentence(): bool
-```
 
 ***
