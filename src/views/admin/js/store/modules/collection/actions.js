@@ -61,8 +61,10 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
             if (postQueries.fetch_only_meta == '')
                 dispatch('search/addFetchOnlyMeta', '', { root: true });
 
-            if (postQueries.search || postQueries.s)
-                postQueries.sentence = rootGetters['search/getEffectiveSentence'];
+            if (postQueries.search || postQueries.s) {
+                postQueries.search_mode = rootGetters['search/getEffectiveSearchMode'];
+                delete postQueries.sentence;
+            }
 
             let query = qs.stringify(postQueries);
 
@@ -110,6 +112,7 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
                     dispatch('search/setTotalItems', Number(res.headers['x-wp-total']), { root: true } );
                     dispatch('search/setTotalPages', res.headers['x-wp-totalpages'], { root: true } );
                     dispatch('search/setItemsPerPage', res.headers['x-wp-itemsperpage'], { root: true } );
+                    dispatch('search/setSearchTerms', res.data.search ? res.data.search : null, { root: true } );
                     
                     if (res.data.filters && Object.values(res.data.filters) && Object.values(res.data.filters).length > 0)
                         dispatch('search/setFacets', res.data.filters, { root: true } );

@@ -296,21 +296,24 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		$search_collection_poemas = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $this->collection_poemas->get_id() . '/items' );
 		$search_items = new \WP_REST_Request( 'GET', $this->namespace . '/items' );
 
-		// Phrase default: omitted sentence behaves like sentence=true
-		delete_option( 'tainacan_option_search_each_word_by_default' );
+		update_option( 'tainacan_option_search_match_mode', 'phrase' );
 		$search_collection_poemas->set_query_params( [ 'search' => 'Vinícius de Moraes' ] );
 		$search_response = $this->server->dispatch( $search_collection_poemas );
 		$items = $search_response->get_data()['items'];
 		$this->assertCount( 2, $items );
 
-		// Per-word default: omitted sentence behaves like sentence=false
-		update_option( 'tainacan_option_search_each_word_by_default', true );
+		update_option( 'tainacan_option_search_match_mode', 'any' );
 		$search_items->set_query_params( [ 'search' => 'texto poesia' ] );
 		$search_response = $this->server->dispatch( $search_items );
 		$items = $search_response->get_data()['items'];
 		$this->assertCount( 4, $items );
 
-		// Explicit sentence=true overrides per-word default (phrase match: 1 item, not 4)
+		update_option( 'tainacan_option_search_match_mode', 'all' );
+		$search_items->set_query_params( [ 'search' => 'texto poesia' ] );
+		$search_response = $this->server->dispatch( $search_items );
+		$items = $search_response->get_data()['items'];
+		$this->assertCount( 2, $items );
+
 		$search_items->set_query_params( [ 'search' => 'texto poesia', 'sentence' => true ] );
 		$search_response = $this->server->dispatch( $search_items );
 		$items = $search_response->get_data()['items'];
@@ -321,6 +324,12 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 		$items = $search_response->get_data()['items'];
 		$this->assertCount( 4, $items );
 
+		$search_items->set_query_params( [ 'search' => 'texto poesia', 'search_mode' => 'all', 'sentence' => false ] );
+		$search_response = $this->server->dispatch( $search_items );
+		$items = $search_response->get_data()['items'];
+		$this->assertCount( 2, $items );
+
+		delete_option( 'tainacan_option_search_match_mode' );
 		delete_option( 'tainacan_option_search_each_word_by_default' );
 	}
 
@@ -366,6 +375,29 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 			[ 'Lei 456' ],
 			$this->facet_title_labels( $collection_id, $metadatum_id, 'Lei', 'Lei 456', 'true' )
 		);
+
+		$request = new \WP_REST_Request( 'GET', $this->namespace . '/collection/' . $collection_id . '/facets/' . $metadatum_id );
+		$request->set_query_params(
+			[
+				'search'        => 'Lei',
+				'offset'        => 0,
+				'number'        => 20,
+				'count_items'   => 0,
+				'current_query' => [
+					'search'      => 'Lei 456',
+					'search_mode' => 'all',
+				],
+			]
+		);
+		$response = $this->server->dispatch( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$all_labels = array_map(
+			function ( $value ) {
+				return $value['label'];
+			},
+			$response->get_data()['values']
+		);
+		$this->assertSame( [ 'Lei 456' ], $all_labels );
 	}
 
 	/**
@@ -906,6 +938,60 @@ class TAINACAN_REST_Search extends TAINACAN_UnitApiTestCase {
 			}
 		}
 		$this->fail( 'Item not found: ' . $title );
+	}
+
+	/**
+	 * The items response lists the words that took part in the search, the excluded
+	 * ones and the ones WordPress ignored, so the UI can explain the result.
+	 */
+	public function test_items_response_reports_search_terms() {
+		$url = $this->namespace . '/collection/' . $this->collection_poemas->get_id() . '/items';
+		$get = function ( $params ) use ( $url ) {
+			$request = new \WP_REST_Request( 'GET', $url );
+			$request->set_query_params( $params );
+			return $this->server->dispatch( $request )->get_data();
+		};
+
+		$data = $get( [ 'search' => 'texto poesia', 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto', 'poesia' ], $data['search']['terms'] );
+		$this->assertSame( [], $data['search']['excluded'] );
+		$this->assertSame( [], $data['search']['ignored'] );
+
+		$data = $get( [ 'search' => 'texto -poesia', 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto' ], $data['search']['terms'] );
+		$this->assertSame( [ 'poesia' ], $data['search']['excluded'] );
+
+		$data = $get( [ 'search' => '"texto poesia"', 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto poesia' ], $data['search']['terms'] );
+		$this->assertSame( [], $data['search']['ignored'] );
+
+		$data = $get( [ 'search' => 'texto poesia', 'search_mode' => 'phrase' ] );
+		$this->assertSame( [], $data['search']['ignored'] );
+
+		$data = $get( [] );
+		$this->assertArrayNotHasKey( 'search', $data );
+
+		$query  = new \WP_Query();
+		$method = new \ReflectionMethod( $query, 'get_search_stopwords' );
+		$method->setAccessible( true );
+		$stopword = '';
+		foreach ( $method->invoke( $query ) as $candidate ) {
+			if ( strlen( $candidate ) > 1 ) {
+				$stopword = $candidate;
+				break;
+			}
+		}
+		if ( '' === $stopword ) {
+			$this->markTestSkipped( 'This locale has no usable stopword.' );
+		}
+
+		$data = $get( [ 'search' => 'texto ' . $stopword, 'search_mode' => 'all' ] );
+		$this->assertSame( [ 'texto' ], $data['search']['terms'] );
+		$this->assertSame( [ $stopword ], $data['search']['ignored'] );
+
+		// Only stopwords: WordPress keeps the raw search as one term, nothing is reported as ignored.
+		$data = $get( [ 'search' => $stopword . ' ' . $stopword, 'search_mode' => 'all' ] );
+		$this->assertSame( [], $data['search']['ignored'] );
 	}
 
 	/**

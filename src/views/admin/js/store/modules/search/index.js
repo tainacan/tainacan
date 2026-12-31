@@ -26,6 +26,7 @@ const state = {
     filter_tags: [],
     totalItems: 0,
     totalPages: 0,
+    searchTerms: null, // Words of the last search as the server used them: { terms, excluded, ignored }; null when unknown
     itemsPerPage: 12, // Not the same as postquery.perpage as API may have limited it's value
     facets: {},
     selecteditems: [],

@@ -1314,18 +1314,23 @@ class Theme_Helper {
 	}
 
 	/**
+	 * Get the default matching mode for textual search.
+	 *
+	 * @return string phrase, all or any.
+	 */
+	public function get_default_search_mode() {
+		return \Tainacan\Search_Engine::get_default_search_mode();
+	}
+
+	/**
 	 * Get the default value for the sentence search parameter.
 	 *
-	 * When true, search matches the full phrase. When false, each word is matched separately.
+	 * When true, search matches the full phrase. When false, words are matched separately.
 	 *
 	 * @return bool
 	 */
 	public function get_default_search_sentence() {
-		$search_each_word_by_default = defined( 'TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT' )
-			? TAINACAN_SEARCH_EACH_WORD_BY_DEFAULT
-			: (bool) get_option( 'tainacan_option_search_each_word_by_default', false );
-
-		return apply_filters( 'tainacan-default-search-sentence', ! $search_each_word_by_default );
+		return 'phrase' === $this->get_default_search_mode();
 	}
 
 	/**

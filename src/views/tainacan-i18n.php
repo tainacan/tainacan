@@ -750,6 +750,10 @@ return apply_filters( 'tainacan-i18n', [
 	'label_from_a_mapper'					 		 => __( 'From a metadata mapper', 'tainacan' ),
 	'label_using_a_preset'					 		 => __( 'Using a preset', 'tainacan' ),
 	'label_use_search_separated_words'				 => __( 'Search each word separately', 'tainacan' ),
+	'label_search_match_all_words'					 => __( 'All words', 'tainacan' ),
+	'label_search_match_any_word'					 => __( 'Any word', 'tainacan' ),
+	'label_search_match_phrase'						 => __( 'Exact phrase', 'tainacan' ),
+	'label_search_matching_mode'					 => __( 'Matching mode', 'tainacan' ),
 	'label_map'										 => __( 'Map', 'tainacan' ),
 	'label_show_item_location_on_map'				 => __( 'Show item location on map', 'tainacan' ),
 	/* translators: This appears before a select where you choose possible geocoordinate metadata */
@@ -880,8 +884,6 @@ return apply_filters( 'tainacan-i18n', [
 	'instruction_click_to_easily_see'				 => __( 'Click to easily see', 'tainacan' ),
 	'instruction_create_item_select_status'		 	 => __( 'Select a status for the item visiblity on the site. Remember, whichever you select will still be restricted by the collection status as well.', 'tainacan' ),
 	'instruction_edit_item_status'				 	 => __( 'To alter the item status, select a different update strategy in the footer below.', 'tainacan' ),
-	/* translators: At the end of this sentence there will be a search query typed by the user wrapped in quotes. */
-	'instruction_press_enter_to_search_for'			 => __( 'Press <kbd class="tainacan-kbd">ENTER</kbd> to search for', 'tainacan' ),
 	'instruction_type_geocoordinate'				 => __( 'Type a geo coordinate in the form of lat,lng', 'tainacan' ),
 	'instruction_click_to_add_a_point'				 => __( 'Drag to reposition or click to insert a marker', 'tainacan' ),
 	'instruction_select_geocoordinate_metadatum'	 => __( 'Select a geocoordinate metadatum', 'tainacan' ),
@@ -1215,6 +1217,8 @@ return apply_filters( 'tainacan-i18n', [
 	'info_for_more_metadata_search_options_use'		 => __( 'For more options of metadata search, use the', 'tainacan' ),
 	/* translators: %s is the search query */
 	'info_you_searched_for_%s'						 => __( 'You searched for %s', 'tainacan' ),
+	'info_search_excluded_words_%s'					 => __( 'Items containing these words were left out: %s.', 'tainacan' ),
+	'info_search_ignored_words_%s'					 => __( 'Common words that were not included: %s.', 'tainacan' ),
 	'info_try_enabling_search_by_word'				 => __( 'Try searching each word separately.', 'tainacan' ),
 	'info_try_disabling_search_by_word'				 => __( 'Try searching for the exact phrase.', 'tainacan' ),
 	'info_try_empting_the_textual_search'			 => __( 'Try empting the textual search.', 'tainacan' ),

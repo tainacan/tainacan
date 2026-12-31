@@ -79,7 +79,7 @@
                         :disabled="openAdvancedSearch"
                         @update:model-value="typeFutureSearch"
                         @keyup.enter="updateSearch()" />
-                <!-- Enter mode: dropdown explains matching, offers per-word mode and advanced search. -->
+                <!-- Enter mode: dropdown explains matching, offers matching mode and advanced search. -->
                 <b-dropdown
                         v-else
                         ref="tainacan-textual-search-input"
@@ -103,20 +103,32 @@
                                 @icon-right-click="updateSearch()" />
                     </template>
                     <b-dropdown-item
-                            :focusable="false"
-                            @click="updateSearch()">
-                        <span v-html="$i18n.get('instruction_press_enter_to_search_for')" />&nbsp;
-                        <em>{{ isPerWordSearchMode ? formatPerWordSearchQueryDisplay(displayedSearchQuery) : ('"' + displayedSearchQuery + '"') }}.</em>
-                    </b-dropdown-item>
-                    <b-dropdown-item
-                            v-if="!isPerWordSearchByDefault"
                             custom
                             :focusable="false">
-                        <b-checkbox 
-                                :model-value="isPerWordSearchMode"
-                                @update:model-value="$eventBusSearch.setPerWordSearchMode($event)">
-                            {{ $i18n.get('label_use_search_separated_words') }}
-                        </b-checkbox>
+                        <p class="help">
+                            {{ $i18n.get('label_search_matching_mode') }}
+                        </p>
+                        <b-radio
+                                :model-value="searchMatchMode"
+                                native-value="all"
+                                name="theme-search-match-mode"
+                                @update:model-value="$eventBusSearch.setSearchMode($event)">
+                            {{ $i18n.get('label_search_match_all_words') }}
+                        </b-radio>
+                        <b-radio
+                                :model-value="searchMatchMode"
+                                native-value="any"
+                                name="theme-search-match-mode"
+                                @update:model-value="$eventBusSearch.setSearchMode($event)">
+                            {{ $i18n.get('label_search_match_any_word') }}
+                        </b-radio>
+                        <b-radio
+                                :model-value="searchMatchMode"
+                                native-value="phrase"
+                                name="theme-search-match-mode"
+                                @update:model-value="$eventBusSearch.setSearchMode($event)">
+                            {{ $i18n.get('label_search_match_phrase') }}
+                        </b-radio>
                         <small class="is-small help">{{ $i18n.get('info_use_search_separated_words') }}</small>
                     </b-dropdown-item>
                     <b-dropdown-item
@@ -759,33 +771,38 @@
                         </p>
 
                         <p v-if="searchQuery">
-                            <template v-if="isPerWordSearchByDefault">
-                                <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', [hasExecutedSearchByMoreThanOneWord ? formatPerWordSearchQueryDisplay(searchQuery) : ('"' + searchQuery + '"')]) }}</span>.
-                                <template v-if="hasExecutedSearchByMoreThanOneWord && !isExecutedSearchWrappedInQuotes">
-                                    {{ $i18n.get('info_use_search_separated_words') }}
-                                </template>
+                            <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', [searchedTermsDisplay]) }}</span>.
+                            <template
+                                    v-for="(sentence, index) of searchTermsBreakdown"
+                                    :key="index">
+                                <br>
+                                <span>{{ sentence }}</span>
                             </template>
-                            <template v-else>
-                                <template v-if="!hasExecutedSearchByMoreThanOneWord">
-                                    <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', ['"' + searchQuery + '"']) }}</span>.
-                                </template>
-                                <template v-else-if="!isPerWordSearchMode">
-                                    <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', ['"' + searchQuery + '"']) }}</span>. {{ $i18n.get('info_try_enabling_search_by_word') }}
-                                    <br>
-                                    {{ $i18n.get('info_details_about_search_by_word') }}
-                                </template>
-                                <template v-else>
-                                    <span>{{ $i18n.getWithVariables('info_you_searched_for_%s', [formatPerWordSearchQueryDisplay(searchQuery)]) }}</span>. {{ $i18n.get('info_try_disabling_search_by_word') }}
-                                </template>
-                                <template v-if="hasExecutedSearchByMoreThanOneWord">
-                                    <br>
-                                    <b-checkbox 
-                                            :model-value="isPerWordSearchMode"
-                                            @update:model-value="$eventBusSearch.setPerWordSearchMode($event)">
-                                        {{ $i18n.get('label_use_search_separated_words') }}
-                                    </b-checkbox>
-                                </template>
-                            </template>
+                        </p>
+                        <p v-if="searchQuery && hasExecutedSearchByMoreThanOneWord && !isExecutedSearchWrappedInQuotes">
+                            <span class="help">{{ $i18n.get('label_search_matching_mode') }}</span>
+                            <b-radio
+                                    :model-value="searchMatchMode"
+                                    native-value="all"
+                                    name="theme-empty-search-match-mode"
+                                    @update:model-value="$eventBusSearch.setSearchMode($event)">
+                                {{ $i18n.get('label_search_match_all_words') }}
+                            </b-radio>
+                            <b-radio
+                                    :model-value="searchMatchMode"
+                                    native-value="any"
+                                    name="theme-empty-search-match-mode"
+                                    @update:model-value="$eventBusSearch.setSearchMode($event)">
+                                {{ $i18n.get('label_search_match_any_word') }}
+                            </b-radio>
+                            <b-radio
+                                    :model-value="searchMatchMode"
+                                    native-value="phrase"
+                                    name="theme-empty-search-match-mode"
+                                    @update:model-value="$eventBusSearch.setSearchMode($event)">
+                                {{ $i18n.get('label_search_match_phrase') }}
+                            </b-radio>
+                            <small class="is-small help">{{ $i18n.get('info_use_search_separated_words') }}</small>
                         </p>
                     </div>
                 </section>
@@ -941,8 +958,8 @@
                 'order': 'getOrder',
                 'viewMode': 'getViewMode',
                 'totalItems': 'getTotalItems',
-                'isPerWordSearchMode': 'getIsPerWordSearchMode',
-                'isPerWordSearchByDefault': 'getIsPerWordSearchByDefault',
+                'searchMatchMode': 'getEffectiveSearchMode',
+                'searchTerms': 'getSearchTerms',
                 'metaKey': 'getMetaKey',
                 'page': 'getPage',
                 'itemsPerPage': 'getItemsPerPage'
@@ -982,15 +999,50 @@
             hasSearchByMoreThanOneWord() {
                 return this.futureSearchQuery && /\s/.test(this.futureSearchQuery.trim());
             },
-            /**
-             * Typed draft when present; otherwise the committed search. Keeps the
-             * multi-word dropdown preview correct after Enter resets the draft to null.
-             */
-            displayedSearchQuery() {
-                return this.futureSearchQuery != null ? this.futureSearchQuery : this.searchQuery;
-            },
             hasExecutedSearchByMoreThanOneWord() {
-                return this.searchQuery && /\s/.test(String(this.searchQuery).trim());
+                if ( !this.searchQuery || !/\s/.test(String(this.searchQuery).trim()) )
+                    return false;
+
+                // The server reports how many words took part in the search, leaving stopwords out.
+                // With a single word left, matching modes would not change the result.
+                // Phrase mode always reports one term, so it keeps the choice available.
+                if ( this.searchMatchMode !== 'phrase' && this.searchTerms && this.searchTerms.terms.length < 2 )
+                    return false;
+
+                return true;
+            },
+            /**
+             * The words the search really used, as the server parsed them (stopwords and
+             * exclusions left out), so the message does not suggest that every typed word
+             * took part. Falls back to the typed query when the server did not report them.
+             */
+            searchedTermsDisplay() {
+                if ( this.searchTerms && this.searchTerms.terms && this.searchTerms.terms.length ) {
+                    const terms = this.searchTerms.terms.map( (term) => '"' + term + '"' );
+                    const glue = this.searchMatchMode === 'any' ? this.$i18n.get('label_or') : this.$i18n.get('label_and');
+                    return terms.join(' ' + glue + ' ');
+                }
+                return this.formatSearchQueryDisplay(this.searchQuery);
+            },
+            /**
+             * Explains the typed words that did not take part in the search: the excluded
+             * ones and the common words WordPress leaves out. Empty when nothing differs.
+             */
+            searchTermsBreakdown() {
+                if ( !this.searchTerms )
+                    return [];
+
+                const excluded = this.searchTerms.excluded || [];
+                const ignored = this.searchTerms.ignored || [];
+                const formatWords = ( words ) => words.map( (word) => '"' + word + '"' ).join(', ');
+                let sentences = [];
+
+                if ( excluded.length )
+                    sentences.push( this.$i18n.getWithVariables('info_search_excluded_words_%s', [ formatWords(excluded) ]) );
+                if ( ignored.length )
+                    sentences.push( this.$i18n.getWithVariables('info_search_ignored_words_%s', [ formatWords(ignored) ]) );
+
+                return sentences;
             },
             isExecutedSearchWrappedInQuotes() {
                 const query = String(this.searchQuery || '').trim();
@@ -1111,7 +1163,6 @@
                         
                         // Passes the current URL to store
                         this.$store.dispatch('search/setPostQuery', JSON.parse(JSON.stringify(this.$route.query)));
-                        this.$eventBusSearch.applyPerWordSearchDefaultIfNeeded();
                         if (this.$eventBusSearch.syncRelevanceWithRoute(from && from.query, this.$route.query, orderByWasMissing))
                             this.$eventBusSearch.updateURLQueries();
 
@@ -1266,7 +1317,6 @@
                 this.$store.dispatch('search/setOrderBy', this.sortRestoredAfterSearch(blockOrderBy));
             else if (!currentQuery.orderby && blockOrderBy)
                 this.$store.dispatch('search/setOrderBy', blockOrderBy);
-            this.$eventBusSearch.applyPerWordSearchDefaultIfNeeded();
             if (this.$eventBusSearch.switchToSearchRelevance(opensOnSearchWithoutOrder))
                 this.$eventBusSearch.updateURLQueries();
 
@@ -1561,8 +1611,15 @@
              * Quoted groups are kept as a single term.
              */
             formatPerWordSearchQueryDisplay(query) {
+                return this.formatSearchQueryDisplay(query, 'any');
+            },
+            formatSearchQueryDisplay(query, mode) {
                 if (!query)
                     return '';
+
+                const matchMode = mode || this.searchMatchMode;
+                if ( matchMode === 'phrase' || ! /\s/.test(String(query).trim()) )
+                    return '"' + String(query).trim() + '"';
 
                 const tokens = String(query).match(/"[^"]*"|\S+/g) || [];
                 const terms = tokens
@@ -1573,7 +1630,8 @@
                 if (!terms.length)
                     return '"' + String(query).trim() + '"';
 
-                return terms.join(' ' + this.$i18n.get('label_or') + ' ');
+                const glue = matchMode === 'all' ? this.$i18n.get('label_and') : this.$i18n.get('label_or');
+                return terms.join(' ' + glue + ' ');
             },  
             initialOrderBy(prefOrderBy) {
                 if (this.collectionId || !this.defaultOrderBy || this.defaultOrderBy === 'date')
@@ -2044,6 +2102,7 @@
     @use "../../../admin/scss/_buttons.scss" as _buttons; 
     @use "../../../admin/scss/_inputs.scss" as _inputs;
     @use "../../../admin/scss/_checkboxes.scss" as _checkboxes;
+    @use "../../../admin/scss/_radios.scss" as _radios;
     @use "../../../admin/scss/_pagination.scss" as _pagination;
     @use "../../../admin/scss/_tags.scss" as _tags;
     @use "../../../admin/scss/_tabs.scss" as _tabs;
@@ -2072,6 +2131,7 @@
         @include _buttons.tainacan-buttons;
         @include _inputs.tainacan-inputs;
         @include _checkboxes.tainacan-checkboxes;
+        @include _radios.tainacan-radios;
         @include _pagination.tainacan-pagination;
         @include _tags.tainacan-tags;
         @include _tabs.tainacan-tabs;

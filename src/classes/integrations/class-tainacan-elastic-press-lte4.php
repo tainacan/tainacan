@@ -59,7 +59,7 @@ class Elastic_Press_lte4 {
 		add_filter( 'ep_config_mapping', [$this, 'elasticpress_config_mapping'], 10, 1 );
 		add_filter( 'ep_post_sync_args', [$this, 'ep_post_sync_args'], 10, 2 );
 
-		add_filter( 'ep_formatted_args', function ( $formatted_args ) {
+		add_filter( 'ep_formatted_args', function ( $formatted_args, $args = null, $query = null ) {
 			$formatted_args['track_total_hits'] = true;
 			//https://www.elasticpress.io/blog/2019/02/custom-search-with-elasticpress-how-to-limit-results-to-full-text-matches/
 			if ( ! empty( $formatted_args['query']['bool']['should'] ) ) {
@@ -81,30 +81,11 @@ class Elastic_Press_lte4 {
 				unset( $formatted_args['query']['bool']['should'] );
 			}
 
-			/**
-			 * @TODO
-			 * Elasticsearch is not good a substring matches similar to SQL like.
-			 * here we replace `match_phrase` with` wildcard`, but this is not an efficient operation.
-			 */
-			// if ( ! empty( $formatted_args['post_filter']['bool']['must'] ) ) {
-			// 	$array_must = $formatted_args['post_filter']['bool']['must'];
-			// 	for($i = 0; $i < count($array_must); $i++ ) {
-			// 		$el_must = $array_must[$i];
-			// 		if( ! empty($el_must['bool']['must']) ) {
-			// 			$array_must_nested = $el_must['bool']['must'];
-			// 			for($j = 0; $j < count($array_must_nested); $j++ ) {
-			// 				if ( isset ($array_must_nested[$j]['match_phrase'] ) ) {
-			// 					$formatted_args['post_filter']['bool']['must'][$i]['bool']['must'][$j]['match_phrase_prefix'] = 
- 			// 					array_map( function($match) { return "$match"; } ,$array_must_nested[$j]['match_phrase']);
-			// 					unset($formatted_args['post_filter']['bool']['must'][$i]['bool']['must'][$j]['match_phrase']);
-			// 				}
-			// 			}
-			// 		}
-			// 	}
-			// }
+			$mode_source    = ( $query instanceof \WP_Query ) ? $query : $args;
+			$formatted_args = \Tainacan\Search_Engine::apply_search_mode_to_elasticpress_args( $formatted_args, $mode_source );
 
 			return $formatted_args;
-		 } );
+		 }, 10, 3 );
 		 
 		//add_action('ep_add_query_log', function($query) { //using to DEBUG
 		// 	error_log("DEGUG:");

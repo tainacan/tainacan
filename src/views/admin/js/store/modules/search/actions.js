@@ -107,6 +107,14 @@ export const removePostIn = ( { commit }  ) => {
     commit('removePostIn');
 };
 
+/**
+ * Dispatches `search/setSearchTerms`.
+ * @returns {*} Action result.
+ */
+export const setSearchTerms = ({ commit }, searchTerms ) => {
+    commit('setSearchTerms', searchTerms);
+};
+
 // Pagination queries
 /**
  * Dispatches `search/setTotalItems`.
@@ -219,6 +227,14 @@ export const setSearchQuery = ({ commit }, searchQuery ) => {
  */
 export const setPerWordSearchMode = ({ commit }, perWordSearchMode ) => {
     commit('setPerWordSearchMode', perWordSearchMode );
+};
+
+/**
+ * Dispatches `search/setSearchMode`.
+ * @returns {*} Action result.
+ */
+export const setSearchMode = ({ commit }, searchMode ) => {
+    commit('setSearchMode', searchMode );
 };
 
 // Set ViewMode (view_mode)
