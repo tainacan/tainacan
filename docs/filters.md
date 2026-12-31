@@ -12,6 +12,20 @@ function your_callback_function( $arg1, $arg2 ) {
 Refer to the list below for available Tainacan filters and their usage.
 
 
+## `wp_query_search_exclusion_prefix` <!-- {docsify-ignore} -->
+
+*Split a WordPress exclusion prefix off a search word.*
+
+
+Argument | Type | Description
+-------- | ---- | -----------
+`'-'` |  | 
+
+Source: [class-tainacan-search-engine.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php), [line 651](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php#L651-L658)
+
+---------------------------------
+<br>
+
 ## `tainacan-default-search-sentence` <!-- {docsify-ignore} -->
 
 *Default value for the sentence query var when not explicitly set.*
@@ -21,7 +35,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `!$search_each_word_by_default` |  | 
 
-Source: [class-tainacan-search-engine.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php), [line 519](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php#L519-L529)
+Source: [class-tainacan-search-engine.php](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php), [line 1072](https://github.com/tainacan/tainacan/blob/master/src/classes/class-tainacan-search-engine.php#L1072-L1082)
 
 ---------------------------------
 <br>
@@ -2535,7 +2549,7 @@ Argument | Type | Description
 `true` |  | 
 `$url` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1169](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1169-L1169)
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1168](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1168-L1168)
 
 ---------------------------------
 <br>
@@ -2547,7 +2561,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `16 * MB_IN_BYTES` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1216](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1216-L1216)
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1215](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1215-L1215)
 
 ---------------------------------
 <br>
@@ -2560,7 +2574,7 @@ Argument | Type | Description
 `10 * $attempts` |  | 
 `$attempts` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1282](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1282-L1282)
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1281](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1281-L1281)
 
 ---------------------------------
 <br>
@@ -2572,7 +2586,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `self::MAX_SLEEP_PER_ITERATION` |  | 
 
-Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1313](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1313-L1313)
+Source: [class-tainacan-oaipmh-importer.php](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php), [line 1312](https://github.com/tainacan/tainacan/blob/master/src/classes/background-process/importer/class-tainacan-oaipmh-importer.php#L1312-L1312)
 
 ---------------------------------
 <br>
@@ -2674,7 +2688,7 @@ Argument | Type | Description
 `$type` |  | 
 `$context` |  | 
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 473](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L473-L473)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 479](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L479-L479)
 
 ---------------------------------
 <br>
@@ -2689,7 +2703,7 @@ Argument | Type | Description
 `null` |  | 
 `$filepath` | `string` | The pdf filepath in the server
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 654](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L654-L661)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 701](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L701-L708)
 
 ---------------------------------
 <br>
@@ -2705,7 +2719,7 @@ Argument | Type | Description
 `$file` | `string` | Absolute path to the PDF file.
 `$item_id` | `int\|null` | Optional item ID for filters.
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 776](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L776-L794)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 823](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L823-L841)
 
 ---------------------------------
 <br>
@@ -2723,7 +2737,7 @@ Argument | Type | Description
 `$default_url` |  | 
 `$attachment_id` | `int` | Attachment ID.
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 976](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L976-L985)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 1023](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L1023-L1032)
 
 ---------------------------------
 <br>
@@ -2746,7 +2760,7 @@ Version | Description
 ------- | -----------
 `0.1.0` | 
 
-Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L7-L1060)
+Source: [class-tainacan-media.php](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php), [line 7](https://github.com/tainacan/tainacan/blob/master/src/classes/media-helper/class-tainacan-media.php#L7-L1107)
 
 ---------------------------------
 <br>

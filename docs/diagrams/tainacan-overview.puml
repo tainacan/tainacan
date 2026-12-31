@@ -25,22 +25,46 @@
     +ajax_request : bool
     -query_instance : WP_Query
     -taxonomies : array
-    -relationships : array
+    -relationships : int[]
+    -relationship_targets : Collection[]
+    -compound_ids : int[]
     -metadata_ids : int[]
+    -searched_post_types : string[]
+    -metadata_post_types : array<int, string[]>
+    -relationship_post_types : array<int, string[]>
+    -taxonomy_post_types : array<string, string[]>
+    -hidden_metadata_ids : array<int, bool>
     -is_tainacan_search : bool
     -is_inner_query : bool
     +__construct(ajax_query)
     +search_hooks()
+    +normalize_search_sentence(wp_query)
+    -query_has_only_item_post_types(wp_query)
     +get_search_terms()
     +init_tainacan_search_vars()
+    -widen_unrestricted_scopes()
+    -allow_for_post_type(scopes, key, post_type)
+    -omit_repository_metadata_in_private_sections(metadata, collection_id)
+    -repository_section_is_private(metadatum, collection_id)
+    -relationship_target_collection(metadatum)
+    -user_can_read_collection(collection)
     -get_searchable_metadata(collection_id)
     -get_searchable_taxonomies(metadata)
-    +get_where_to_title_and_content()
-    +get_where_to_term_taxonomies()
-    +get_where_to_postmeta()
+    -like_pattern(term)
+    -trim_search_term(term)
+    +guard_exclusion_only_orderby(search_orderby, wp_query)
+    -strip_exclusion_prefix(term)
+    -build_term_clause(term)
+    -related_item_status_sql()
+    -related_query_includes_status(status)
+    -sql_string_list(values)
+    -related_item_exists_sql(esc_term)
+    -taxonomy_exists_sql(esc_term)
+    -meta_exists_sql(esc_term)
+    -scoped_in_sql(column, scopes)
+    -search_clauses()
     +search_where(where, wp_query)
     +distinct(query)
-    +relationships_join(join)
     -get_default_sentence()
   }
   class "Roles\n<b>Manages roles and capabilities for the Tainacan plugin.</b>" as Roles {
@@ -1800,10 +1824,12 @@
       +attachment_page_add_var(vars)
       -flush_buffers()
       -get_file_name_from_url(url)
+      -get_file_name_from_url_path(url)
       +insert_attachment_from_url(url, post_id)
       +insert_attachment_from_file(filename, post_id)
       +save_remote_file(url)
       +is_unidentified_content(path, type, context)
+      -get_extension_from_contents(path)
       -validate_attachment_blob_contents(blob, filename)
       +insert_attachment_from_blob(blob, filename, post_id)
       +get_mime_content_type(filename)
@@ -2598,6 +2624,7 @@
   Roles ..> entities_Filter
   Roles ..> entities_Metadata_Section
   Roles ..> entities_Metadatum
+  Search_Engine "1" ..> "*" entities_Collection
   Search_Engine ..> entities_Collection
   Search_Engine ..> entities_Metadatum
   Search_Engine ..> media-helper_Media
