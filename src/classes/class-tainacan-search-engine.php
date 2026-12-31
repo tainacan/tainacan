@@ -512,7 +512,8 @@ class Search_Engine {
 		if ( ! $wp_query instanceof \WP_Query ) {
 			return false;
 		}
-		if ( (int) $wp_query->found_posts > 0 ) {
+		// found_posts stays 0 when no_found_rows is set, so check the posts too.
+		if ( (int) $wp_query->found_posts > 0 || ! empty( $wp_query->posts ) ) {
 			return false;
 		}
 		if ( ! strlen( (string) $wp_query->get( 's' ) ) ) {

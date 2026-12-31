@@ -75,7 +75,7 @@ class REST_Items_Controller extends REST_Controller {
 								'required' => true,
 							],
 						],
-						$this->get_wp_query_params()
+						$this->get_items_list_query_params()
 					),
 				),
 				array(
@@ -153,7 +153,7 @@ class REST_Items_Controller extends REST_Controller {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array($this, 'get_items'),
 					'permission_callback' => array($this, 'get_items_permissions_check'),
-					'args'                => $this->get_wp_query_params(),
+					'args'                => $this->get_items_list_query_params(),
 				),
 				'schema'                => [$this, 'get_list_schema'],
 			)
@@ -1952,6 +1952,23 @@ class REST_Items_Controller extends REST_Controller {
 			$query_params,
 			parent::get_wp_query_params(),
 			parent::get_meta_queries_params()
+		);
+
+		return $query_params;
+	}
+
+	/**
+	 * Query params of the items lists, the only routes that rerun an empty search.
+	 *
+	 * @return array
+	 */
+	public function get_items_list_query_params() {
+		$query_params = $this->get_wp_query_params();
+
+		$query_params['search_fallback'] = array(
+			'description' => __( 'When false, an empty all-words search is not rerun as any-word.', 'tainacan' ),
+			'type'        => 'boolean',
+			'default'     => true,
 		);
 
 		return $query_params;

@@ -327,4 +327,48 @@ class Test_Api_Search_Fallback extends TAINACAN_UnitApiTestCase {
 		remove_filter( 'wp_query_search_exclusion_prefix', $tilde );
 		$this->assertSame( 2, $count );
 	}
+
+	/**
+	 * found_posts stays 0 when no_found_rows is set, so listed posts also block the fallback.
+	 */
+	public function test_listed_posts_block_the_fallback_without_found_rows() {
+		$query = new \WP_Query();
+		$query->set( 's', 'alpha beta' );
+		$query->set( 'search_mode', 'all' );
+		$query->set( 'search_terms', array( 'alpha', 'beta' ) );
+		$query->found_posts = 0;
+		$query->posts       = array( get_post( $this->both_item->get_id() ) );
+		$this->assertFalse( \Tainacan\Search_Engine::items_query_should_fallback_to_any( $query ) );
+
+		$query->posts = array();
+		$this->assertTrue( \Tainacan\Search_Engine::items_query_should_fallback_to_any( $query ) );
+	}
+
+	/**
+	 * Only the items lists accept search_fallback; facets and other routes do not list it.
+	 */
+	public function test_search_fallback_param_is_only_on_items_lists() {
+		$routes = rest_get_server()->get_routes();
+		$checked = array();
+		foreach ( $routes as $route => $handlers ) {
+			if ( 0 !== strpos( $route, '/tainacan/v2/' ) ) {
+				continue;
+			}
+			$is_items_list = (bool) preg_match( '#/items$#', $route );
+			$is_facets     = false !== strpos( $route, '/facets/' );
+			if ( ! $is_items_list && ! $is_facets ) {
+				continue;
+			}
+			foreach ( $handlers as $handler ) {
+				if ( empty( $handler['methods']['GET'] ) ) {
+					continue;
+				}
+				$args = isset( $handler['args'] ) ? $handler['args'] : array();
+				$this->assertSame( $is_items_list, array_key_exists( 'search_fallback', $args ), $route );
+				$checked[ $is_items_list ? 'items' : 'facets' ] = true;
+			}
+		}
+		$this->assertArrayHasKey( 'items', $checked );
+		$this->assertArrayHasKey( 'facets', $checked );
+	}
 }
