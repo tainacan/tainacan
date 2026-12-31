@@ -485,7 +485,8 @@ class Search_Engine {
 			if ( ! is_string( $term ) || '' === $term ) {
 				continue;
 			}
-			if ( '-' === $term[0] && strlen( $term ) > 1 ) {
+			list( $excluded, $word ) = self::strip_exclusion_prefix( $term );
+			if ( $excluded && '' !== $word ) {
 				continue;
 			}
 			$count++;

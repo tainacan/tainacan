@@ -309,4 +309,22 @@ class Test_Api_Search_Fallback extends TAINACAN_UnitApiTestCase {
 		}
 		$this->assertGreaterThan( 0, $any_total );
 	}
+
+	/**
+	 * Excluded words do not count toward the two words a fallback needs, and the
+	 * exclusion prefix follows WordPress's filter.
+	 */
+	public function test_excluded_words_do_not_count_as_search_terms() {
+		$query = new \WP_Query();
+		$query->set( 'search_terms', array( 'alpha', '-beta', '~gamma' ) );
+		$this->assertSame( 2, \Tainacan\Search_Engine::count_included_search_terms( $query ) );
+
+		$tilde = function () {
+			return '~';
+		};
+		add_filter( 'wp_query_search_exclusion_prefix', $tilde );
+		$count = \Tainacan\Search_Engine::count_included_search_terms( $query );
+		remove_filter( 'wp_query_search_exclusion_prefix', $tilde );
+		$this->assertSame( 2, $count );
+	}
 }
