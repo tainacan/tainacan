@@ -412,7 +412,10 @@ class CSV extends Importer {
 		}
 		if ( !empty( $this->get_option('document_index') ) ) $processedItem['special_document'] = '';
 		if ( !empty( $this->get_option('thumbnail_index') ) ) $processedItem['special_thumbnail'] = '';
-		if ( !empty( $this->get_option('attachment_index') ) ) $processedItem['special_attachments'] = '';
+		if ( $this->has_attachment_column() ) {
+			// phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- Legacy local variable in process_item().
+			$processedItem['special_attachments'] = '';
+		}
 		if ( !empty( $this->get_option('item_status_index') ) ) $processedItem['special_item_status'] = '';
 		if ( !empty( $this->get_option('item_author_id_index') ) ) $processedItem['special_item_author'] = '';
 		if ( !empty( $this->get_option('special_item_slug_index') ) ) $processedItem['special_item_slug'] = '';
@@ -433,8 +436,9 @@ class CSV extends Importer {
 		$column_item_slug = $this->get_option('special_item_slug_index');
 		$column_item_author_id = $this->get_option('item_author_id_index');
 		$column_item_comment_status = $this->get_option('item_comment_status_index');
+		$has_attachment_column      = $this->has_attachment_column();
 
-		if ( !empty($column_document) || !empty($column_thumbnail) || !empty( $column_attachment ) || 
+		if ( ! empty( $column_document ) || ! empty( $column_thumbnail ) || $has_attachment_column ||
 			 !empty( $column_item_status ) || !empty( $column_item_comment_status ) ||
 			 !empty( $column_item_slug ) || !empty( $column_item_author_id )
 			){
@@ -459,8 +463,8 @@ class CSV extends Importer {
 				$this->handle_document( $values[$column_document], $inserted_item);
 			}
 
-			if ( is_array($values) && !empty($column_attachment) ) {
-				$this->handle_attachment( $values[$column_attachment], $inserted_item);
+			if ( is_array( $values ) && $has_attachment_column && array_key_exists( (int) $column_attachment, $values ) ) {
+				$this->handle_attachment( $values[ (int) $column_attachment ], $inserted_item );
 			}
 
 			if ( is_array($values) && !empty($column_item_status) ) {
@@ -479,6 +483,85 @@ class CSV extends Importer {
 				$this->handle_item_slug( $values[$column_item_slug], $inserted_item);
 			}
 		}
+	}
+
+	/**
+	 * Processes one unit of work across configured collections.
+	 *
+	 * Drains queued item attachments one per iteration before advancing to the
+	 * next item so the background process can enforce time and memory limits
+	 * and persist checkpoints between files.
+	 *
+	 * @return int|false Next step counter or false when all collections are done.
+	 */
+	public function process_collections() {
+		if ( $this->has_pending_attachments() ) {
+			if ( $this->process_one_pending_attachment() ) {
+				return $this->next_item();
+			}
+
+			return $this->stay_on_current_item();
+		}
+
+		$current_collection      = $this->get_current_collection();
+		$collections             = $this->get_collections();
+		$collection_definition   = isset( $collections[ $current_collection ] ) ? $collections[ $current_collection ] : false;
+		$current_collection_item = $this->get_current_collection_item();
+
+		$this->add_log( 'Processing item ' . $current_collection_item );
+		$processed_item = $this->process_item( $current_collection_item, $collection_definition );
+
+		if ( $processed_item ) {
+			if ( is_bool( $processed_item ) ) {
+				return $this->next_item();
+			}
+
+			$this->add_log( 'Inserting item ' . $current_collection_item );
+			$this->insert( $processed_item, $current_collection );
+
+			if ( $this->has_pending_attachments() ) {
+				return $this->stay_on_current_item();
+			}
+		} else {
+			$this->add_error_log( 'failed on item ' . $current_collection_item );
+		}
+
+		return $this->next_item();
+	}
+
+	/**
+	 * Gets the progress label shown in the background process monitor.
+	 *
+	 * Appends live per-item attachment progress while an item's attachment
+	 * queue is draining so large queues visibly advance across iterations.
+	 *
+	 * @return string
+	 */
+	public function get_progress_label() {
+		$base_label = parent::get_progress_label();
+
+		if ( ! $this->has_pending_attachments() ) {
+			return $base_label;
+		}
+
+		$pending   = $this->get_transient( 'csv_pending_attachments' );
+		$remaining = is_array( $pending ) ? count( $pending ) : 0;
+		$total     = max( (int) $this->get_transient( 'csv_pending_attachments_total' ), $remaining );
+		$processed = max( 0, $total - $remaining );
+		$item_id   = (int) $this->get_transient( 'csv_pending_item_id' );
+
+		if ( $item_id > 0 && $total > 0 ) {
+			return sprintf(
+				/* translators: 1: base progress label, 2: item ID, 3: number of processed attachments, 4: total queued attachments. */
+				__( '%1$s (item %2$d: %3$d/%4$d attachments)', 'tainacan' ),
+				$base_label,
+				$item_id,
+				$processed,
+				$total
+			);
+		}
+
+		return $base_label;
 	}
 
 	/**
@@ -861,48 +944,371 @@ class CSV extends Importer {
 	}
 
 	/**
-	 * Method responsible to insert the item attachments
+	 * Checks whether a valid special_attachments column index is configured.
+	 *
+	 * Uses is_numeric() instead of empty() so column index 0 is honored.
+	 *
+	 * @return bool
 	 */
-	private function handle_attachment( $column_value, $item_inserted) {
-		$TainacanMedia = \Tainacan\Media::get_instance();
+	private function has_attachment_column() {
+		return is_numeric( $this->get_option( 'attachment_index' ) );
+	}
+
+	/**
+	 * Checks whether queued attachments remain for the current CSV item.
+	 *
+	 * @return bool
+	 */
+	private function has_pending_attachments() {
+		$pending = $this->get_transient( 'csv_pending_attachments' );
+		return is_array( $pending ) && ! empty( $pending );
+	}
+
+	/**
+	 * Clears queued attachment transients for the current CSV item.
+	 *
+	 * @return void
+	 */
+	private function clear_pending_attachments() {
+		$this->delete_transient( 'csv_pending_attachments' );
+		$this->delete_transient( 'csv_pending_item_id' );
+		$this->delete_transient( 'csv_pending_attachments_total' );
+		$this->delete_transient( 'csv_pending_attachments_failed' );
+	}
+
+	/**
+	 * Returns the 1-based CSV file line number for the current item index.
+	 *
+	 * Header is line 1, so item index 0 maps to CSV line 2 (matching process_item()).
+	 *
+	 * @return int
+	 */
+	private function get_current_csv_line() {
+		return (int) $this->get_current_collection_item() + 2;
+	}
+
+	/**
+	 * Returns a positive step counter so Importer::run() stays on the current
+	 * item without advancing to the next step.
+	 *
+	 * @return int
+	 */
+	private function stay_on_current_item() {
+		$count = $this->get_in_step_count();
+		return ( is_numeric( $count ) && $count > 0 ) ? (int) $count : 1;
+	}
+
+	/**
+	 * Enqueues item attachments to be processed one per background iteration.
+	 *
+	 * In REPLACE mode, deletes previous item attachments once before queuing
+	 * new files (including when the cell resolves to zero new attachments).
+	 *
+	 * @param mixed         $column_value  Raw CSV cell value for special_attachments.
+	 * @param Entities\Item $item_inserted Target item entity.
+	 * @return bool
+	 */
+	private function handle_attachment( $column_value, $item_inserted ) {
+		if ( ! ( $item_inserted instanceof Entities\Item ) ) {
+			return false;
+		}
+
+		$column_value = (string) $column_value;
+		$delimiter    = (string) $this->get_option( 'multivalued_delimiter' );
+		$raw_values   = '' !== $delimiter ? explode( $delimiter, $column_value ) : array( $column_value );
+		$attachments  = array_values(
+			array_filter(
+				$raw_values,
+				function ( $attachment ) {
+					return ! empty( $attachment );
+				}
+			)
+		);
+
+		$operation_type = $this->get_option( 'attachment_operation_type' );
+		if ( 'REPLACE' === $operation_type ) {
+			$this->add_log( 'Attachment REPLACE file ' );
+			$this->delete_previous_document_imgs(
+				$item_inserted->get_id(),
+				$item_inserted->get_document(),
+				$item_inserted->get_document_type()
+			);
+		} elseif ( 'APPEND' === $operation_type && ! empty( $attachments ) ) {
+			$this->add_log( 'Attachment APPEND file ' );
+		}
+
+		if ( empty( $attachments ) ) {
+			return true;
+		}
+
+		$total = count( $attachments );
+		$mode  = 'REPLACE' === $operation_type ? 'REPLACE' : 'APPEND';
+
+		$this->add_transient( 'csv_pending_attachments', $attachments );
+		$this->add_transient( 'csv_pending_item_id', (int) $item_inserted->get_id() );
+		$this->add_transient( 'csv_pending_attachments_total', $total );
+		$this->add_transient( 'csv_pending_attachments_failed', 0 );
+		$this->add_log(
+			sprintf(
+				'Queued %d attachment(s) for item %d (CSV line %d) [mode: %s]',
+				$total,
+				(int) $item_inserted->get_id(),
+				$this->get_current_csv_line(),
+				$mode
+			)
+		);
+
+		return true;
+	}
+
+	/**
+	 * Imports the next queued attachment for the current CSV item.
+	 *
+	 * Updates or clears the queue transient before importing so a checkpoint
+	 * persisted after this iteration reflects remaining work accurately.
+	 *
+	 * @return bool True when no pending attachments remain and the importer can advance.
+	 */
+	private function process_one_pending_attachment() {
+		$pending = $this->get_transient( 'csv_pending_attachments' );
+		if ( ! is_array( $pending ) || empty( $pending ) ) {
+			$this->clear_pending_attachments();
+			return true;
+		}
+
+		$remaining_before = count( $pending );
+		$total            = max( (int) $this->get_transient( 'csv_pending_attachments_total' ), $remaining_before );
+		$failed           = max( 0, (int) $this->get_transient( 'csv_pending_attachments_failed' ) );
+		$position         = $total - $remaining_before + 1;
+		$csv_line         = $this->get_current_csv_line();
+
+		$item_id = $this->get_transient( 'csv_pending_item_id' );
+		$item    = is_numeric( $item_id ) ? $this->items_repo->fetch( (int) $item_id ) : null;
+
+		if ( ! ( $item instanceof Entities\Item ) ) {
+			$message = sprintf(
+				'Item %s (CSV line %d) — Item not found while processing attachment %d/%d; skipping %d remaining attachment(s).',
+				(string) $item_id,
+				$csv_line,
+				$position,
+				$total,
+				$remaining_before
+			);
+			$this->add_log( $message );
+			$this->add_error_log( $message );
+			$this->clear_pending_attachments();
+			return true;
+		}
+
+		$attachment = array_shift( $pending );
+		$is_last    = empty( $pending );
+
+		if ( $is_last ) {
+			$this->clear_pending_attachments();
+		} else {
+			$this->add_transient( 'csv_pending_attachments', $pending );
+			$this->add_transient( 'csv_pending_attachments_total', $total );
+		}
+
+		$imported = $this->import_single_attachment( $attachment, $item, $position, $total, $csv_line );
+		if ( ! $imported ) {
+			++$failed;
+		}
+
+		if ( ! $is_last ) {
+			$this->add_transient( 'csv_pending_attachments_failed', $failed );
+		} else {
+			$imported_count = max( 0, $total - $failed );
+			$this->add_log(
+				sprintf(
+					'Finished attachments for item %d (CSV line %d): %d imported, %d failed (%d total)',
+					(int) $item->get_id(),
+					$csv_line,
+					$imported_count,
+					$failed,
+					$total
+				)
+			);
+		}
+
+		return $is_last;
+	}
+
+	/**
+	 * Imports a single attachment from a URL or local server path for the given item.
+	 *
+	 * @param string        $attachment Attachment URL or relative path under server_path.
+	 * @param Entities\Item $item       Target item entity.
+	 * @param int           $position   1-based position of this attachment in the item queue.
+	 * @param int           $total      Total attachments queued for this item.
+	 * @param int           $csv_line   1-based CSV line number for this item.
+	 * @return bool True when the attachment was imported, false otherwise.
+	 */
+	private function import_single_attachment( $attachment, Entities\Item $item, $position = 1, $total = 1, $csv_line = 0 ) {
+		if ( empty( $attachment ) ) {
+			return false;
+		}
+
+		$attachment = (string) $attachment;
+		$item_id    = (int) $item->get_id();
+		$csv_line   = $csv_line > 0 ? (int) $csv_line : $this->get_current_csv_line();
+		$media      = \Tainacan\Media::get_instance();
 		$this->items_repo->disable_logs();
 
-		switch ($this->get_option('attachment_operation_type')) {
-			case 'APPEND':
-				$this->add_log('Attachment APPEND file ');
-				break;
-			case 'REPLACE':
-				$this->add_log('Attachment REPLACE file ');
-				$this->delete_previous_document_imgs($item_inserted->get_id(), $item_inserted->get_document());
-				break;
-		}
-
-		$attachments = explode( $this->get_option('multivalued_delimiter'), $column_value);
-		if ( $attachments ) {
-			foreach( $attachments as $attachment ) {
-				if (empty($attachment)) continue;
-				if (isset(wp_parse_url($attachment)['scheme'])) {
-					$id = $TainacanMedia->insert_attachment_from_url($attachment, $item_inserted->get_id());
-					if (!$id) {
-						$this->add_error_log('Error in Attachment file imported from URL ' . $attachment);
-						return false;
-					}
-					$this->add_log('Attachment file URL imported from ' . $attachment);
-					continue;
+		try {
+			$parsed = wp_parse_url( $attachment );
+			if ( is_array( $parsed ) && isset( $parsed['scheme'] ) ) {
+				$id = $media->insert_attachment_from_url( $attachment, $item_id );
+				if ( ! $id ) {
+					$this->log_attachment_failure(
+						$item_id,
+						$csv_line,
+						$position,
+						$total,
+						'URL',
+						$attachment,
+						$this->diagnose_url_attachment_failure( $attachment )
+					);
+					return false;
 				}
 
-				$server_path_files = trailingslashit($this->get_option('server_path'));
-				$id = $TainacanMedia->insert_attachment_from_file($server_path_files . $attachment, $item_inserted->get_id());
-
-				if (!$id) {
-					$this->add_log('Error in Attachment file imported from server ' . $server_path_files . $attachment);
-					continue;
-				}
-
-				$this->add_log('Attachment file in Server imported from ' . $attachment);
+				$this->log_attachment_success( $item_id, $csv_line, $position, $total, (int) $id, 'URL', $attachment );
+				return true;
 			}
+
+			$raw_server_path = (string) $this->get_option( 'server_path' );
+			$full_path       = trailingslashit( $raw_server_path ) . $attachment;
+			$id              = $media->insert_attachment_from_file( $full_path, $item_id );
+
+			if ( ! $id ) {
+				$this->log_attachment_failure(
+					$item_id,
+					$csv_line,
+					$position,
+					$total,
+					'server',
+					$full_path,
+					$this->diagnose_server_attachment_failure( $raw_server_path, $full_path )
+				);
+				return false;
+			}
+
+			$this->log_attachment_success( $item_id, $csv_line, $position, $total, (int) $id, 'server', $full_path );
+			return true;
+		} finally {
+			$this->items_repo->enable_logs();
 		}
-		$this->items_repo->enable_logs();
+	}
+
+	/**
+	 * Records a structured success entry in the main importer log.
+	 *
+	 * @param int    $item_id       Target item ID.
+	 * @param int    $csv_line      1-based CSV line number.
+	 * @param int    $position      1-based attachment position in queue.
+	 * @param int    $total         Total attachments queued for the item.
+	 * @param int    $attachment_id Newly created WordPress attachment ID.
+	 * @param string $source_type   Source type label ('server' or 'URL').
+	 * @param string $source_target Full server path or URL.
+	 * @return void
+	 */
+	private function log_attachment_success( $item_id, $csv_line, $position, $total, $attachment_id, $source_type, $source_target ) {
+		$this->add_log(
+			sprintf(
+				'Attachment %d/%d for item %d (CSV line %d): IMPORTED (attachment ID %d) [%s] %s',
+				$position,
+				$total,
+				$item_id,
+				$csv_line,
+				$attachment_id,
+				$source_type,
+				$source_target
+			)
+		);
+	}
+
+	/**
+	 * Records a structured failure entry in both the main and error importer logs.
+	 *
+	 * @param int    $item_id       Target item ID.
+	 * @param int    $csv_line      1-based CSV line number.
+	 * @param int    $position      1-based attachment position in queue.
+	 * @param int    $total         Total attachments queued for the item.
+	 * @param string $source_type   Source type label ('server' or 'URL').
+	 * @param string $source_target Full server path or URL.
+	 * @param string $reason        Human-readable failure diagnosis.
+	 * @return void
+	 */
+	private function log_attachment_failure( $item_id, $csv_line, $position, $total, $source_type, $source_target, $reason ) {
+		$this->add_log(
+			sprintf(
+				'Attachment %d/%d for item %d (CSV line %d): FAILED [%s] %s — Reason: %s (see error log)',
+				$position,
+				$total,
+				$item_id,
+				$csv_line,
+				$source_type,
+				$source_target,
+				$reason
+			)
+		);
+		$this->add_error_log(
+			sprintf(
+				'Item %d (CSV line %d) — Attachment %d/%d FAILED [%s]: %s — Reason: %s',
+				$item_id,
+				$csv_line,
+				$position,
+				$total,
+				$source_type,
+				$source_target,
+				$reason
+			)
+		);
+	}
+
+	/**
+	 * Diagnoses why importing a local server attachment file failed.
+	 *
+	 * @param string $raw_server_path Raw configured server_path option value.
+	 * @param string $full_path       Resolved full filesystem path attempted.
+	 * @return string
+	 */
+	private function diagnose_server_attachment_failure( $raw_server_path, $full_path ) {
+		if ( '' === trim( $raw_server_path ) && ! file_exists( $full_path ) ) {
+			return 'server_path is not set';
+		}
+
+		if ( ! file_exists( $full_path ) ) {
+			return 'File not found';
+		}
+
+		if ( ! is_file( $full_path ) ) {
+			return 'Path is not a regular file';
+		}
+
+		if ( ! is_readable( $full_path ) ) {
+			return 'File is not readable';
+		}
+
+		if ( 0 === filesize( $full_path ) ) {
+			return 'File is empty';
+		}
+
+		return 'Rejected by media validation or upload failed (unsupported/mismatched file type or upload error)';
+	}
+
+	/**
+	 * Diagnoses why importing a remote URL attachment failed.
+	 *
+	 * @param string $url Attachment URL attempted.
+	 * @return string
+	 */
+	private function diagnose_url_attachment_failure( $url ) {
+		if ( false === wp_http_validate_url( $url ) ) {
+			return 'Invalid or blocked URL';
+		}
+
+		return 'Download failed or media validation rejected the file (see server error log for details)';
 	}
 
 	/**
@@ -1546,18 +1952,47 @@ class CSV extends Importer {
 		return $message;
 	}
 
-	private function delete_previous_document_imgs($item_id, $item_document) {
-		$previous_imgs = [
-			'post_parent'  => $item_id,
-			'post_type'    => 'attachment',
-			'post_status'  => 'any',
-			'post__not_in' => [$item_document]
-		];
-		$posts_query  = new \WP_Query();
-		$attachs = $posts_query->query($previous_imgs);
-		foreach ($attachs as $att) {
-			$this->add_log( "Deleting attachment [". $att->ID . "] " . $att->post_title);
-			wp_delete_attachment($att->ID, true);
+	/**
+	 * Deletes previous child attachments of an item while preserving its
+	 * thumbnail and attachment-type document.
+	 *
+	 * @param int    $item_id       Item post ID.
+	 * @param mixed  $item_document Current item document value.
+	 * @param string $document_type Current item document type.
+	 * @return void
+	 */
+	private function delete_previous_document_imgs( $item_id, $item_document, $document_type = 'attachment' ) {
+		$excluded_ids = array();
+		$thumbnail_id = (int) get_post_thumbnail_id( $item_id );
+		if ( $thumbnail_id > 0 ) {
+			$excluded_ids[] = $thumbnail_id;
+		}
+		if ( 'attachment' === $document_type && is_numeric( $item_document ) && (int) $item_document > 0 ) {
+			$excluded_ids[] = (int) $item_document;
+		}
+
+		$previous_imgs = array(
+			'post_parent'      => $item_id,
+			'post_type'        => 'attachment',
+			'post_status'      => 'any',
+			'posts_per_page'   => -1,
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+		);
+		$posts_query   = new \WP_Query();
+		$attachs       = $posts_query->query( $previous_imgs );
+
+		$this->items_repo->disable_logs();
+		try {
+			foreach ( $attachs as $att ) {
+				if ( in_array( (int) $att->ID, $excluded_ids, true ) ) {
+					continue;
+				}
+				$this->add_log( 'Deleting attachment [' . $att->ID . '] ' . $att->post_title );
+				wp_delete_attachment( $att->ID, true );
+			}
+		} finally {
+			$this->items_repo->enable_logs();
 		}
 	}
 
