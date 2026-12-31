@@ -52,6 +52,19 @@
     -is_tainacan_search : bool
     -is_inner_query : bool
     +__construct(ajax_query)
+    +remember_search_columns(columns, search, wp_query)
+    +register_search_query_vars(vars)
+    {static} +get_search_match_modes()
+    {static} +sanitize_search_mode(mode)
+    {static} +get_default_search_mode()
+    {static} +get_configured_search_mode()
+    {static} +get_search_mode_forced_by_constant()
+    {static} +apply_default_search_mode_filters(mode)
+    {static} +resolve_search_mode(search_mode, sentence, sentence_was_provided)
+    {static} +apply_search_mode_to_query_args(args, raw)
+    {static} +get_search_terms_summary(wp_query)
+    {static} +apply_search_mode_to_elasticpress_args(formatted_args, query)
+    {static} +split_search_words(search)
     +search_hooks()
     +normalize_search_sentence(wp_query)
     -query_has_only_item_post_types(wp_query)
@@ -68,7 +81,7 @@
     -like_pattern(term)
     -trim_search_term(term)
     +guard_exclusion_only_orderby(search_orderby, wp_query)
-    -strip_exclusion_prefix(term)
+    {static} +strip_exclusion_prefix(term)
     -build_term_clause(term)
     -related_item_status_sql()
     -related_query_includes_status(status)
@@ -77,10 +90,11 @@
     -taxonomy_exists_sql(esc_term)
     -meta_exists_sql(esc_term)
     -scoped_in_sql(column, scopes)
+    -get_active_search_mode()
     -search_clauses()
+    +native_any_search(search, wp_query)
     +search_where(where, wp_query)
     +distinct(query)
-    -get_default_sentence()
   }
   class "Media\n<b>Handles media functionality for Tainacan.</b>" as Media {
     -file_name : string|null
@@ -237,6 +251,7 @@
     +get_enabled_view_modes()
     +get_default_order()
     +get_default_orderby()
+    +get_default_search_mode()
     +get_default_search_sentence()
     +get_enable_item_link_query_params()
     +tainacan_get_collection_id()
@@ -515,6 +530,7 @@
     +create_tainacan_setting(args)
     +tainacan_settings_field_callback(args)
     +default_field_callback(args)
+    +sanitize_search_match_mode(value)
     +sanitize_document_content_index_max_characters(value)
     +sanitize_datepickers_year_min(value)
     +sanitize_datepickers_year_max(value)
@@ -654,8 +670,10 @@
   Search_Engine ..> Media
   Settings ..> Gutenberg_Blocks
   Settings ..> Media
+  Settings ..> Search_Engine
   System_Check ..> Private_Files
   Theme_Helper ..> Mappers_Handler
   Theme_Helper ..> Media
+  Theme_Helper ..> Search_Engine
   Theme_Helper ..> Theme_Helper
 @enduml

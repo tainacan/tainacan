@@ -26,7 +26,7 @@ classDiagram
         +is_active()
         +init()
         +prepare_meta_allowed_keys(allowed_keys)
-        +modify_formatted_args(formatted_args)
+        +modify_formatted_args(formatted_args, args, query)
         +elasticpress_config_mapping(mapping)
         +ep_post_sync_args(post_args, post_id)
         +filter_args(args, type)
@@ -167,7 +167,7 @@ https://10up.github.io/ElasticPress/ep_prepare_meta_allowed_protected_keys.html
 Modify the formatted arguments for elasticsearch query
 
 ```php
-public modify_formatted_args(array $formatted_args): array
+public modify_formatted_args(array $formatted_args, mixed $args = null, mixed $query = null): array
 ```
 
 **Parameters:**
@@ -175,6 +175,8 @@ public modify_formatted_args(array $formatted_args): array
 | Parameter         | Type      | Description                                     |
 |-------------------|-----------|-------------------------------------------------|
 | `$formatted_args` | **array** | The arguments already formatted by ElasticPress |
+| `$args`           | **mixed** |                                                 |
+| `$query`          | **mixed** |                                                 |
 
 **Return Value:**
 

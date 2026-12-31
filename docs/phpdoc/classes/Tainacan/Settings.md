@@ -25,6 +25,7 @@ classDiagram
         +create_tainacan_setting(args)
         +tainacan_settings_field_callback(args)
         +default_field_callback(args)
+        +sanitize_search_match_mode(value)
         +sanitize_document_content_index_max_characters(value)
         +sanitize_datepickers_year_min(value)
         +sanitize_datepickers_year_max(value)
@@ -218,6 +219,22 @@ Renders a basic input field with a description.
 | Parameter | Type      | Description |
 |-----------|-----------|-------------|
 | `$args`   | **mixed** |             |
+
+***
+
+### sanitize_search_match_mode
+
+Sanitizes the search matching mode setting.
+
+```php
+public sanitize_search_match_mode(mixed $value): string
+```
+
+**Parameters:**
+
+| Parameter | Type      | Description        |
+|-----------|-----------|--------------------|
+| `$value`  | **mixed** | Raw setting value. |
 
 ***
 

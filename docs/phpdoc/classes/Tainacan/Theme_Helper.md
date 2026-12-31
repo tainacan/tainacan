@@ -62,6 +62,7 @@ classDiagram
         +get_enabled_view_modes()
         +get_default_order()
         +get_default_orderby()
+        +get_default_search_mode()
         +get_default_search_sentence()
         +get_enable_item_link_query_params()
         +tainacan_get_collection_id()
@@ -832,6 +833,20 @@ The default orderby slug
 
 ***
 
+### get_default_search_mode
+
+Get the default matching mode for textual search.
+
+```php
+public get_default_search_mode(): string
+```
+
+**Return Value:**
+
+phrase, all or any.
+
+***
+
 ### get_default_search_sentence
 
 Get the default value for the sentence search parameter.
@@ -840,7 +855,7 @@ Get the default value for the sentence search parameter.
 public get_default_search_sentence(): bool
 ```
 
-When true, search matches the full phrase. When false, each word is matched separately.
+When true, search matches the full phrase. When false, words are matched separately.
 
 ***
 
