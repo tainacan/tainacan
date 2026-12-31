@@ -26,7 +26,40 @@ export const removePostQueryAttribute = ( state, attr) => {
  * @returns {void} No return value.
  */
 export const setPostQuery = ( state, postquery ) => {
+    forgetSearchFallbackOnNewWords(state, postquery && (postquery.search || postquery.s));
     state.postquery = postquery;
+};
+
+const clearSearchFallbackFlag = ( state ) => {
+    delete state.postquery.search_fallback;
+};
+
+// Facets use the last response's fallback until the next response. Typing on can only narrow an all-words
+// search, so the fallback still holds; any other change of words may find items again.
+const forgetSearchFallbackOnNewWords = ( state, searchQuery ) => {
+    const previous = String(state.postquery.search || state.postquery.s || '').trim();
+    if ( !previous || !String(searchQuery || '').trim().startsWith(previous) )
+        state.searchFallback = null;
+};
+
+/**
+ * Commits `search/setSearchFallback` state changes.
+ * @param {Object} state - Module state.
+ * @param {string|null} searchFallback - Fallback mode from the items response.
+ * @returns {void} No return value.
+ */
+export const setSearchFallback = ( state, searchFallback ) => {
+    state.searchFallback = searchFallback === 'any' ? 'any' : null;
+};
+
+/**
+ * Commits `search/disableSearchFallback` state changes.
+ * @param {Object} state - Module state.
+ * @returns {void} No return value.
+ */
+export const disableSearchFallback = ( state ) => {
+    Object.assign(state.postquery, { search_fallback: 0 });
+    state.searchFallback = null;
 };
 
 /**
@@ -66,6 +99,8 @@ export const addMetaQuery = ( state, filter ) => {
         Object.assign( state.postquery.metaquery, { [index]: metaquery } );
     else
         state.postquery.metaquery.push(metaquery);
+
+    clearSearchFallbackFlag(state);
 };
 
 /**
@@ -89,6 +124,8 @@ export const addTaxQuery = ( state, filter ) => {
         Object.assign( state.postquery.taxquery, { [index]: taxquery } );
     else
         state.postquery.taxquery.push(taxquery);
+
+    clearSearchFallbackFlag(state);
 };
 
 /**
@@ -163,6 +200,8 @@ export const removeMetaQuery = ( state, filter ) => {
                 state.postquery.metaquery[index].value.splice(otherIndex, 1)
         } else
             state.postquery.metaquery.splice(index, 1);
+
+        clearSearchFallbackFlag(state);
         
         // Handles removing metaqueries from secondary filter metadata
         if ( filter.secondaryMetadatumId ) {
@@ -199,6 +238,7 @@ export const removeTaxQuery = ( state, filter ) => {
                 state.postquery.taxquery[index].terms.splice(otherIndex, 1)
         } else
             state.postquery.taxquery.splice(index, 1);
+        clearSearchFallbackFlag(state);
     }
 };
 
@@ -258,7 +298,8 @@ export const setItemsPerPage = ( state, itemsPerPage ) => {
  * @returns {void} No return value.
  */
 export const setSearchQuery = ( state, searchQuery ) => {
-    
+    forgetSearchFallbackOnNewWords(state, searchQuery);
+
     if (searchQuery != '')
         state.postquery.search = searchQuery;
     else
@@ -266,6 +307,7 @@ export const setSearchQuery = ( state, searchQuery ) => {
 
     // In case a s parameter was passed
     delete state.postquery.s;
+    clearSearchFallbackFlag(state);
 };
 
 /**
@@ -293,6 +335,8 @@ export const setSearchMode = ( state, searchMode ) => {
         delete state.postquery.search_mode;
     else
         Object.assign(state.postquery, { 'search_mode': mode });
+
+    clearSearchFallbackFlag(state);
 };
 
 /**
@@ -303,6 +347,7 @@ export const setSearchMode = ( state, searchMode ) => {
  */
 export const setStatus = ( state, status ) => {
     state.postquery.status = status;
+    clearSearchFallbackFlag(state);
 };
 
 /**
@@ -400,6 +445,7 @@ export const cleanMetaQueries = (state, { keepCollections }) => {
         state.postquery.metaquery = state.postquery.metaquery.filter(aMetaQuery => aMetaQuery.key === 'collection_id');
     else
         state.postquery.metaquery = [];
+    clearSearchFallbackFlag(state);
 };
 
 /**
@@ -409,6 +455,7 @@ export const cleanMetaQueries = (state, { keepCollections }) => {
  */
 export const cleanTaxQueries = (state) => {
     state.postquery.taxquery = [];
+    clearSearchFallbackFlag(state);
 };
 
 /**

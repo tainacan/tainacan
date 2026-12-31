@@ -75,7 +75,7 @@ class REST_Items_Controller extends REST_Controller {
 								'required' => true,
 							],
 						],
-						$this->get_wp_query_params()
+						$this->get_items_list_query_params()
 					),
 				),
 				array(
@@ -153,7 +153,7 @@ class REST_Items_Controller extends REST_Controller {
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array($this, 'get_items'),
 					'permission_callback' => array($this, 'get_items_permissions_check'),
-					'args'                => $this->get_wp_query_params(),
+					'args'                => $this->get_items_list_query_params(),
 				),
 				'schema'                => [$this, 'get_list_schema'],
 			)
@@ -773,6 +773,25 @@ class REST_Items_Controller extends REST_Controller {
 
 		$items = $this->items_repository->fetch($args, $collection_id, 'WP_Query');
 
+		$search_fallback = false;
+		$request_allows_fallback = true;
+		if ( is_a( $request, '\WP_REST_Request' ) ) {
+			$query_params = $request->get_query_params();
+			if ( array_key_exists( 'search_fallback', $query_params ) ) {
+				$request_allows_fallback = rest_sanitize_boolean( $query_params['search_fallback'] );
+			}
+		}
+		if ( $items instanceof \WP_Query && \Tainacan\Search_Engine::items_query_should_fallback_to_any( $items, $request_allows_fallback ) ) {
+			$fallback_args                = $args;
+			$fallback_args['search_mode'] = \Tainacan\Search_Engine::SEARCH_MODE_ANY;
+			$fallback_args['sentence']    = false;
+			$fallback_items               = $this->items_repository->fetch( $fallback_args, $collection_id, 'WP_Query' );
+			if ( $fallback_items instanceof \WP_Query && (int) $fallback_items->found_posts > 0 ) {
+				$items           = $fallback_items;
+				$search_fallback = true;
+			}
+		}
+
 		// Filter right after the ->fetch() method. Elastic Search integration relies on this on its 'last_aggregations' hook
 		$response['filters'] = apply_filters('tainacan-api-items-filters-response', [], $request);
 		$response['filters_arguments'] = apply_filters('tainacan-api-items-filters-arguments-response', $filters_args, $args);
@@ -862,6 +881,9 @@ class REST_Items_Controller extends REST_Controller {
 		$rest_response->header('X-WP-ItemsPerPage', (int) $items->query_vars['posts_per_page']);
 		$rest_response->header('X-Tainacan-Query-Time', $query_end - $query_start);
 		$rest_response->header('X-Tainacan-Elapsed-Time', microtime(true) - $query_start);
+		if ( ! empty( $search_fallback ) ) {
+			$rest_response->header( 'X-Tainacan-Search-Fallback', 'any' );
+		}
 
 		return $rest_response;
 	}
@@ -1930,6 +1952,23 @@ class REST_Items_Controller extends REST_Controller {
 			$query_params,
 			parent::get_wp_query_params(),
 			parent::get_meta_queries_params()
+		);
+
+		return $query_params;
+	}
+
+	/**
+	 * Query params of the items lists, the only routes that rerun an empty search.
+	 *
+	 * @return array
+	 */
+	public function get_items_list_query_params() {
+		$query_params = $this->get_wp_query_params();
+
+		$query_params['search_fallback'] = array(
+			'description' => __( 'When false, an empty all-words search is not rerun as any-word.', 'tainacan' ),
+			'type'        => 'boolean',
+			'default'     => true,
 		);
 
 		return $query_params;

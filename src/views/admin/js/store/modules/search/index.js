@@ -30,7 +30,8 @@ const state = {
     itemsPerPage: 12, // Not the same as postquery.perpage as API may have limited it's value
     facets: {},
     selecteditems: [],
-    highlightedItem: null
+    highlightedItem: null,
+    searchFallback: null
 };
 
 export default {

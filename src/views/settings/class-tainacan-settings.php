@@ -202,6 +202,20 @@ class Settings extends Pages {
 		) );
 
 		$this->create_tainacan_setting( array(
+			'id' => 'enable_search_fallback_to_any',
+			'section' => 'tainacan_settings_search_and_performance',
+			'title' => __( 'Search fallback', 'tainacan' ),
+			'label' => __( 'When an all-words search finds nothing, show items that match any of the words', 'tainacan' ),
+			'description' => __( 'Applies only to searches with two or more words. The visitor keeps the all-words mode, and a notice explains that the listed items match some of the words. Turn this off to keep empty all-words results empty.', 'tainacan' ),
+			'type' => 'boolean',
+			'input_type' => 'checkbox',
+			'sanitize_callback' => 'rest_sanitize_boolean',
+			'input_disabled' => defined( 'TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY' ),
+			'default' => defined( 'TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY' ) ? ! TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY : true,
+			'forced_value' => defined( 'TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY' ) ? ! TAINACAN_DISABLE_SEARCH_FALLBACK_TO_ANY : null
+		) );
+
+		$this->create_tainacan_setting( array(
 			'id' => 'facets_enable_filter_items',
 			'section' => 'tainacan_settings_search_and_performance',
 			'title' => __( 'Filters dynamic values', 'tainacan' ),

@@ -721,6 +721,24 @@
                 </div>
             </div>
 
+            <!-- Notice when an empty all-words search fell back to any-word -->
+            <div
+                    v-if="searchFallback && !showLoading && totalItems > 0"
+                    class="metadata-alert search-fallback-alert"
+                    role="status"
+                    aria-live="polite">
+                <p class="text">
+                    {{ $i18n.get('info_search_fallback_to_any') }}
+                </p>
+                <div>
+                    <button
+                            class="button"
+                            @click="$eventBusSearch.disableSearchFallback()">
+                        {{ $i18n.get('label_require_all_words') }}
+                    </button>
+                </div>
+            </div>
+
             <!-- JS-side hook for extra form content -->
             <div 
                     v-if="hooks['items_list_before']"
@@ -960,6 +978,7 @@
                 'totalItems': 'getTotalItems',
                 'searchMatchMode': 'getEffectiveSearchMode',
                 'searchTerms': 'getSearchTerms',
+                'searchFallback': 'getSearchFallback',
                 'metaKey': 'getMetaKey',
                 'page': 'getPage',
                 'itemsPerPage': 'getItemsPerPage'
@@ -1197,6 +1216,7 @@
                             JSON.stringify(oldMetaQueryArray) != JSON.stringify(newMetaQueryArray) ||
                             JSON.stringify(oldTaxQueryArray)  != JSON.stringify(newTaxQueryArray) ||
                             JSON.stringify(oldSearchQuery)    != JSON.stringify(newSearchQuery)
+
                         ) {
                             this.$eventBusSearchEmitter.emit('hasToReloadFacets', true);
                         }

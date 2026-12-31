@@ -67,7 +67,7 @@ export const dynamicFilterTypeMixin = {
     methods: {
         withEffectiveSearchMode(currentQuery) {
             if ( currentQuery && (currentQuery.search || currentQuery.s) && this.$store )
-                currentQuery.search_mode = this.$store.getters['search/getEffectiveSearchMode'];
+                currentQuery.search_mode = this.$store.getters['search/getFacetSearchMode'];
             if ( currentQuery )
                 delete currentQuery.sentence;
             return currentQuery;

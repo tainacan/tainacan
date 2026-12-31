@@ -165,6 +165,10 @@ export default {
                 app.config.globalProperties.$store.dispatch('search/setSearchMode', searchMode === defaultMode ? '' : searchMode);
                 this.updateURLQueries();
             },
+            disableSearchFallback() {
+                app.config.globalProperties.$store.dispatch('search/disableSearchFallback');
+                this.updateURLQueries();
+            },
             setSearchQuery(searchQuery) {
                 const store = app.config.globalProperties.$store;
                 const previous = store.getters['search/getSearchQuery'];
@@ -365,6 +369,9 @@ export default {
                     // Cancels previous Request
                     if (this.searchCancel != undefined)
                         this.searchCancel.cancel('Item search Canceled.');
+
+                    // Facets load alongside the items with the last known fallback state
+                    const facetSearchMode = app.config.globalProperties.$store.getters['search/getFacetSearchMode'];
                     
                     app.config.globalProperties.$store.dispatch('collection/fetchItems', {
                         'collectionId': this.collectionId,
@@ -376,6 +383,10 @@ export default {
                         resp.request.then((res) => {
                             app.config.globalProperties.$eventBusSearchEmitter.emit( 'isLoadingItems', false);
                             app.config.globalProperties.$eventBusSearchEmitter.emit( 'hasFiltered', res.hasFiltered);
+
+                            // Reloads them only if this response changed which mode the listed items match
+                            if (app.config.globalProperties.$store.getters['search/getFacetSearchMode'] !== facetSearchMode)
+                                app.config.globalProperties.$eventBusSearchEmitter.emit('hasToReloadFacets', true);
                         })
                         .catch(() => {
                             app.config.globalProperties.$eventBusSearchEmitter.emit( 'isLoadingItems', false);

@@ -64,6 +64,12 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
             if (postQueries.search || postQueries.s) {
                 postQueries.search_mode = rootGetters['search/getEffectiveSearchMode'];
                 delete postQueries.sentence;
+                if (rootGetters['search/getIsSearchFallbackDisabled'])
+                    postQueries.search_fallback = 0;
+                else
+                    delete postQueries.search_fallback;
+            } else {
+                delete postQueries.search_fallback;
             }
 
             let query = qs.stringify(postQueries);
@@ -113,6 +119,7 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
                     dispatch('search/setTotalPages', res.headers['x-wp-totalpages'], { root: true } );
                     dispatch('search/setItemsPerPage', res.headers['x-wp-itemsperpage'], { root: true } );
                     dispatch('search/setSearchTerms', res.data.search ? res.data.search : null, { root: true } );
+                    dispatch('search/setSearchFallback', res.headers['x-tainacan-search-fallback'] === 'any' ? 'any' : null, { root: true });
                     
                     if (res.data.filters && Object.values(res.data.filters) && Object.values(res.data.filters).length > 0)
                         dispatch('search/setFacets', res.data.filters, { root: true } );
