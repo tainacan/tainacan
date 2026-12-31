@@ -392,7 +392,7 @@ export default function ({ attributes, setAttributes }) {
 
                             <ToggleControl
                                 label={__('Help info below label', 'tainacan')}
-                                help={ helpInfoBellowLabel ? __('Show the help info below the label instead of hidden in the "?" icon on the help tooltip.', 'tainacan') : __('Do not show the help info below the label, keep it on the "?" icon toolip.', 'tainacan')}
+                                help={ helpInfoBellowLabel ? __('Show the help info below the label instead of hidden in the "?" icon on the help tooltip.', 'tainacan') : __('Do not show the help info below the label, keep it on the "?" icon tooltip.', 'tainacan')}
                                 checked={ helpInfoBellowLabel }
                                 onChange={ ( isChecked ) => {
                                         helpInfoBellowLabel = isChecked;

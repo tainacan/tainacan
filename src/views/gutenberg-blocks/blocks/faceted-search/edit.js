@@ -504,8 +504,9 @@ export default function({ attributes, setAttributes }) {
                         />
                          <ToggleControl
                             label={__('Should not hide filters even on mobile', 'tainacan')}
-                            help={ shouldNotHideFiltersOnMobile || shouldNotHideFiltersOnMobile === undefined ? __('The filters area stays visible even on small screen sizes.', 'tainacan') : __('Automatically hide filters area on small screen sizes inside a modal', 'tainacan') }
+                            help={ shouldNotHideFiltersOnMobile && !filtersAsModal ? __('The filters area stays visible even on small screen sizes.', 'tainacan') : __('Automatically hide filters area on small screen sizes inside a modal', 'tainacan') }
                             checked={ shouldNotHideFiltersOnMobile && !filtersAsModal }
+                            disabled={ filtersAsModal }
                             onChange={ ( isChecked ) => {
                                     shouldNotHideFiltersOnMobile = isChecked;
                                     setAttributes({ shouldNotHideFiltersOnMobile: isChecked });
