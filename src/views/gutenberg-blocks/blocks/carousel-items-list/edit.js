@@ -378,7 +378,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                         >
                             <ToggleControl
                                 label={__('Display header', 'tainacan')}
-                                help={ !showCollectionHeader ? __('Toggle to show collection header', 'tainacan') : __('Do not show collection header', 'tainacan')}
+                                help={ !showCollectionHeader ? __('Toggle to show collection header', 'tainacan') : __('The collection header is displayed.', 'tainacan')}
                                 checked={ showCollectionHeader }
                                 onChange={ ( isChecked ) => {
                                         showCollectionHeader = isChecked;
@@ -392,7 +392,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                                         
                                     <ToggleControl
                                         label={__('Display "Collection" label', 'tainacan')}
-                                        help={ !showCollectionLabel ? __('Toggle to show "Collection" label above header', 'tainacan') : __('Do not show "Collection" label', 'tainacan')}
+                                        help={ !showCollectionLabel ? __('Toggle to show "Collection" label above header', 'tainacan') : __('The "Collection" label is displayed above the header.', 'tainacan')}
                                         checked={ showCollectionLabel }
                                         onChange={ ( isChecked ) => {
                                                 showCollectionLabel = isChecked;
@@ -485,7 +485,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 />
                             <ToggleControl
                                     label={__('Hide title', 'tainacan')}
-                                    help={ !hideTitle ? __('Toggle to hide item\'s title', 'tainacan') : __('Do not hide item\'s title', 'tainacan')}
+                                    help={ !hideTitle ? __('Toggle to hide item\'s title', 'tainacan') : __('The item\'s title is hidden.', 'tainacan')}
                                     checked={ hideTitle }
                                     onChange={ ( isChecked ) => {
                                             hideTitle = isChecked;
@@ -496,7 +496,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 />
                             <ToggleControl
                                     label={__('Loop slides', 'tainacan')}
-                                    help={ !loopSlides ? __('Toggle to make slides loop from first to last', 'tainacan') : __('Do not loop slides from first to last', 'tainacan')}
+                                    help={ !loopSlides ? __('Toggle to make slides loop from first to last', 'tainacan') : __('Slides loop from first to last.', 'tainacan')}
                                     checked={ loopSlides }
                                     onChange={ ( isChecked ) => {
                                             loopSlides = isChecked;
@@ -506,7 +506,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 />
                             <ToggleControl
                                     label={__('Auto play', 'tainacan')}
-                                    help={ !autoPlay ? __('Toggle to automatically slide to the next item', 'tainacan') : __('Do not automatically slide to the next item', 'tainacan')}
+                                    help={ !autoPlay ? __('Toggle to automatically slide to the next item', 'tainacan') : __('Slides move automatically to the next item.', 'tainacan')}
                                     checked={ autoPlay }
                                     onChange={ ( isChecked ) => {
                                             autoPlay = isChecked;
@@ -554,7 +554,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 }}/>
                             <ToggleControl
                                 label={__('Large arrows', 'tainacan')}
-                                help={ !largeArrows ? __('Toggle to display arrows bigger than the default size.', 'tainacan') : __('Do not show arrows bigger than the default size.', 'tainacan')}
+                                help={ !largeArrows ? __('Toggle to display arrows bigger than the default size.', 'tainacan') : __('Arrows are bigger than the default size.', 'tainacan')}
                                 checked={ largeArrows }
                                 onChange={ ( isChecked ) => {
                                         largeArrows = isChecked;

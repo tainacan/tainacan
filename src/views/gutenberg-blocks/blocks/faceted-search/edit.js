@@ -262,7 +262,7 @@ export default function({ attributes, setAttributes }) {
                         >
                         <ToggleControl
                             label={__('Hide search input', 'tainacan')}
-                            help={ hideSearch ? __('Do not show textual search input', 'tainacan') : __('Toggle to show textual search input', 'tainacan')}
+                            help={ hideSearch ? __('Do not show textual search input', 'tainacan') : __('Toggle to hide textual search input', 'tainacan')}
                             checked={ hideSearch }
                             onChange={ ( isChecked ) => {
                                     hideSearch = isChecked;
@@ -272,7 +272,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide advanced search', 'tainacan')}
-                            help={ hideAdvancedSearch || hideSearch ? __('Do not show advanced search', 'tainacan') : __('Toggle to show advanced search', 'tainacan')}
+                            help={ hideAdvancedSearch || hideSearch ? __('Do not show advanced search', 'tainacan') : __('Toggle to hide advanced search', 'tainacan')}
                             checked={ hideAdvancedSearch || hideSearch }
                             onChange={ ( isChecked ) => {
                                     hideAdvancedSearch = isChecked;
@@ -282,7 +282,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide "Displayed metadata" button', 'tainacan')}
-                            help={ hideDisplayedMetadataButton ? __('Do not show "Displayed metadata" dropdown even if the view mode allows it', 'tainacan') : __('Toggle to show "Displayed metadata" dropdown if the view mode allows it', 'tainacan')}
+                            help={ hideDisplayedMetadataButton ? __('Do not show "Displayed metadata" dropdown even if the view mode allows it', 'tainacan') : __('Toggle to hide "Displayed metadata" dropdown even if the view mode allows it', 'tainacan')}
                             checked={ hideDisplayedMetadataButton }
                             onChange={ ( isChecked ) => {
                                     hideDisplayedMetadataButton = isChecked;
@@ -292,7 +292,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide sorting area', 'tainacan')}
-                            help={ hideSortingArea ? __('Do not show search sorting options', 'tainacan') : __('Toggle to show search sorting options', 'tainacan')}
+                            help={ hideSortingArea ? __('Do not show search sorting options', 'tainacan') : __('Toggle to hide search sorting options', 'tainacan')}
                             checked={ hideSortingArea }
                             onChange={ ( isChecked ) => {
                                     hideSortingArea = isChecked;
@@ -302,7 +302,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide "Sort By" button', 'tainacan')}
-                            help={ hideSortingArea || hideSortByButton ? __('Do not show "Sort By" button', 'tainacan') : __('Toggle to show "Sort By" button', 'tainacan')}
+                            help={ hideSortingArea || hideSortByButton ? __('Do not show "Sort By" button', 'tainacan') : __('Toggle to hide "Sort By" button', 'tainacan')}
                             checked={ hideSortingArea || hideSortByButton }
                             onChange={ ( isChecked ) => {
                                     hideSortByButton = isChecked;
@@ -312,7 +312,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Show inline View Mode options', 'tainacan')}
-                            help={ showInlineViewModeOptions ? __('Toggle to show View Mode options inline instead of a dropdown', 'tainacan') : __('Keep view mode options as a dropdown', 'tainacan')}
+                            help={ showInlineViewModeOptions ? __('The View Mode options are displayed inline instead of in a dropdown.', 'tainacan') : __('Keep view mode options as a dropdown', 'tainacan')}
                             checked={ showInlineViewModeOptions }
                             onChange={ ( isChecked ) => {
                                     showInlineViewModeOptions = isChecked;
@@ -322,7 +322,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Show fullscreen Slides with other View Modes', 'tainacan')}
-                            help={ showFullscreenWithViewModes ? __('Toggle to show fullscreen Slides view mode alongside with other View Modes', 'tainacan') : __('Keep fullscreen Slides view mode separated from other View Mode Options', 'tainacan')}
+                            help={ showFullscreenWithViewModes ? __('The fullscreen Slides view mode is displayed alongside the other View Modes.', 'tainacan') : __('Keep fullscreen Slides view mode separated from other View Mode Options', 'tainacan')}
                             checked={ showFullscreenWithViewModes }
                             onChange={ ( isChecked ) => {
                                     showFullscreenWithViewModes = isChecked;
@@ -332,7 +332,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide "View as..." button', 'tainacan')}
-                            help={ hideExposersButton ? __('Do not show "View as...", the "Exposers" button', 'tainacan') : __('Toggle to show "View as...", the "Exposers" button', 'tainacan')}
+                            help={ hideExposersButton ? __('Do not show "View as...", the "Exposers" button', 'tainacan') : __('Toggle to hide "View as...", the "Exposers" button', 'tainacan')}
                             checked={ hideExposersButton }
                             onChange={ ( isChecked ) => {
                                     hideExposersButton = isChecked;
@@ -342,7 +342,7 @@ export default function({ attributes, setAttributes }) {
                         />
                             <ToggleControl
                             label={__('Show "Filters" button inside the Search Control', 'tainacan')}
-                            help={ showFiltersButtonInsideSearchControl ? __('Toggle to show Filters button inside the Search Control, instead of floating left', 'tainacan') : __('Keep Filters button as a floating arrow on the left', 'tainacan')}
+                            help={ showFiltersButtonInsideSearchControl ? __('The Filters button is displayed inside the Search Control, instead of floating on the left.', 'tainacan') : __('Keep Filters button as a floating arrow on the left', 'tainacan')}
                             checked={ showFiltersButtonInsideSearchControl }
                             onChange={ ( isChecked ) => {
                                     showFiltersButtonInsideSearchControl = isChecked;
@@ -353,7 +353,7 @@ export default function({ attributes, setAttributes }) {
 
                         <ToggleControl
                             label={__('Hide Items Thumbnail', 'tainacan')}
-                            help={ hideItemsThumbnail ? __('Do not show the items Thumbnail on the list', 'tainacan') : __('Toggle to show the items thumbnail on the list', 'tainacan')}
+                            help={ hideItemsThumbnail ? __('Do not show the items Thumbnail on the list', 'tainacan') : __('Toggle to hide the items thumbnail on the list', 'tainacan')}
                             checked={ hideItemsThumbnail }
                             onChange={ ( isChecked ) => {
                                     hideItemsThumbnail = isChecked;
@@ -474,7 +474,7 @@ export default function({ attributes, setAttributes }) {
                         >
                         <ToggleControl
                             label={__('Hide Filters', 'tainacan')}
-                            help={ hideFilters ? __('Do not show Filters with the list', 'tainacan') : __('Toggle to show Filters with the list', 'tainacan')}
+                            help={ hideFilters ? __('Do not show Filters with the list', 'tainacan') : __('Toggle to hide Filters from the list', 'tainacan')}
                             checked={ hideFilters }
                             onChange={ ( isChecked ) => {
                                     hideFilters = isChecked;
@@ -484,7 +484,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide "Hide Filters" button', 'tainacan')}
-                            help={ hideHideFiltersButton || hideFilters ? __('Do not show "Hide Filters" button', 'tainacan') : __('Toggle to show "Hide Filters" button', 'tainacan')}
+                            help={ hideHideFiltersButton || hideFilters ? __('Do not show "Hide Filters" button', 'tainacan') : __('Toggle to hide "Hide Filters" button', 'tainacan')}
                             checked={ hideHideFiltersButton || hideFilters }
                             onChange={ ( isChecked ) => {
                                     hideHideFiltersButton = isChecked;
@@ -494,7 +494,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Start with Filters hidden', 'tainacan')}
-                            help={ startWithFiltersHidden ? __('Render the list with filters hidden at first', 'tainacan') : __('Toggle to render the list with filters visible at first', 'tainacan')}
+                            help={ startWithFiltersHidden ? __('Render the list with filters hidden at first', 'tainacan') : __('Toggle to render the list with filters hidden at first', 'tainacan')}
                             checked={ startWithFiltersHidden }
                             onChange={ ( isChecked ) => {
                                     startWithFiltersHidden = isChecked;
@@ -504,8 +504,9 @@ export default function({ attributes, setAttributes }) {
                         />
                          <ToggleControl
                             label={__('Should not hide filters even on mobile', 'tainacan')}
-                            help={ shouldNotHideFiltersOnMobile || shouldNotHideFiltersOnMobile === undefined ? __('Toggle to keep filters area visible even on small screen sizes.', 'tainacan') : __('Automatically hide filters area on small screen sizes inside a modal', 'tainacan') }
+                            help={ shouldNotHideFiltersOnMobile && !filtersAsModal ? __('The filters area stays visible even on small screen sizes.', 'tainacan') : __('Automatically hide filters area on small screen sizes inside a modal', 'tainacan') }
                             checked={ shouldNotHideFiltersOnMobile && !filtersAsModal }
+                            disabled={ filtersAsModal }
                             onChange={ ( isChecked ) => {
                                     shouldNotHideFiltersOnMobile = isChecked;
                                     setAttributes({ shouldNotHideFiltersOnMobile: isChecked });
@@ -514,7 +515,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Filters as a Modal', 'tainacan')}
-                            help={ filtersAsModal ? __('Render the filters area as modal instead of a side panel', 'tainacan') : __('Toggle to show filters list as a side panel instead of a modal', 'tainacan')}
+                            help={ filtersAsModal ? __('Render the filters area as modal instead of a side panel', 'tainacan') : __('Toggle to render the filters area as a modal instead of a side panel', 'tainacan')}
                             checked={ filtersAsModal }
                             onChange={ ( isChecked ) => {
                                     filtersAsModal = isChecked;
@@ -550,7 +551,7 @@ export default function({ attributes, setAttributes }) {
                         >
                         <ToggleControl
                             label={__('Hide pagination area', 'tainacan')}
-                            help={ hidePaginationArea ? __('Do not show search pagination options', 'tainacan') : __('Toggle to show search pagination options', 'tainacan')}
+                            help={ hidePaginationArea ? __('Do not show search pagination options', 'tainacan') : __('Toggle to hide search pagination options', 'tainacan')}
                             checked={ hidePaginationArea }
                             onChange={ ( isChecked ) => {
                                     hidePaginationArea= isChecked;
@@ -560,7 +561,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide "Items per Page" button', 'tainacan')}
-                            help={ hidePaginationArea || hideItemsPerPageButton ? __('Do not show "Items per Page" button', 'tainacan') : __('Toggle to show "Items per Page" button', 'tainacan')}
+                            help={ hidePaginationArea || hideItemsPerPageButton ? __('Do not show "Items per Page" button', 'tainacan') : __('Toggle to hide "Items per Page" button', 'tainacan')}
                             checked={ hidePaginationArea || hideItemsPerPageButton }
                             onChange={ ( isChecked ) => {
                                     hideItemsPerPageButton = isChecked;
@@ -570,7 +571,7 @@ export default function({ attributes, setAttributes }) {
                         />
                         <ToggleControl
                             label={__('Hide "Go to Page" button', 'tainacan')}
-                            help={ hidePaginationArea || hideGoToPageButton ? __('Do not show "Go to Page" button', 'tainacan') : __('Toggle to show "Go to Page" button', 'tainacan')}
+                            help={ hidePaginationArea || hideGoToPageButton ? __('Do not show "Go to Page" button', 'tainacan') : __('Toggle to hide "Go to Page" button', 'tainacan')}
                             checked={ hidePaginationArea || hideGoToPageButton }
                             onChange={ ( isChecked ) => {
                                     hideGoToPageButton = isChecked;

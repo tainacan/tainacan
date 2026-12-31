@@ -311,7 +311,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 />
                             <ToggleControl
                                     label={__('Hide name', 'tainacan')}
-                                    help={ !hideName ? __('Toggle to hide term\'s name', 'tainacan') : __('Do not hide term\'s name', 'tainacan')}
+                                    help={ !hideName ? __('Toggle to hide term\'s name', 'tainacan') : __('The term\'s name is hidden.', 'tainacan')}
                                     checked={ hideName }
                                     onChange={ ( isChecked ) => {
                                             hideName = isChecked;
@@ -322,7 +322,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 />
                             <ToggleControl
                                     label={__('Loop slides', 'tainacan')}
-                                    help={ !loopSlides ? __('Toggle to make slides loop from first to last', 'tainacan') : __('Do not loop slides from first to last', 'tainacan')}
+                                    help={ !loopSlides ? __('Toggle to make slides loop from first to last', 'tainacan') : __('Slides loop from first to last.', 'tainacan')}
                                     checked={ loopSlides }
                                     onChange={ ( isChecked ) => {
                                             loopSlides = isChecked;
@@ -332,7 +332,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 />
                             <ToggleControl
                                     label={__('Auto play', 'tainacan')}
-                                    help={ !autoPlay ? __('Toggle to automatically slide to next term', 'tainacan') : __('Do not automatically slide to next term', 'tainacan')}
+                                    help={ !autoPlay ? __('Toggle to automatically slide to next term', 'tainacan') : __('Slides move automatically to the next term.', 'tainacan')}
                                     checked={ autoPlay }
                                     onChange={ ( isChecked ) => {
                                             autoPlay = isChecked;
@@ -380,7 +380,7 @@ export default function({ attributes, setAttributes, isSelected, clientId }){
                                 }}/>
                             <ToggleControl
                                 label={__('Large arrows', 'tainacan')}
-                                help={ !largeArrows ? __('Toggle to display arrows bigger than the default size.', 'tainacan') : __('Do not show arrows bigger than the default size.', 'tainacan')}
+                                help={ !largeArrows ? __('Toggle to display arrows bigger than the default size.', 'tainacan') : __('Arrows are bigger than the default size.', 'tainacan')}
                                 checked={ largeArrows }
                                 onChange={ ( isChecked ) => {
                                         largeArrows = isChecked;
