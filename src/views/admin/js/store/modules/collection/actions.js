@@ -72,8 +72,6 @@ export const fetchItems = ({ rootGetters, dispatch, commit }, { collectionId, is
                 delete postQueries.search_fallback;
             }
 
-            dispatch('search/setSearchFallback', null, { root: true });
-
             let query = qs.stringify(postQueries);
 
             // Differentiates between repository level and collection level queries

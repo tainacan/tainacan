@@ -132,7 +132,7 @@
             },
         },
         mounted() {
-            if (!this.isUsingElasticSearch && !this.shouldDeferFacetLoadUntilItems())
+            if (!this.isUsingElasticSearch)
                 this.loadOptions();
         },
         created() {

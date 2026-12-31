@@ -160,7 +160,7 @@
             this.$eventBusSearchEmitter.on('hasToReloadFacets', this.reloadOptions); 
         },
         mounted(){
-            if (!this.isUsingElasticSearch && !this.shouldDeferFacetLoadUntilItems())
+            if (!this.isUsingElasticSearch)
                 this.loadOptions();
         },
         beforeUnmount() {

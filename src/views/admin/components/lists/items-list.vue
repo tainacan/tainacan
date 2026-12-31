@@ -2623,6 +2623,13 @@ export default {
                 this.queryAllItemsSelected = {};
             } else {
                 this.queryAllItemsSelected = this.$route.query;
+
+                // Bulk actions must reach the items listed, also when an empty all-words search fell back to any word
+                if (this.$store.getters['search/getSearchFallback']) {
+                    this.queryAllItemsSelected = { ...this.$route.query, search_mode: 'any' };
+                    delete this.queryAllItemsSelected.sentence;
+                    delete this.queryAllItemsSelected.search_fallback;
+                }
                 for (let item of this.items)
                     this.addSelectedItem(item.id);
             }

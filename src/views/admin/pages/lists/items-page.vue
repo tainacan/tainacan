@@ -1146,15 +1146,12 @@
                     const oldSearchQuery    = oldQueryArray.filter(queryItem => queryItem.startsWith('search'));
                     const newSearchQuery    = newQueryArray.filter(queryItem => queryItem.startsWith('search'));
                     
-                    const searchIsActive = !!(this.$route.query.search || this.$route.query.s);
                     if (
-                        !searchIsActive &&
-                        (
-                            JSON.stringify(oldMetaQueryArray) != JSON.stringify(newMetaQueryArray) ||
-                            JSON.stringify(oldTaxQueryArray)  != JSON.stringify(newTaxQueryArray) ||
-                            JSON.stringify(oldStatusArray)    != JSON.stringify(newStatusArray) ||
-                            JSON.stringify(oldSearchQuery)    != JSON.stringify(newSearchQuery)
-                        )
+                        JSON.stringify(oldMetaQueryArray) != JSON.stringify(newMetaQueryArray) ||
+                        JSON.stringify(oldTaxQueryArray)  != JSON.stringify(newTaxQueryArray) ||
+                        JSON.stringify(oldStatusArray)    != JSON.stringify(newStatusArray) ||
+                        JSON.stringify(oldSearchQuery)    != JSON.stringify(newSearchQuery)
+                    
                     ) {
                         this.$eventBusSearchEmitter.emit('hasToReloadFacets', true);
                     }

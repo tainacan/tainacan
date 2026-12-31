@@ -149,14 +149,18 @@ export const getEffectiveSearchMode = state => {
 /**
  * Matching mode used by the current result set and by facets.
  * The visitor's requested mode stays in getEffectiveSearchMode.
+ * The fallback flag comes from the last items response, so it only applies
+ * while the visitor still asks for all words and has not opted out.
  * @param {Object} state - Module state.
  * @returns {string} Getter result.
  */
 export const getFacetSearchMode = state => {
-    if ( state.searchFallback === 'any' )
+    const searchMode = getEffectiveSearchMode(state);
+
+    if ( state.searchFallback === 'any' && searchMode === 'all' && !getIsSearchFallbackDisabled(state) )
         return 'any';
 
-    return getEffectiveSearchMode(state);
+    return searchMode;
 };
 
 /**
