@@ -52,6 +52,22 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	private $created_lock_transients = array();
 
 	/**
+	 * Define TAINACAN_DOING_IMPORT as false before tests call Background_Importer::task()
+	 * so it cannot permanently leak as true into later test classes (e.g., test-api-logs.php,
+	 * where Logs::filter_log_title() appends "(Importer)"). Running in-process avoids
+	 * PHPUnit 9.6 @runInSeparateProcess failures caused by WP/vendor deprecation notices on stderr.
+	 *
+	 * @return void
+	 */
+	public static function setUpBeforeClass(): void {
+		parent::setUpBeforeClass();
+
+		if ( ! defined( 'TAINACAN_DOING_IMPORT' ) ) {
+			define( 'TAINACAN_DOING_IMPORT', false );
+		}
+	}
+
+	/**
 	 * Set up test environment before each test.
 	 *
 	 * @return void
@@ -140,11 +156,6 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that Background_Importer::task() persists the updated checkpoint
 	 * to the database immediately after each non-final iteration.
 	 *
-	 * Runs in a separate process so defining TAINACAN_DOING_IMPORT inside
-	 * Background_Importer::task() does not leak into subsequent test classes.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -195,8 +206,6 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that resuming from the persisted DB row after an abrupt mid-batch
 	 * crash finishes the import without duplicating already-imported items.
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -249,8 +258,6 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that Background_Importer::task() does not overwrite the database row
 	 * when an active worker has lost ownership of the process (issue #1285).
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -317,8 +324,6 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that an aborted importer iteration throws the expected exception
 	 * without overwriting the last valid persisted checkpoint.
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
@@ -483,8 +488,6 @@ class Test_CSV_Resumable_Attachments extends TAINACAN_UnitTestCase {
 	 * Verify that a mid-queue crash resumes from the persisted Background_Importer
 	 * checkpoint without duplicating the item or already-imported attachments.
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 * @group importer
 	 * @group csv-resumable
 	 * @return void
