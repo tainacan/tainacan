@@ -26,11 +26,20 @@ export const removePostQueryAttribute = ( state, attr) => {
  * @returns {void} No return value.
  */
 export const setPostQuery = ( state, postquery ) => {
+    forgetSearchFallbackOnNewWords(state, postquery && (postquery.search || postquery.s));
     state.postquery = postquery;
 };
 
 const clearSearchFallbackFlag = ( state ) => {
     delete state.postquery.search_fallback;
+};
+
+// Facets use the last response's fallback until the next response. Typing on can only narrow an all-words
+// search, so the fallback still holds; any other change of words may find items again.
+const forgetSearchFallbackOnNewWords = ( state, searchQuery ) => {
+    const previous = String(state.postquery.search || state.postquery.s || '').trim();
+    if ( !previous || !String(searchQuery || '').trim().startsWith(previous) )
+        state.searchFallback = null;
 };
 
 /**
@@ -289,7 +298,8 @@ export const setItemsPerPage = ( state, itemsPerPage ) => {
  * @returns {void} No return value.
  */
 export const setSearchQuery = ( state, searchQuery ) => {
-    
+    forgetSearchFallbackOnNewWords(state, searchQuery);
+
     if (searchQuery != '')
         state.postquery.search = searchQuery;
     else
