@@ -353,6 +353,7 @@
     }
     .search-bar-collection-header-container {
         width: 100%;
+        box-sizing: border-box;
         min-height: 125px;
         position: relative;
         display: flex;
